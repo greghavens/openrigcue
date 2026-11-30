@@ -82,10 +82,10 @@ def layout(title, description, path, root, section, body, script=''):
 """
 
 
-def screenshot(root, name, alternative, caption, *, lazy=True):
+def screenshot(root, name, alternative, caption, *, width=1580, height=1120, lazy=True):
     return (
         f'<figure class="screenshot"><a href="{root}assets/img/{name}.webp" aria-label="Open full-size screenshot">'
-        f'<img src="{root}assets/img/{name}.webp" alt="{e(alternative)}" width="1440" height="900"'
+        f'<img src="{root}assets/img/{name}.webp" alt="{e(alternative)}" width="{width}" height="{height}"'
         f'{" loading=lazy" if lazy else ""}></a><figcaption>{e(caption)}</figcaption></figure>'
     )
 
@@ -115,14 +115,14 @@ def home(stats):
 <section class="wrap section" id="features">
   <div class="section-head"><div><p class="eyebrow">Inside OpenRigCue</p><h2>Tune the whole rig.</h2></div>
   <p>Inspect the incoming signal, adjust your outputs and keep a tune for each game or vehicle.</p></div>
-  {screenshot('', 'session', 'OpenRigCue Redline session screen showing telemetry instruments and rig output statuses', 'Redline session view with sample telemetry. Open any screenshot for full size.')}
+  {screenshot('', 'session', 'Redline Overview with the BeamNG profile selected and the hardware bus on the left', 'Tuning → Overview with a BeamNG profile open for editing. Select the screenshot for a full-size view.', width=1581, height=1393)}
   <div class="feature-grid">
     <a href="support/motion-tuning/"><span class="eyebrow">Motion</span><h3>Shape each cue</h3><p>Adjust response, smoothing and telemetry ranges for your platform.</p></a>
     <a href="support/shakers/"><span class="eyebrow">Tactile & accessories</span><h3>Give each output a job</h3><p>Route shaker effects across channels, set wind response and configure displays or belts.</p></a>
     <a href="support/vr-overview/"><span class="eyebrow">Virtual reality</span><h3>Compensate for rig movement</h3><p>Use a supported pose sensor with the SteamVR driver or OpenXR layer.</p></a>
   </div>
   <div class="detail-shots">
-    {screenshot('', 'telemetry', 'OpenRigCue telemetry capture screen with a live channel plot', 'Inspect and plot the telemetry going into your tune.')}
+    {screenshot('', 'telemetry', 'OpenRigCue telemetry capture screen with a live channel plot', 'Games → Telemetry plotting speed from a sample telemetry feed.')}
     {screenshot('', 'vr', 'OpenRigCue motion compensation status screen showing the pose writer and runtime integrations', 'Check the rig pose and VR runtime from the hardware screen.')}
   </div>
 </section>

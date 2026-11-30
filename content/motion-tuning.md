@@ -13,7 +13,7 @@ related = ["autotune", "motion-setup", "motion-faults", "profiles"]
 2. In **Tuning → Motion**, choose one effect. Start with steering or braking for a race car, or a coordinated turn and gentle pitch change in flight.
 3. Change one setting and repeat the same input. Use **Compare** when available to see changes before saving, or **Revert** to return to saved values.
 
-<figure><a href="@assets/img/motion.webp"><img src="@assets/img/motion.webp" alt="Redline Motion tuning page with motion effect controls and the hardware bus" width="1440" height="900" loading="lazy"></a><figcaption>Begin with one effect and test it before saving the profile.</figcaption></figure>
+<figure><a href="@assets/img/motion.webp"><img src="@assets/img/motion.webp" alt="Redline Motion tuning page with motion effect controls and the hardware bus" width="1580" height="1120" loading="lazy"></a><figcaption>Begin with one effect and test it before saving the profile.</figcaption></figure>
 
 ## What the cues mean
 

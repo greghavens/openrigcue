@@ -17,9 +17,9 @@ Start with your equipment powered down. Connect it as its manufacturer specifies
 
 1. Go to **Games → PC** or **Games → Console**. Find the title and open **Setup**.
 2. Use the settings shown for that title and platform. If a Steam setup needs to write launch options, quit Steam completely before applying it.
-3. Start a practice, race or flight. Turn on **Capture** in **Games → Telemetry** to see changing values or open **Inspect channels** on the Redline session screen.
+3. Start a practice, race or flight. Turn on **Capture** in **Games → Telemetry** to see changing values or open **Inspect channels** in **Tuning → Overview**.
 
-<figure><a href="@assets/img/session.webp"><img src="@assets/img/session.webp" alt="Redline session view with connection status, instrument readouts and Inspect channels" width="1440" height="900" loading="lazy"></a><figcaption>The session screen shows the game source and the hardware bus side by side.</figcaption></figure>
+<figure><a href="@assets/img/session.webp"><img src="@assets/img/session.webp" alt="Tuning Overview with the BeamNG profile in editing mode and Inspect channels below the instruments" width="1581" height="1393" loading="lazy"></a><figcaption>The hardware bus on the left shows device status. In this example, the BeamNG profile is open for editing and the instruments are waiting for game data.</figcaption></figure>
 
 ## Test and save
 

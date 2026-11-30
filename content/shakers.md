@@ -11,9 +11,9 @@ related = ["shaker-faults", "usb-devices", "profiles"]
 
 1. Connect the audio interface and amplifier following the hardware instructions, with gains turned down.
 2. In Linux audio settings or WirePlumber, enable the output profile that exposes the required channels. Open **Hardware → Hardware** and choose the output for bass shakers.
-3. Pick the appropriate stereo, quad, 5.1 or 7.1 layout in **Tuning → Shake**. Use the channel test at low gain to check one location at a time. Save once left/right and front/rear match the rig.
+3. In the **Shakers** section, choose the **Profile** that matches your speaker layout. Use the channel test at low gain to check one location at a time. Save once left/right and front/rear match the rig.
 
-<figure><a href="@assets/img/shake.webp"><img src="@assets/img/shake.webp" alt="Redline Shake tuning screen showing controls for the current shaker configuration" width="1440" height="900" loading="lazy"></a><figcaption>The Shake page contains effect controls, options and tests for the selected output.</figcaption></figure>
+<figure><a href="@assets/img/shake.webp"><img src="@assets/img/shake.webp" alt="Redline Shake tuning screen showing controls for the current shaker configuration" width="1580" height="1120" loading="lazy"></a><figcaption>In Tuning → Shake, use the Common group for engine, impact and acceleration effects. Gear effects appear under Racing.</figcaption></figure>
 
 ## Tune effects
 

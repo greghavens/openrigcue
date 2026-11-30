@@ -11,7 +11,7 @@ related = ["joystick", "usb-devices", "settings"]
 
 Open **Settings → Shortcuts**, choose the action, then capture the intended button, key or control. A tuning control’s **Options** or a screen’s **Actions** can also open shortcut controls. Test the assignment with rig outputs disabled first. Use a unique button for a control that affects rig movement.
 
-<figure><a href="@assets/img/shortcuts.webp"><img src="@assets/img/shortcuts.webp" alt="Settings Shortcuts screen with a list of assignable actions" width="1440" height="900" loading="lazy"></a><figcaption>The Shortcuts page lists assignable actions and their input bindings.</figcaption></figure>
+<figure><a href="@assets/img/shortcuts.webp"><img src="@assets/img/shortcuts.webp" alt="Settings Shortcuts screen with a list of assignable actions" width="1580" height="1120" loading="lazy"></a><figcaption>The Shortcuts page lists assignable actions and their input bindings.</figcaption></figure>
 
 ## Troubleshoot an unrecognized button
 

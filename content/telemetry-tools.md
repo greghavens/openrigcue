@@ -9,9 +9,9 @@ related = ["no-telemetry", "shortcuts", "autotune"]
 
 ## Inspect live channels
 
-Open **Games → Telemetry**, turn on **Capture**, and choose a channel under **Plot**. On the Redline session screen you can also open **Inspect channels**. Start a predictable maneuver and watch the signal that should change. For example, compare braking with surge or a left-right steering sequence with lateral acceleration. The [catalog](@site/compatibility/#games) lists channels where metadata is available.
+Open **Games → Telemetry**, turn on **Capture**, and choose a channel under **Plot**. You can also open **Inspect channels** in **Tuning → Overview**. Start a predictable maneuver and watch the signal that should change. For example, compare braking with surge or a left-right steering sequence with lateral acceleration. The [catalog](@site/compatibility/#games) lists channels where metadata is available.
 
-<figure><a href="@assets/img/telemetry.webp"><img src="@assets/img/telemetry.webp" alt="OpenRigCue telemetry screen showing axes and other game data fields" width="1440" height="900" loading="lazy"></a><figcaption>The telemetry page lets you compare individual inputs before adjusting an output.</figcaption></figure>
+<figure><a href="@assets/img/telemetry.webp"><img src="@assets/img/telemetry.webp" alt="OpenRigCue telemetry screen showing axes and other game data fields" width="1580" height="1120" loading="lazy"></a><figcaption>The telemetry page lets you compare individual inputs before adjusting an output.</figcaption></figure>
 
 ## Record a sample
 

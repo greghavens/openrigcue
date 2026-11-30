@@ -14,7 +14,7 @@ related = ["game-setup", "proton", "udp-forwarding", "motion-faults"]
 3. For UDP, confirm the destination IP and port match the app. For shared memory or named pipes, confirm the bridge was launched in the same Proton prefix. A plugin-based game also needs the plugin loaded.
 4. If it worked before an update, check whether the update changed the game’s launch options, telemetry format or settings.
 
-<figure><a href="@assets/img/telemetry.webp"><img src="@assets/img/telemetry.webp" alt="Games Telemetry page with fields for monitoring game data" width="1440" height="900" loading="lazy"></a><figcaption>Check for changing values before adjusting effect strengths.</figcaption></figure>
+<figure><a href="@assets/img/telemetry.webp"><img src="@assets/img/telemetry.webp" alt="Games Telemetry page with fields for monitoring game data" width="1580" height="1120" loading="lazy"></a><figcaption>Check for changing values before adjusting effect strengths.</figcaption></figure>
 
 ## Telemetry works but the hardware stays still
 

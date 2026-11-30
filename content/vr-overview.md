@@ -11,7 +11,7 @@ related = ["openxr", "openvr", "vr-faults"]
 
 [SteamVR](@support/openvr/) uses a driver. [OpenXR](@support/openxr/) uses an API layer. A headset can have more than one runtime installed, so verify which runtime the game actually launches. Use one motion-compensation path for a session to avoid applying the rig pose twice.
 
-<figure><a href="@assets/img/vr.webp"><img src="@assets/img/vr.webp" alt="Hardware Motion Compensation screen with pose sensor and runtime settings" width="1440" height="900" loading="lazy"></a><figcaption>Open VR status to check the pose writer, sensor readings and active runtime.</figcaption></figure>
+<figure><a href="@assets/img/vr.webp"><img src="@assets/img/vr.webp" alt="Hardware Motion Compensation screen with pose sensor and runtime settings" width="1580" height="1120" loading="lazy"></a><figcaption>In Hardware → Motion Compensation, expand VR status to check the rig-pose writer, sensor reading and active consumer.</figcaption></figure>
 
 ## Connect and calibrate the sensor
 

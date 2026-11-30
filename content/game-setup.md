@@ -11,7 +11,7 @@ related = ["no-telemetry", "proton", "udp-forwarding", "console"]
 
 Open **Games → PC** and search for the game. Use **Setup** on the exact title and edition. The status reflects what OpenRigCue can detect on this system. A row can need a game install, a manual step, or an automatic configuration change.
 
-<figure><a href="@assets/img/games.webp"><img src="@assets/img/games.webp" alt="Games PC screen showing game statuses and setup buttons" width="1440" height="900" loading="lazy"></a><figcaption>Each game has its own Setup entry and detection state.</figcaption></figure>
+<figure><a href="@assets/img/games.webp"><img src="@assets/img/games.webp" alt="Games PC screen showing game statuses and setup buttons" width="1580" height="1120" loading="lazy"></a><figcaption>Each game has its own Setup entry and detection state.</figcaption></figure>
 
 ## Apply and verify
 

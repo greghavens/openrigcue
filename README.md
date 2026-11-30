@@ -27,4 +27,4 @@ python scripts/catalog.py /path/to/openrigcue-release-checkout
 python build.py
 ```
 
-The catalog uses the app’s game, channel, locale and default motion model tables. Release screenshots in `assets/img/` show OpenRigCue v0.2.0 in Redline, with synthetic telemetry where shown. The cockpit image, motion diagram, and font files come from the app project. The font licenses are in `assets/fonts/`.
+The catalog uses the app’s game, channel, locale and default motion model tables. The Redline screenshots in `assets/img/` show the interface with the hardware bus on the left. The Overview image is a desktop capture of a BeamNG profile open for editing. The other six are from the local AppImage built on November 29, 2026 (source revision `9ff5ca4`), with synthetic input for the telemetry plot. The cockpit image, motion diagram, and font files come from the app project. The font licenses are in `assets/fonts/`.
