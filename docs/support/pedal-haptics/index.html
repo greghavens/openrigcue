@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Configure pedal, seat and wind haptics · OpenRigCue</title>
+<meta name="description" content="Set up SIM3D or HaptiCR outputs and verify the effect reaches the intended device.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/pedal-haptics/">
+<meta property="og:title" content="Configure pedal, seat and wind haptics · OpenRigCue">
+<meta property="og:description" content="Set up SIM3D or HaptiCR outputs and verify the effect reaches the intended device.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#effects">Shakers &amp; accessories</a></nav>
+<h1>Configure pedal, seat and wind haptics</h1><p class="lede">Set up SIM3D or HaptiCR outputs and verify the effect reaches the intended device.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#assign-the-controller-and-output">Assign the controller and output</a><a href="#tune-and-test">Tune and test</a><a href="#noweak-output">No/weak output</a></nav>
+  <article class="prose"><h2 id="assign-the-controller-and-output">Assign the controller and output</h2>
+<p>Identify each device and its connection. Open <strong>Hardware → Hardware</strong> to configure your supported SIM3D or HaptiCR device. Depending on theme and release, the HapticR page may appear when that hardware is available. Keep other tools from taking exclusive control of the same serial device.</p>
+<h2 id="tune-and-test">Tune and test</h2>
+<p>In <strong>Tuning → SIM3D</strong> or the matching haptics screen, test one output at a low level, then assign a distinct effect. For pedals, use an available brake or slip signal and verify it in a repeatable maneuver. For a seat or wind output, confirm the physical channel in a test before adjusting the live profile.</p>
+<h2 id="noweak-output">No/weak output</h2>
+<p>Compare an isolated hardware test with a live session. If a specific cue is absent, check whether the title actually supplies that telemetry channel. If only one controller is missing, isolate its power and USB connection and inspect access to its device node.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/shakers/">Set up and tune bass shakers</a></li><li><a href="../../support/wind/">Set up and tune wind fans</a></li><li><a href="../../support/usb-devices/">Troubleshoot USB, serial and accessory hubs</a></li><li><a href="../../support/no-telemetry/">Fix missing game telemetry</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

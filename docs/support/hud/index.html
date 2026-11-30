@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Connect a Bluetooth OBD2 head-up display · OpenRigCue</title>
+<meta name="description" content="Pair the display using BlueZ and check that it receives driving data.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/hud/">
+<meta property="og:title" content="Connect a Bluetooth OBD2 head-up display · OpenRigCue">
+<meta property="og:description" content="Pair the display using BlueZ and check that it receives driving data.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#effects">Shakers &amp; accessories</a></nav>
+<h1>Connect a Bluetooth OBD2 head-up display</h1><p class="lede">Pair the display using BlueZ and check that it receives driving data.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#verify-the-display-and-adapter">Verify the display and adapter</a><a href="#validate-readings">Validate readings</a><a href="#firmware">Firmware</a></nav>
+  <article class="prose"><h2 id="verify-the-display-and-adapter">Verify the display and adapter</h2>
+<p>Use compatible OBD2HUD firmware and a working Bluetooth LE adapter with BlueZ. Put the display in its connectable state and open <strong>Hardware → Hardware</strong> to configure the HUD. Keep it close to the rig computer for the first connection.</p>
+<h2 id="validate-readings">Validate readings</h2>
+<p>Start a game that exposes relevant speed or RPM fields, verify them in <strong>Games → Telemetry</strong>, and check the display. If the HUD is visible but blank, check the connection and the active game’s fields. If discovery fails, verify Bluetooth is powered, check whether another host is connected, and follow the device’s instructions for pairing or clearing stale pairings.</p>
+<h2 id="firmware">Firmware</h2>
+<p>Use your device’s supported firmware and documented flash procedure for its exact board. Firmware and bootloader issues should be resolved before tuning the game or output profile.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/usb-devices/">Troubleshoot USB, serial and accessory hubs</a></li><li><a href="../../support/displays/">Configure LEDs, iFlag, tach and gear displays</a></li><li><a href="../../support/telemetry-tools/">Inspect and record telemetry</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

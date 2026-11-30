@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Tune motion for racing and flight · OpenRigCue</title>
+<meta name="description" content="Adjust force cues, smoothing, range and clipping in a repeatable session.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/motion-tuning/">
+<meta property="og:title" content="Tune motion for racing and flight · OpenRigCue">
+<meta property="og:description" content="Adjust force cues, smoothing, range and clipping in a repeatable session.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#motion">Motion platforms</a></nav>
+<h1>Tune motion for racing and flight</h1><p class="lede">Adjust force cues, smoothing, range and clipping in a repeatable session.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#establish-a-baseline">Establish a baseline</a><a href="#what-the-cues-mean">What the cues mean</a><a href="#fix-motion-that-is-too-weak-sharp-or-flat">Fix motion that is too weak, sharp or flat</a></nav>
+  <article class="prose"><h2 id="establish-a-baseline">Establish a baseline</h2>
+<ol>
+<li>Start from a saved profile with conservative global output. Choose a car and repeatable track section, or a flight you can repeat.</li>
+<li>In <strong>Tuning → Motion</strong>, choose one effect. Start with steering or braking for a race car, or a coordinated turn and gentle pitch change in flight.</li>
+<li>Change one setting and repeat the same input. Use <strong>Compare</strong> when available to see changes before saving, or <strong>Revert</strong> to return to saved values.</li>
+</ol>
+<figure><a href="../../assets/img/motion.webp"><img src="../../assets/img/motion.webp" alt="Redline Motion tuning page with motion effect controls and the hardware bus" width="1440" height="900" loading="lazy"></a><figcaption>Begin with one effect and test it before saving the profile.</figcaption></figure>
+
+<h2 id="what-the-cues-mean">What the cues mean</h2>
+<table>
+<thead>
+<tr>
+<th>Effect</th>
+<th>Motion cue</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Roll, pitch, yaw</td>
+<td>Rotation around the rig’s longitudinal, lateral and vertical axes</td>
+</tr>
+<tr>
+<td>Sway, surge, heave</td>
+<td>Side-to-side, fore-aft and vertical acceleration cues</td>
+</tr>
+<tr>
+<td>Traction loss</td>
+<td>A slip or heading change cue on platforms with suitable movement</td>
+</tr>
+<tr>
+<td>Canned and surface effects</td>
+<td>Events such as a shift or rumble strip, when the game and device profile provide them</td>
+</tr>
+</tbody>
+</table>
+<p>A flight tune can use angle or rate where that mode is offered. Angle holds a response to attitude. Rate emphasizes changes in attitude. Use small ranges and adjust one axis at a time.</p>
+<h2 id="fix-motion-that-is-too-weak-sharp-or-flat">Fix motion that is too weak, sharp or flat</h2>
+<p>Inspect the input before changing gain. <strong>Max Telemetry</strong> sets the input range. Too low a range can clip normal driving into full output, while too high a range can make cues feel weak. Increase smoothing when quick fluctuations feel sharp, then retest to check response delay. Adjust overall power and individual effects independently. Keep one profile with known-good values so you can compare later.</p>
+<p>See <a href="../../support/unstable-telemetry/">fix spikes and reversed cues</a> for game-specific issues. Use <a href="../../support/autotune/">Autotune</a> to measure telemetry and suggest ranges. It works best with representative maneuvers from the game and vehicle you plan to tune.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/autotune/">Measure motion ranges with Autotune</a></li><li><a href="../../support/motion-setup/">Set up a motion platform</a></li><li><a href="../../support/motion-faults/">Troubleshoot motion errors</a></li><li><a href="../../support/profiles/">Manage and share tuning profiles</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Use native games and alternative launchers · OpenRigCue</title>
+<meta name="description" content="Choose the right telemetry path for Steam, Proton, Wine or a separate networked machine.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/game-clients/">
+<meta property="og:title" content="Use native games and alternative launchers · OpenRigCue">
+<meta property="og:description" content="Choose the right telemetry path for Steam, Proton, Wine or a separate networked machine.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#telemetry">Games &amp; telemetry</a></nav>
+<h1>Use native games and alternative launchers</h1><p class="lede">Choose the right telemetry path for Steam, Proton, Wine or a separate networked machine.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#check-the-source-transport">Check the source transport</a><a href="#launch-from-the-matching-prefix">Launch from the matching prefix</a><a href="#connect-across-a-lan">Connect across a LAN</a></nav>
+  <article class="prose"><h2 id="check-the-source-transport">Check the source transport</h2>
+<p>A native Linux game can send network telemetry when it implements the required protocol. A Windows game under Proton can instead use Windows shared memory or named pipes. Those IPC transports require the <a href="../../support/proton/">Proton bridge</a> running with the game.</p>
+<h2 id="launch-from-the-matching-prefix">Launch from the matching prefix</h2>
+<p>For Steam, use the app’s setup action where available. For Lutris, Heroic, Bottles and other launchers, check the actual game’s Wine runner and prefix before applying manual setup. If a launcher creates a separate prefix for the game, put the plugin and saved game settings in the one the game really uses.</p>
+<h2 id="connect-across-a-lan">Connect across a LAN</h2>
+<p>For a UDP game on a separate machine or console, use the rig PC’s local IP where the game asks for a destination. Local shared memory is specific to the machine and prefix that created it. See the <a href="../../compatibility/#games">compatibility catalog</a> for the transport of your title.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/proton/">Set up the Proton telemetry bridge</a></li><li><a href="../../support/console/">Connect a PlayStation or Xbox game</a></li><li><a href="../../support/game-setup/">Configure a PC game</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

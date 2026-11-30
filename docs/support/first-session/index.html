@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Set up your first session · OpenRigCue</title>
+<meta name="description" content="Connect one output, configure a game and verify the signal before turning up the rig.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/first-session/">
+<meta property="og:title" content="Set up your first session · OpenRigCue">
+<meta property="og:description" content="Connect one output, configure a game and verify the signal before turning up the rig.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#start">Getting started</a></nav>
+<h1>Set up your first session</h1><p class="lede">Connect one output, configure a game and verify the signal before turning up the rig.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#connect-an-output">Connect an output</a><a href="#configure-a-game">Configure a game</a><a href="#test-and-save">Test and save</a></nav>
+  <article class="prose"><h2 id="connect-an-output">Connect an output</h2>
+<p>Start with your equipment powered down. Connect it as its manufacturer specifies, then open <strong>Hardware → Hardware</strong>. Pick the controller model or sound device for the output you want to use. Save the hardware settings and check the device’s status in the rig panel.</p>
+<blockquote>
+<p>Before any motion or belt test, clear the rig’s travel, keep people away from moving parts and put the physical emergency stop within reach.</p>
+</blockquote>
+<h2 id="configure-a-game">Configure a game</h2>
+<ol>
+<li>Go to <strong>Games → PC</strong> or <strong>Games → Console</strong>. Find the title and open <strong>Setup</strong>.</li>
+<li>Use the settings shown for that title and platform. If a Steam setup needs to write launch options, quit Steam completely before applying it.</li>
+<li>Start a practice, race or flight. Turn on <strong>Capture</strong> in <strong>Games → Telemetry</strong> to see changing values or open <strong>Inspect channels</strong> on the Redline session screen.</li>
+</ol>
+<figure><a href="../../assets/img/session.webp"><img src="../../assets/img/session.webp" alt="Redline session view with connection status, instrument readouts and Inspect channels" width="1440" height="900" loading="lazy"></a><figcaption>The session screen shows the game source and the hardware bus side by side.</figcaption></figure>
+
+<h2 id="test-and-save">Test and save</h2>
+<p>Use the corresponding <strong>Tuning</strong> screen and start with a conservative output level. Once the game is sending data and the device test works, change one effect and save it. If the output test works but the game produces no cue, check the <a href="../../support/no-telemetry/">telemetry troubleshooting flow</a>.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/game-setup/">Configure a PC game</a></li><li><a href="../../support/no-telemetry/">Fix missing game telemetry</a></li><li><a href="../../support/motion-setup/">Set up a motion platform</a></li><li><a href="../../support/profiles/">Manage and share tuning profiles</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

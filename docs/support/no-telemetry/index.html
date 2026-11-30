@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Fix missing game telemetry · OpenRigCue</title>
+<meta name="description" content="Diagnose Stand By, a missing signal, an idle game or an output that only responds to tests.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/no-telemetry/">
+<meta property="og:title" content="Fix missing game telemetry · OpenRigCue">
+<meta property="og:description" content="Diagnose Stand By, a missing signal, an idle game or an output that only responds to tests.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#telemetry">Games &amp; telemetry</a></nav>
+<h1>Fix missing game telemetry</h1><p class="lede">Diagnose Stand By, a missing signal, an idle game or an output that only responds to tests.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#start-with-the-signal">Start with the signal</a><a href="#telemetry-works-but-the-hardware-stays-still">Telemetry works but the hardware stays still</a><a href="#capture-the-failure">Capture the failure</a></nav>
+  <article class="prose"><h2 id="start-with-the-signal">Start with the signal</h2>
+<ol>
+<li>Open <strong>Games → Telemetry</strong>, turn <strong>Capture</strong> on, and enter an active race, drive or flight. Menus and splash screens may send little or no data.</li>
+<li>Open <strong>Games → PC</strong> or <strong>Console</strong>, search for the exact title and check its <strong>Setup</strong> status.</li>
+<li>For UDP, confirm the destination IP and port match the app. For shared memory or named pipes, confirm the bridge was launched in the same Proton prefix. A plugin-based game also needs the plugin loaded.</li>
+<li>If it worked before an update, check whether the update changed the game’s launch options, telemetry format or settings.</li>
+</ol>
+<figure><a href="../../assets/img/telemetry.webp"><img src="../../assets/img/telemetry.webp" alt="Games Telemetry page with fields for monitoring game data" width="1440" height="900" loading="lazy"></a><figcaption>Check for changing values before adjusting effect strengths.</figcaption></figure>
+
+<h2 id="telemetry-works-but-the-hardware-stays-still">Telemetry works but the hardware stays still</h2>
+<p>Check the device’s connection and enable state in the rig panel. Test that output at a low level if it is safe to do so. A working output test and a blank telemetry view point upstream to the game. If both the output test and live telemetry work, check the active profile, effect level and channel availability.</p>
+<h2 id="capture-the-failure">Capture the failure</h2>
+<p>Record which values move, the expected transport, the game version and any error in <strong>Activity</strong>. Use <a href="../../support/diagnostics/">diagnostics</a> to collect a useful report.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/game-setup/">Configure a PC game</a></li><li><a href="../../support/proton/">Set up the Proton telemetry bridge</a></li><li><a href="../../support/udp-forwarding/">Share UDP telemetry with another app</a></li><li><a href="../../support/motion-faults/">Troubleshoot motion errors</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

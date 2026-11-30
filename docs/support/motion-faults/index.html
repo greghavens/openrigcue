@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Troubleshoot motion errors · OpenRigCue</title>
+<meta name="description" content="Trace disconnected controllers, no movement and axes that respond unexpectedly.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/motion-faults/">
+<meta property="og:title" content="Troubleshoot motion errors · OpenRigCue">
+<meta property="og:description" content="Trace disconnected controllers, no movement and axes that respond unexpectedly.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#motion">Motion platforms</a></nav>
+<h1>Troubleshoot motion errors</h1><p class="lede">Trace disconnected controllers, no movement and axes that respond unexpectedly.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#controller-disconnected">Controller disconnected</a><a href="#controller-connected-rig-still-idle">Controller connected, rig still idle</a><a href="#wrong-direction-or-aggressive-travel">Wrong direction or aggressive travel</a></nav>
+  <article class="prose"><h2 id="controller-disconnected">Controller disconnected</h2>
+<p>Check controller power, cables and the emergency-stop state. Match the exact configured model and port in <strong>Hardware → Hardware</strong>. Check <code>lsusb</code>, serial permissions and whether another app is holding the port. For a network controller, confirm the configured controller IP and port match the hardware.</p>
+<h2 id="controller-connected-rig-still-idle">Controller connected, rig still idle</h2>
+<p>Check whether the rig bus shows the output enabled. Test with the controller’s normal startup state and rig clear. If the supervised test works, check live game data and active profile. If it fails, inspect controller indicators and manufacturer diagnostics before modifying the tune.</p>
+<h2 id="wrong-direction-or-aggressive-travel">Wrong direction or aggressive travel</h2>
+<p>Stop the test immediately. Confirm the model, controller order, actuator assignments, mounting orientation and manufacturer limits. For a reversed or relocated surge actuator, use the vendor’s mechanical and controller procedure. Test that axis on its own before combining it with other cues. Ask the platform vendor about recurring alarms or unexpected movement.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/motion-setup/">Set up a motion platform</a></li><li><a href="../../support/usb-devices/">Troubleshoot USB, serial and accessory hubs</a></li><li><a href="../../support/no-telemetry/">Fix missing game telemetry</a></li><li><a href="../../support/diagnostics/">Collect diagnostics and report an issue</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

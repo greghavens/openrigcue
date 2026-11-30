@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Connect a telemetry producer · OpenRigCue</title>
+<meta name="description" content="Use the UDP telemetry interface for a simulator, test producer or adapter.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/developer-telemetry/">
+<meta property="og:title" content="Connect a telemetry producer · OpenRigCue">
+<meta property="og:description" content="Use the UDP telemetry interface for a simulator, test producer or adapter.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#telemetry">Games &amp; telemetry</a></nav>
+<h1>Connect a telemetry producer</h1><p class="lede">Use the UDP telemetry interface for a simulator, test producer or adapter.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#choose-the-input-path">Choose the input path</a><a href="#verify-with-the-rig-disabled">Verify with the rig disabled</a></nav>
+  <article class="prose"><h2 id="choose-the-input-path">Choose the input path</h2>
+<p>OpenRigCue includes a UDP telemetry API listener. For a new producer, start with the <a href="https://github.com/greghavens/openrigcue/tree/main/crates/openrigcue-sources/src/api">packet type and parser</a> in the project source. The default API input port is <code>33001</code>. Use the catalog and app setup for an existing title that has a dedicated listener.</p>
+<h2 id="verify-with-the-rig-disabled">Verify with the rig disabled</h2>
+<p>Send data from a local or trusted producer. Confirm the app reports an input and that known test values appear in <strong>Games → Telemetry</strong>. Keep all physical outputs disabled while checking units, signs, scaling and loss-of-signal behavior. Compare a short capture to recorded or expected values before enabling an output.</p>
+<p>The app also supports <a href="../../support/udp-forwarding/">UDP forwarding</a> when a second application needs the game’s original packets.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/telemetry-tools/">Inspect and record telemetry</a></li><li><a href="../../support/udp-forwarding/">Share UDP telemetry with another app</a></li><li><a href="../../support/no-telemetry/">Fix missing game telemetry</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

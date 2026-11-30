@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Automate session steps with routines · OpenRigCue</title>
+<meta name="description" content="Run enabled routines for supported companion tools through the appropriate Wine prefix.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/routines/">
+<meta property="og:title" content="Automate session steps with routines · OpenRigCue">
+<meta property="og:description" content="Run enabled routines for supported companion tools through the appropriate Wine prefix.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#app">Profiles, settings &amp; troubleshooting</a></nav>
+<h1>Automate session steps with routines</h1><p class="lede">Run enabled routines for supported companion tools through the appropriate Wine prefix.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#create-a-routine">Create a routine</a><a href="#use-the-matching-wine-prefix">Use the matching Wine prefix</a><a href="#troubleshoot-a-routine-that-does-not-run">Troubleshoot a routine that does not run</a></nav>
+  <article class="prose"><h2 id="create-a-routine">Create a routine</h2>
+<p>Open <strong>Tuning → Routines</strong>, select the action and enable the routine you want to test. Routines can control FanaLab, Simucube and Crew Chief through the bundled Windows automation helper. Install and test the companion tool separately so you know which Wine prefix contains it.</p>
+<h2 id="use-the-matching-wine-prefix">Use the matching Wine prefix</h2>
+<p>Start OpenRigCue with <code>WINEPREFIX</code> set to the prefix where the companion app is installed. OpenRigCue uses <code>wine</code> by default. Set <code>OPENRIGCUE_WINE</code> when your setup needs another compatible runner.</p>
+<pre><code class="language-sh">WINEPREFIX=&quot;$HOME/.wine&quot; ./openrigcue-x86_64.AppImage
+</code></pre>
+<h2 id="troubleshoot-a-routine-that-does-not-run">Troubleshoot a routine that does not run</h2>
+<p>Check that the routine is enabled, the matching trigger occurs, and the helper can see the expected companion window. Reproduce with one routine first. If the tool fails independently under the same runner and prefix, fix that first. For a separate USB conflict, follow the device access guide.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/profiles/">Manage and share tuning profiles</a></li><li><a href="../../support/shortcuts/">Assign keyboard, gamepad and button-box shortcuts</a></li><li><a href="../../support/usb-devices/">Troubleshoot USB, serial and accessory hubs</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

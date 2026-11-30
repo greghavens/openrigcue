@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Install and verify OpenXR compensation · OpenRigCue</title>
+<meta name="description" content="Register the API layer and confirm that the game launches under the expected runtime.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/openxr/">
+<meta property="og:title" content="Install and verify OpenXR compensation · OpenRigCue">
+<meta property="og:description" content="Register the API layer and confirm that the game launches under the expected runtime.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#vr">VR motion compensation</a></nav>
+<h1>Install and verify OpenXR compensation</h1><p class="lede">Register the API layer and confirm that the game launches under the expected runtime.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#install-the-layer">Install the layer</a><a href="#verify-the-active-runtime-and-pose">Verify the active runtime and pose</a></nav>
+  <article class="prose"><h2 id="install-the-layer">Install the layer</h2>
+<p>Open <strong>Hardware → Motion Compensation → VR status</strong>, find <strong>OpenXR</strong> and use <strong>Install</strong>. Restart the game and its runtime after installation. A source checkout also provides <code>crates/openrigcue-xr-layer/scripts/install.sh</code>. Use the app’s <strong>Uninstall</strong> action when removing it.</p>
+<h2 id="verify-the-active-runtime-and-pose">Verify the active runtime and pose</h2>
+<p>OpenXR is selected by the game and runtime configuration. If a title offers different launch modes, check that it launches in OpenXR. Confirm the sensor is connected and calibrated, then make a small movement and compare compensation on and off within the same session.</p>
+<p>For a title with an OpenVR mode, see <a href="../../support/openvr/">SteamVR compensation</a>. Which modes are available depends on the game version and VR stack.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/vr-overview/">Set up VR motion compensation</a></li><li><a href="../../support/vr-faults/">Troubleshoot VR motion compensation</a></li><li><a href="../../support/openvr/">Install and verify SteamVR compensation</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

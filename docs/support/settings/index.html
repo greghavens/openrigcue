@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Change app settings and language · OpenRigCue</title>
+<meta name="description" content="Switch themes, choose a language, resize the interface and manage notifications.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/settings/">
+<meta property="og:title" content="Change app settings and language · OpenRigCue">
+<meta property="og:description" content="Switch themes, choose a language, resize the interface and manage notifications.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#app">Profiles, settings &amp; troubleshooting</a></nav>
+<h1>Change app settings and language</h1><p class="lede">Switch themes, choose a language, resize the interface and manage notifications.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#theme-and-display">Theme and display</a><a href="#language">Language</a><a href="#notifications">Notifications</a></nav>
+  <article class="prose"><h2 id="theme-and-display">Theme and display</h2>
+<p>Under <strong>Settings → App → General → Theme</strong>, choose <strong>Redline</strong>, <strong>Apex</strong> or <strong>Vector</strong>. The current screen stays open. Resize the native desktop window with its edges or use browser zoom in the browser interface. The layout adapts to narrow screens.</p>
+<h2 id="language">Language</h2>
+<p>Use the language button in the top bar to choose English, Deutsch, Español, Français, Italiano, 日本語, Português or 简体中文. A new configuration uses your system language when it is available.</p>
+<p>For a local string override, add <code>locales/&lt;language&gt;.json</code> to the OpenRigCue configuration directory. Use the English key and the replacement text, then restart the app.</p>
+<pre><code class="language-json">{
+  &quot;Settings&quot;: &quot;Einstellungen&quot;
+}
+</code></pre>
+<h2 id="notifications">Notifications</h2>
+<p>Open <strong>Activity</strong> for the history of notices. A missing connection can stay visible in the rig panel until it is resolved. If you hear a beep near a shift point, check the RPM or shift alert in the tach settings before changing system sound levels.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/service/">Run OpenRigCue in the background</a></li><li><a href="../../support/displays/">Configure LEDs, iFlag, tach and gear displays</a></li><li><a href="../../support/shortcuts/">Assign keyboard, gamepad and button-box shortcuts</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

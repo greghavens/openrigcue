@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Assign keyboard, gamepad and button-box shortcuts · OpenRigCue</title>
+<meta name="description" content="Bind shortcut actions and fix input devices the app cannot read.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/shortcuts/">
+<meta property="og:title" content="Assign keyboard, gamepad and button-box shortcuts · OpenRigCue">
+<meta property="og:description" content="Bind shortcut actions and fix input devices the app cannot read.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#app">Profiles, settings &amp; troubleshooting</a></nav>
+<h1>Assign keyboard, gamepad and button-box shortcuts</h1><p class="lede">Bind shortcut actions and fix input devices the app cannot read.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#bind-an-action">Bind an action</a><a href="#troubleshoot-an-unrecognized-button">Troubleshoot an unrecognized button</a></nav>
+  <article class="prose"><h2 id="bind-an-action">Bind an action</h2>
+<p>Open <strong>Settings → Shortcuts</strong>, choose the action, then capture the intended button, key or control. A tuning control’s <strong>Options</strong> or a screen’s <strong>Actions</strong> can also open shortcut controls. Test the assignment with rig outputs disabled first. Use a unique button for a control that affects rig movement.</p>
+<figure><a href="../../assets/img/shortcuts.webp"><img src="../../assets/img/shortcuts.webp" alt="Settings Shortcuts screen with a list of assignable actions" width="1440" height="900" loading="lazy"></a><figcaption>The Shortcuts page lists assignable actions and their input bindings.</figcaption></figure>
+
+<h2 id="troubleshoot-an-unrecognized-button">Troubleshoot an unrecognized button</h2>
+<p>Confirm the input appears in <strong>Hardware → Joystick</strong>, and reconnect the same device if identical controllers are present. Clear and reassign after making changes to controller profiles, device order or Steam Input. If OpenRigCue reports that it cannot read the keyboard, see the keyboard-specific note in the <a href="https://github.com/greghavens/openrigcue/blob/main/packaging/udev/70-openrigcue.rules">udev rules</a>. Broad input permissions can let other programs read keystrokes.</p>
+<p>A software shortcut can disable a cue. Keep an independent physical emergency stop accessible for motion hardware.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/joystick/">Use a joystick as a motion source</a></li><li><a href="../../support/usb-devices/">Troubleshoot USB, serial and accessory hubs</a></li><li><a href="../../support/settings/">Change app settings and language</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

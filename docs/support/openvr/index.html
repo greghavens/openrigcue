@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Install and verify SteamVR compensation · OpenRigCue</title>
+<meta name="description" content="Register the SteamVR driver and work through driver or tracking issues.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/openvr/">
+<meta property="og:title" content="Install and verify SteamVR compensation · OpenRigCue">
+<meta property="og:description" content="Register the SteamVR driver and work through driver or tracking issues.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#vr">VR motion compensation</a></nav>
+<h1>Install and verify SteamVR compensation</h1><p class="lede">Register the SteamVR driver and work through driver or tracking issues.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#register-the-driver">Register the driver</a><a href="#verify-in-an-openvr-session">Verify in an OpenVR session</a></nav>
+  <article class="prose"><h2 id="register-the-driver">Register the driver</h2>
+<p>Open <strong>Hardware → Motion Compensation → VR status</strong> and find the <strong>SteamVR</strong> section. Then use <strong>Install</strong>. Restart SteamVR when prompted, then verify that the driver is enabled and the sensor publishes a pose. A source checkout also provides <code>crates/openrigcue-steamvr-driver/scripts/install.sh</code>.</p>
+<h2 id="verify-in-an-openvr-session">Verify in an OpenVR session</h2>
+<p>Launch the game in the mode that uses SteamVR and recenter at neutral. Check a small motion with the rig clear. A driver can be installed correctly while the game uses a different headset runtime, so confirm the runtime for the actual session.</p>
+<p>If a driver update or show/hide setting leaves a stale integration, remove it using <strong>Uninstall</strong>, restart SteamVR and reinstall. Check the sensor independently before replacing the driver.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/vr-overview/">Set up VR motion compensation</a></li><li><a href="../../support/vr-faults/">Troubleshoot VR motion compensation</a></li><li><a href="../../support/openxr/">Install and verify OpenXR compensation</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

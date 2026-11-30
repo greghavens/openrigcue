@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Troubleshoot VR motion compensation · OpenRigCue</title>
+<meta name="description" content="Identify missing pose data, the wrong runtime, drift and movement in the wrong direction.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/vr-faults/">
+<meta property="og:title" content="Troubleshoot VR motion compensation · OpenRigCue">
+<meta property="og:description" content="Identify missing pose data, the wrong runtime, drift and movement in the wrong direction.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#vr">VR motion compensation</a></nav>
+<h1>Troubleshoot VR motion compensation</h1><p class="lede">Identify missing pose data, the wrong runtime, drift and movement in the wrong direction.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#compensation-does-not-engage">Compensation does not engage</a><a href="#view-drifts-or-moves-the-wrong-way">View drifts or moves the wrong way</a><a href="#verify-without-moving-the-platform">Verify without moving the platform</a></nav>
+  <article class="prose"><h2 id="compensation-does-not-engage">Compensation does not engage</h2>
+<p>Check that the sensor is visible, the correct SteamVR driver or OpenXR layer is installed, and the runtime was restarted. Verify the game’s launch mode. The running app supplies a pose under <code>/dev/shm/openrigcue/rig-pose</code> when configured. A containerized runtime must have access to that shared pose.</p>
+<h2 id="view-drifts-or-moves-the-wrong-way">View drifts or moves the wrong way</h2>
+<p>Return the platform to neutral and recenter. Check sensor orientation and mounting and then evaluate one axis at a time. If the response appears stronger when enabled, check for an incorrect axis mapping or two active compensation paths. Review the center-of-rotation setting for translations during rotations.</p>
+<h2 id="verify-without-moving-the-platform">Verify without moving the platform</h2>
+<p>The repository includes <code>openrigcue-rigpose-sim</code> for a synthetic-pose bench test. Run it only when the real rig pose producer is stopped, then check whether the runtime reacts. If the synthetic pose works and the real rig pose fails, focus on the sensor link or calibration.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/vr-overview/">Set up VR motion compensation</a></li><li><a href="../../support/openxr/">Install and verify OpenXR compensation</a></li><li><a href="../../support/openvr/">Install and verify SteamVR compensation</a></li><li><a href="../../support/diagnostics/">Collect diagnostics and report an issue</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

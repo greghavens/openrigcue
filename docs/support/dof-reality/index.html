@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Set up and troubleshoot DOF Reality · OpenRigCue</title>
+<meta name="description" content="Select an SMC3 model, wire one or two USB controllers and work through connection faults.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/dof-reality/">
+<meta property="og:title" content="Set up and troubleshoot DOF Reality · OpenRigCue">
+<meta property="og:description" content="Select an SMC3 model, wire one or two USB controllers and work through connection faults.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#motion">Motion platforms</a></nav>
+<h1>Set up and troubleshoot DOF Reality</h1><p class="lede">Select an SMC3 model, wire one or two USB controllers and work through connection faults.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#match-your-controller-count">Match your controller count</a><a href="#recover-a-missing-box">Recover a missing box</a><a href="#maintenance-tools">Maintenance tools</a></nav>
+  <article class="prose"><h2 id="match-your-controller-count">Match your controller count</h2>
+<p>Choose the exact DOF Reality model in <strong>Hardware → Hardware</strong>. Connect and identify the required USB controller or controllers. When two boxes are fitted, connect and identify them separately first, then map each to the correct app field according to the hardware labels and manufacturer setup. Stable device paths from <code>/dev/serial/by-id</code> can make identification easier when two adapters look the same.</p>
+<p>Save, verify the rig’s connection state and use a supervised low-output test. If all motors are still despite an active session, compare a device test with live telemetry before changing the tune.</p>
+<h2 id="recover-a-missing-box">Recover a missing box</h2>
+<p>Check each box’s power, USB cable and port individually. Look for both device nodes if the model needs two. If the app shows a connection error, check Linux permissions, other controller utilities and whether a hub drops devices after suspend.</p>
+<h2 id="maintenance-tools">Maintenance tools</h2>
+<p><code>openrigcue tools</code> opens USB diagnostics, SMC3 motor setup and DOF firmware maintenance. Close the regular motion daemon before using controller maintenance. Use the firmware for your exact controller revision and follow manufacturer instructions for changing settings, flashing and verifying limits.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/motion-setup/">Set up a motion platform</a></li><li><a href="../../support/motion-faults/">Troubleshoot motion errors</a></li><li><a href="../../support/usb-devices/">Troubleshoot USB, serial and accessory hubs</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

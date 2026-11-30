@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Set up and tune wind fans · OpenRigCue</title>
+<meta name="description" content="Configure wind hardware, map speed to fan output and fix common fan faults.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/wind/">
+<meta property="og:title" content="Set up and tune wind fans · OpenRigCue">
+<meta property="og:description" content="Configure wind hardware, map speed to fan output and fix common fan faults.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#effects">Shakers &amp; accessories</a></nav>
+<h1>Set up and tune wind fans</h1><p class="lede">Configure wind hardware, map speed to fan output and fix common fan faults.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#connect-and-select-the-controller">Connect and select the controller</a><a href="#map-speed-to-power">Map speed to power</a><a href="#fan-is-off-full-speed-or-pulsing">Fan is off, full speed or pulsing</a></nav>
+  <article class="prose"><h2 id="connect-and-select-the-controller">Connect and select the controller</h2>
+<p>Connect the fan or blower and its approved power supply according to the manufacturer’s instructions. Configure the supported controller in <strong>Hardware → Hardware</strong>. Open <strong>Tuning → Wind</strong> and use the available test to check correct operation.</p>
+<h2 id="map-speed-to-power">Map speed to power</h2>
+<p>Set <strong>Max Speed</strong> and <strong>Wind Curving</strong> for the game or vehicle, then use <strong>Power Range</strong> to fit the hardware’s comfortable operating range. Start with low power. Test low and high speeds in a repeatable session. If left/right or center channels are configured, test their response individually before combining them.</p>
+<h2 id="fan-is-off-full-speed-or-pulsing">Fan is off, full speed or pulsing</h2>
+<p>Check power, channel assignments and the controller connection first. If a fan spins in test mode but stays idle in play, look for changing speed in <strong>Games → Telemetry</strong>. If it stays near full output, check the max-speed setting, power range and active profile. A fan and a blower can have different minimum usable output even on the same controller.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/usb-devices/">Troubleshoot USB, serial and accessory hubs</a></li><li><a href="../../support/pedal-haptics/">Configure pedal, seat and wind haptics</a></li><li><a href="../../support/no-telemetry/">Fix missing game telemetry</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

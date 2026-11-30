@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Fix silent, swapped or intermittent shakers · OpenRigCue</title>
+<meta name="description" content="Check the sound card profile, amplifier, channel assignment and game signal.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/shaker-faults/">
+<meta property="og:title" content="Fix silent, swapped or intermittent shakers · OpenRigCue">
+<meta property="og:description" content="Check the sound card profile, amplifier, channel assignment and game signal.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#effects">Shakers &amp; accessories</a></nav>
+<h1>Fix silent, swapped or intermittent shakers</h1><p class="lede">Check the sound card profile, amplifier, channel assignment and game signal.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#no-output-on-any-channel">No output on any channel</a><a href="#one-channel-is-silent-or-reversed">One channel is silent or reversed</a><a href="#audio-resets-or-drops-when-the-app-starts">Audio resets or drops when the app starts</a></nav>
+  <article class="prose"><h2 id="no-output-on-any-channel">No output on any channel</h2>
+<p>Check amplifier power and gain, then confirm Linux can see the audio sink. Make sure OpenRigCue and your desktop have selected the right device. Use the individual channel test in <strong>Tuning → Shake</strong>. If Linux only exposes stereo, select the correct multichannel profile or try stereo before configuring a larger layout.</p>
+<h2 id="one-channel-is-silent-or-reversed">One channel is silent or reversed</h2>
+<p>Test channels one at a time and label them by resulting location. Compare Linux’s channel order with the OpenRigCue layout or matrix. Power down the amplifier before inspecting any physical cable or speaker wiring. Keep the transducer load within the amplifier’s supported range.</p>
+<h2 id="audio-resets-or-drops-when-the-app-starts">Audio resets or drops when the app starts</h2>
+<p>Check whether WirePlumber changes the device profile on startup or whether a desktop audio app has exclusive access. Retest using the expected sample format, a directly connected USB port and a dedicated sink. If all channels pass the device test but no cue plays in a session, check live telemetry and the active Shake profile.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/shakers/">Set up and tune bass shakers</a></li><li><a href="../../support/usb-devices/">Troubleshoot USB, serial and accessory hubs</a></li><li><a href="../../support/no-telemetry/">Fix missing game telemetry</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>F1 2011–25 telemetry · OpenRigCue</title>
+<meta name="description" content="Configure the game’s UDP format, address and port for the season you are running.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/games/f1/">
+<meta property="og:title" content="F1 2011–25 telemetry · OpenRigCue">
+<meta property="og:description" content="Configure the game’s UDP format, address and port for the season you are running.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../../">Overview</a><a href="../../../compatibility/">Compatibility</a><a href="../../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../../">Overview</a><a href="../../../support/">Support</a><a href="../../../support/#games">Game-specific guides</a></nav>
+<h1>F1 2011–25 telemetry</h1><p class="lede">Configure the game’s UDP format, address and port for the season you are running.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#set-up-telemetry">Set up telemetry</a><a href="#if-telemetry-is-missing">If telemetry is missing</a></nav>
+  <article class="prose"><h2 id="set-up-telemetry">Set up telemetry</h2>
+<p>Open the matching season in <strong>Games → PC</strong> or <strong>Console</strong>. In recent titles, enable <strong>UDP Telemetry</strong>, set the address and port shown in <strong>Setup</strong> and choose the packet format for the installed season. For older PC titles, use <strong>Apply setup</strong> where available after the game has created its configuration files.</p>
+<h2 id="if-telemetry-is-missing">If telemetry is missing</h2>
+<p><strong>F1 2021</strong>, <strong>F1 22</strong> and <strong>F1 23</strong> use their own formats. <strong>F1 25</strong> should send format <strong>2025</strong> for its dedicated listener. If a separate controller or dashboard needs another format or port, check its requirements independently. Confirm that packets arrive in a live lap and that the same port is free on the Linux PC. If pitch appears reversed or the platform moves during a menu, verify the raw pitch channel and tune a game-specific direction or range using the <a href="../../../support/unstable-telemetry/">cue troubleshooting guide</a>.</p>
+<p>In an active session, turn on <strong>Capture</strong> in <strong>Games → Telemetry</strong> to verify which channels the game provides before adjusting your tune.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../../support/console/">Connect a PlayStation or Xbox game</a></li><li><a href="../../../support/udp-forwarding/">Share UDP telemetry with another app</a></li><li><a href="../../../support/usb-devices/">Troubleshoot USB, serial and accessory hubs</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

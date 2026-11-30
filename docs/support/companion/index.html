@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Use the browser interface on another device · OpenRigCue</title>
+<meta name="description" content="Open the phone-friendly controls on a trusted network and troubleshoot connection errors.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/companion/">
+<meta property="og:title" content="Use the browser interface on another device · OpenRigCue">
+<meta property="og:description" content="Open the phone-friendly controls on a trusted network and troubleshoot connection errors.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#app">Profiles, settings &amp; troubleshooting</a></nav>
+<h1>Use the browser interface on another device</h1><p class="lede">Open the phone-friendly controls on a trusted network and troubleshoot connection errors.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#connect-from-a-phone-or-tablet">Connect from a phone or tablet</a><a href="#when-the-page-refuses-to-connect">When the page refuses to connect</a></nav>
+  <article class="prose"><h2 id="connect-from-a-phone-or-tablet">Connect from a phone or tablet</h2>
+<ol>
+<li>Start OpenRigCue on the Linux rig computer.</li>
+<li>Confirm <code>http://127.0.0.1:33733</code> opens on that computer. Use your configured port if it differs.</li>
+<li>On a phone or tablet on the same trusted LAN, open <code>http://&lt;rig-PC-IP&gt;:33733</code>. Use the rig computer’s LAN IP and the same port.</li>
+<li>Add the page to your home screen or bookmarks if you use it regularly.</li>
+</ol>
+<p>The browser UI can control rig outputs and has no built-in access authentication. Keep it on a trusted local network and avoid publishing the port from your router.</p>
+<h2 id="when-the-page-refuses-to-connect">When the page refuses to connect</h2>
+<p>If localhost also fails, start the app or check its logs and configured web port. If only the phone fails, make sure it is on the same network and check the Linux firewall and Wi-Fi client isolation settings. If the page loads but never updates, try a direct connection on the LAN and make sure a proxy or network filter is allowing the app’s WebSocket.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/app-startup/">Fix an app that will not start</a></li><li><a href="../../support/service/">Run OpenRigCue in the background</a></li><li><a href="../../support/settings/">Change app settings and language</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

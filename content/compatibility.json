@@ -1,0 +1,3397 @@
+{
+  "release": "v0.2.0",
+  "languages": [
+    "de",
+    "en",
+    "es",
+    "fr",
+    "it",
+    "ja",
+    "pt",
+    "zh"
+  ],
+  "games": [
+    {
+      "id": "aceshigh",
+      "name": "Aces High III",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "gear",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "cannon firing",
+        "missile firing",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "acesofthunder",
+      "name": "Aces of Thunder",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "HTTP",
+      "fields": []
+    },
+    {
+      "id": "aeroflyfs2",
+      "name": "Aerofly FS2",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "cannon firing",
+        "missile firing",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "ats",
+      "name": "American Truck Simulator",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "api",
+      "name": "API",
+      "platforms": [
+        "Console",
+        "PC"
+      ],
+      "transport": "UDP API",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "cannon firing",
+        "missile firing",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "arca",
+      "name": "ARCA Simracing",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "yellow",
+        "yellow waving",
+        "start ready",
+        "start set",
+        "start go",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "ac",
+      "name": "Assetto Corsa",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "abs lock",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "acudp",
+      "name": "Assetto Corsa (PS4)",
+      "platforms": [
+        "Console"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "acc",
+      "name": "Assetto Corsa Competizione",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "abs lock",
+        "green",
+        "blue",
+        "white",
+        "yellow",
+        "checkered",
+        "black",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "acevo",
+      "name": "Assetto Corsa EVO",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": []
+    },
+    {
+      "id": "acrally",
+      "name": "Assetto Corsa Rally",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "abs lock",
+        "green",
+        "blue",
+        "white",
+        "yellow",
+        "checkered",
+        "black",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "automobilista",
+      "name": "Automobilista",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "yellow",
+        "yellow waving",
+        "start ready",
+        "start set",
+        "start go",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "automobilista2",
+      "name": "Automobilista 2",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "abs lock",
+        "green",
+        "blue",
+        "white",
+        "red",
+        "yellow",
+        "yellow waving",
+        "disqualify",
+        "checkered",
+        "start go",
+        "black",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "beamng",
+      "name": "BeamNG.drive",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "condor",
+      "name": "Condor",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "cannon firing",
+        "missile firing",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "dcs",
+      "name": "DCS World",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "landing gear",
+        "canopy",
+        "cannon firing",
+        "missile firing",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "dirt2",
+      "name": "Dirt 2",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "dirt3",
+      "name": "Dirt 3",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "dirt4",
+      "name": "Dirt 4",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "dirtrally",
+      "name": "Dirt Rally",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "dirtrally2.0",
+      "name": "Dirt Rally 2.0",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "dirtshowdown",
+      "name": "Dirt Showdown",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "wrc2023",
+      "name": "EA Sports WRC",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "ed",
+      "name": "Elite Dangerous",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Process memory",
+      "fields": [
+        "speed",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "cannon firing",
+        "missile firing",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "emulator",
+      "name": "Emulator",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Local emulator",
+      "fields": [
+        "speed",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "epic",
+      "name": "Epic Roller Coasters",
+      "platforms": [
+        "PC",
+        "Console"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "ets",
+      "name": "Euro Truck Simulator 2",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "f12011",
+      "name": "F1 2011",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "f12012",
+      "name": "F1 2012",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "f12013",
+      "name": "F1 2013",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "f12014",
+      "name": "F1 2014",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "f12015",
+      "name": "F1 2015",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "f12016",
+      "name": "F1 2016",
+      "platforms": [
+        "Console",
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "f12017",
+      "name": "F1 2017",
+      "platforms": [
+        "Console",
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "f12018",
+      "name": "F1 2018",
+      "platforms": [
+        "Console",
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "abs lock",
+        "green",
+        "blue",
+        "red",
+        "yellow",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "f12019",
+      "name": "F1 2019",
+      "platforms": [
+        "Console",
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "abs lock",
+        "green",
+        "blue",
+        "red",
+        "yellow",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "f12020",
+      "name": "F1 2020",
+      "platforms": [
+        "Console",
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "abs lock",
+        "green",
+        "blue",
+        "red",
+        "yellow",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "f12021",
+      "name": "F1 2021",
+      "platforms": [
+        "Console",
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "abs lock",
+        "green",
+        "blue",
+        "red",
+        "yellow",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "f12022",
+      "name": "F1 22",
+      "platforms": [
+        "Console",
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "abs lock",
+        "green",
+        "blue",
+        "red",
+        "yellow",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "f12023",
+      "name": "F1 23",
+      "platforms": [
+        "Console",
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "abs lock",
+        "green",
+        "blue",
+        "red",
+        "yellow",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "f12024",
+      "name": "F1 24",
+      "platforms": [
+        "Console",
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": []
+    },
+    {
+      "id": "f12025",
+      "name": "F1 25",
+      "platforms": [
+        "Console",
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": []
+    },
+    {
+      "id": "falconbms",
+      "name": "Falcon BMS",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "landing gear",
+        "cannon firing",
+        "missile firing",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "fs19",
+      "name": "Farming Simulator 19",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Named pipe",
+      "fields": [
+        "speed",
+        "engine",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "heave",
+        "rpm"
+      ]
+    },
+    {
+      "id": "fs22",
+      "name": "Farming Simulator 22",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Named pipe",
+      "fields": [
+        "speed",
+        "engine",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "heave",
+        "rpm"
+      ]
+    },
+    {
+      "id": "fs25",
+      "name": "Farming Simulator 25",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Named pipe",
+      "fields": []
+    },
+    {
+      "id": "fernbus",
+      "name": "Fernbus Simulator",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "HTTP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "fsx",
+      "name": "Flight Simulator X",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "SimConnect",
+      "fields": [
+        "speed",
+        "engine",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "afterburner",
+        "landing gear",
+        "canopy",
+        "cannon firing",
+        "missile firing",
+        "rpm",
+        "gear display",
+        "sli",
+        "touchdown",
+        "turbulence"
+      ]
+    },
+    {
+      "id": "flyinside",
+      "name": "FlyInside Flight Simulator",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "ftruck2013",
+      "name": "Formula Truck 2013",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "yellow",
+        "yellow waving",
+        "start ready",
+        "start set",
+        "start go",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "forzahorizon4",
+      "name": "Forza Horizon 4",
+      "platforms": [
+        "Console",
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "forzahorizon5",
+      "name": "Forza Horizon 5",
+      "platforms": [
+        "Console",
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": []
+    },
+    {
+      "id": "forzahorizon6",
+      "name": "Forza Horizon 6",
+      "platforms": [
+        "Console",
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": []
+    },
+    {
+      "id": "forzamotorsports8",
+      "name": "Forza Motorsport (2023)",
+      "platforms": [
+        "Console",
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "forzamotorsports7",
+      "name": "Forza Motorsport 7",
+      "platforms": [
+        "Console",
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "furidashi",
+      "name": "FURIDASHI: Drift Cyber Sport",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "gsc2012",
+      "name": "Game Stock Car Extreme",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "yellow",
+        "yellow waving",
+        "start ready",
+        "start set",
+        "start go",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "gpbikes",
+      "name": "GP Bike",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "gt7",
+      "name": "Gran Turismo 7",
+      "platforms": [
+        "Console"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "gtsport",
+      "name": "Gran Turismo Sport",
+      "platforms": [
+        "Console"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "grid2",
+      "name": "GRID 2",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "grid2019",
+      "name": "GRID 2019",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "gridlegends",
+      "name": "GRID Legends",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "gtl",
+      "name": "GT Legends",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "gtav",
+      "name": "GTAV",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "cannon firing",
+        "missile firing",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "gtr",
+      "name": "GTR",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "gtr2",
+      "name": "GTR 2",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "hyperstorm",
+      "name": "HyperStorm",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": []
+    },
+    {
+      "id": "il2",
+      "name": "IL-2 Sturmovik",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "cannon firing",
+        "missile firing",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "il2_cliffs",
+      "name": "IL-2 Sturmovik: Cliffs of Dover",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": []
+    },
+    {
+      "id": "iracing",
+      "name": "iRacing",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "abs lock",
+        "green",
+        "blue",
+        "white",
+        "red",
+        "yellow",
+        "yellow waving",
+        "disqualify",
+        "checkered",
+        "start ready",
+        "start set",
+        "start go",
+        "caution waving",
+        "one lap to green",
+        "debris",
+        "repair",
+        "black",
+        "furled",
+        "spotter left",
+        "spotter right",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "ironrebellion",
+      "name": "Iron Rebellion",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": []
+    },
+    {
+      "id": "joy",
+      "name": "Joystick input",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Local input",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "cannon firing",
+        "missile firing",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "kart",
+      "name": "Kart Racing Pro",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "kartkraft",
+      "name": "KartKraft",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "lemans",
+      "name": "Le Mans Ultimate",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": []
+    },
+    {
+      "id": "lfs",
+      "name": "Live for Speed",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "marcas",
+      "name": "Marcas",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "yellow",
+        "yellow waving",
+        "start ready",
+        "start set",
+        "start go",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "fs2020",
+      "name": "Microsoft Flight Simulator 2020",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "SimConnect",
+      "fields": [
+        "speed",
+        "engine",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "afterburner",
+        "landing gear",
+        "canopy",
+        "cannon firing",
+        "missile firing",
+        "rpm",
+        "gear display",
+        "sli",
+        "touchdown",
+        "turbulence"
+      ]
+    },
+    {
+      "id": "fs2024",
+      "name": "Microsoft Flight Simulator 2024",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "SimConnect",
+      "fields": []
+    },
+    {
+      "id": "motogp",
+      "name": "MotoGP 2018",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "mxbikes",
+      "name": "MX Bikes",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "nl2",
+      "name": "NoLimits 2 Roller Coaster",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "TCP",
+      "fields": [
+        "speed",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "p3d",
+      "name": "Prepar3D",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "SimConnect",
+      "fields": [
+        "speed",
+        "engine",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "afterburner",
+        "landing gear",
+        "canopy",
+        "cannon firing",
+        "missile firing",
+        "rpm",
+        "gear display",
+        "sli",
+        "touchdown",
+        "turbulence"
+      ]
+    },
+    {
+      "id": "projectcars",
+      "name": "Project Cars",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "abs lock",
+        "green",
+        "blue",
+        "white",
+        "red",
+        "yellow",
+        "yellow waving",
+        "disqualify",
+        "checkered",
+        "start go",
+        "black",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "projectcars2",
+      "name": "Project Cars 2",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "abs lock",
+        "green",
+        "blue",
+        "white",
+        "red",
+        "yellow",
+        "yellow waving",
+        "disqualify",
+        "checkered",
+        "start go",
+        "black",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "projectcars2udp",
+      "name": "Project Cars 2 XBOX/PS4",
+      "platforms": [
+        "Console",
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rumble strips",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "projectcars3",
+      "name": "Project Cars 3",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "green",
+        "blue",
+        "white",
+        "red",
+        "yellow",
+        "yellow waving",
+        "disqualify",
+        "checkered",
+        "start go",
+        "black",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "projectcars3udp",
+      "name": "Project Cars 3 Console",
+      "platforms": [
+        "Console"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rumble strips",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "projectcarspro",
+      "name": "Project Cars Pro",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "green",
+        "blue",
+        "white",
+        "red",
+        "yellow",
+        "yellow waving",
+        "disqualify",
+        "checkered",
+        "start go",
+        "black",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "projectcarsudp",
+      "name": "Project Cars XBOX/PS4",
+      "platforms": [
+        "Console",
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rumble strips",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "pmracing",
+      "name": "Project Motor Racing",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": []
+    },
+    {
+      "id": "wtcc",
+      "name": "Race - WTCC Game",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "race07",
+      "name": "Race 07",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "raceinjection",
+      "name": "Race Injection",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "rrevo",
+      "name": "RaceRoom EvO",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": []
+    },
+    {
+      "id": "rre",
+      "name": "RaceRoom Racing Experience",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rumble strips",
+        "green",
+        "blue",
+        "white",
+        "yellow",
+        "yellow waving",
+        "disqualify",
+        "checkered",
+        "start ready",
+        "start set",
+        "start go",
+        "black",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "rds",
+      "name": "RDS: The Official Drift Videogame",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "redrover",
+      "name": "Red Rover",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "pitch",
+        "roll",
+        "yaw",
+        "afterburner",
+        "cannon firing",
+        "missile firing",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "rf1",
+      "name": "rFactor",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "yellow",
+        "yellow waving",
+        "start ready",
+        "start set",
+        "start go",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "rf2",
+      "name": "rFactor 2",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "blue",
+        "yellow",
+        "yellow waving",
+        "start ready",
+        "start set",
+        "start go",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "rfpro",
+      "name": "RFpro",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": []
+    },
+    {
+      "id": "rbr",
+      "name": "Richard Burns Rally",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "silentwings",
+      "name": "Silent Wings",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "gear",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "cannon firing",
+        "missile firing",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "simraceway",
+      "name": "Simraceway",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "yellow",
+        "yellow waving",
+        "start ready",
+        "start set",
+        "start go",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "actc",
+      "name": "Simulador Turismo Carretera",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "yellow",
+        "yellow waving",
+        "start ready",
+        "start set",
+        "start go",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "spacemonkey",
+      "name": "Space Monkey",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "wheel slip",
+        "rumble strips",
+        "afterburner",
+        "landing gear",
+        "canopy",
+        "cannon firing",
+        "missile firing",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "tdusc",
+      "name": "Test Drive Unlimited Solar Crown",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": []
+    },
+    {
+      "id": "thebus",
+      "name": "The Bus",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "HTTP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "thecrew",
+      "name": "The Crew",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "thecrew2",
+      "name": "The Crew 2",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "touringkarts",
+      "name": "Touring Karts",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "pitch",
+        "roll",
+        "yaw",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "touristbus",
+      "name": "Tourist Bus Simulator",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "HTTP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "heave",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "trackmania2",
+      "name": "TrackMania2",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "trackmaniaturbo",
+      "name": "TrackManiaTurbo",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "vracer",
+      "name": "V-Racer Hoverbike",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "JSON over UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "cannon firing",
+        "missile firing",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "vector36",
+      "name": "Vector36",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": []
+    },
+    {
+      "id": "volvo",
+      "name": "Volvo The Game",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "warthunder",
+      "name": "War Thunder",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "HTTP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "cannon firing",
+        "missile firing",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "warplanes_bop",
+      "name": "Warplanes Battles over Pacific",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "cannon firing"
+      ]
+    },
+    {
+      "id": "warplanes_ww1",
+      "name": "Warplanes WW1 Fighters",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "cannon firing"
+      ]
+    },
+    {
+      "id": "wrs",
+      "name": "World Racing Series",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "Shared memory",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "wrcg",
+      "name": "WRC Generations",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "gear",
+        "suspension",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "traction loss",
+        "rpm",
+        "gear display",
+        "sli"
+      ]
+    },
+    {
+      "id": "wreckfest2",
+      "name": "Wreckfest 2",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": []
+    },
+    {
+      "id": "xplane",
+      "name": "X-Plane",
+      "platforms": [
+        "PC"
+      ],
+      "transport": "UDP",
+      "fields": [
+        "speed",
+        "engine",
+        "pitch",
+        "roll",
+        "yaw",
+        "sway",
+        "surge acceleration",
+        "surge deceleration",
+        "heave",
+        "afterburner",
+        "landing gear",
+        "canopy",
+        "cannon firing",
+        "missile firing",
+        "rpm",
+        "gear display",
+        "sli",
+        "touchdown",
+        "turbulence"
+      ]
+    }
+  ],
+  "platforms": [
+    {
+      "name": "DOF Reality H2",
+      "actuators": 2,
+      "controllers": 1
+    },
+    {
+      "name": "DOF Reality H3",
+      "actuators": 3,
+      "controllers": 1
+    },
+    {
+      "name": "DOF Reality H4",
+      "actuators": 4,
+      "controllers": 1
+    },
+    {
+      "name": "DOF Reality H6",
+      "actuators": 6,
+      "controllers": 2
+    },
+    {
+      "name": "DOF Reality M2",
+      "actuators": 2,
+      "controllers": 1
+    },
+    {
+      "name": "DOF Reality MP2",
+      "actuators": 2,
+      "controllers": 1
+    },
+    {
+      "name": "DOF Reality MS2F",
+      "actuators": 2,
+      "controllers": 1
+    },
+    {
+      "name": "DOF Reality MS2P",
+      "actuators": 2,
+      "controllers": 1
+    },
+    {
+      "name": "DOF Reality P2",
+      "actuators": 2,
+      "controllers": 1
+    },
+    {
+      "name": "DOF Reality P3",
+      "actuators": 3,
+      "controllers": 1
+    },
+    {
+      "name": "DOF Reality P3U",
+      "actuators": 3,
+      "controllers": 1
+    },
+    {
+      "name": "DOF Reality P4",
+      "actuators": 4,
+      "controllers": 1
+    },
+    {
+      "name": "DOF Reality P6",
+      "actuators": 6,
+      "controllers": 2
+    },
+    {
+      "name": "Prosimu P5MP PRS200",
+      "actuators": 5,
+      "controllers": 2
+    },
+    {
+      "name": "Prosimu P5MP PRS200 (Upgrade)",
+      "actuators": 5,
+      "controllers": 3
+    },
+    {
+      "name": "Prosimu P5MP SV",
+      "actuators": 5,
+      "controllers": 2
+    },
+    {
+      "name": "Prosimu T1000-2M PRS200",
+      "actuators": 2,
+      "controllers": 1
+    },
+    {
+      "name": "Prosimu T1000-2M SCN6 Dyadic",
+      "actuators": 2,
+      "controllers": 2
+    },
+    {
+      "name": "Prosimu T1000-2M SV",
+      "actuators": 2,
+      "controllers": 1
+    },
+    {
+      "name": "Prosimu T1000-3M PRS200",
+      "actuators": 3,
+      "controllers": 2
+    },
+    {
+      "name": "Prosimu T1000-3M SCN6 Dyadic",
+      "actuators": 3,
+      "controllers": 3
+    },
+    {
+      "name": "Prosimu T1000-3M SV",
+      "actuators": 3,
+      "controllers": 1
+    },
+    {
+      "name": "Prosimu T1000-5M PRS200",
+      "actuators": 5,
+      "controllers": 2
+    },
+    {
+      "name": "Prosimu T1000-5M PRS200 (Upgrade)",
+      "actuators": 5,
+      "controllers": 3
+    },
+    {
+      "name": "Prosimu T1000-5M SV",
+      "actuators": 5,
+      "controllers": 2
+    },
+    {
+      "name": "Prosimu T1000-6M PRS200 RK",
+      "actuators": 6,
+      "controllers": 3
+    },
+    {
+      "name": "Prosimu T1000-6M SV RK",
+      "actuators": 6,
+      "controllers": 2
+    },
+    {
+      "name": "Prosimu T1000AL-4M PRS200",
+      "actuators": 4,
+      "controllers": 1
+    },
+    {
+      "name": "Prosimu T3PRO",
+      "actuators": 3,
+      "controllers": 2
+    },
+    {
+      "name": "Prosimu T5PRO",
+      "actuators": 5,
+      "controllers": 2
+    },
+    {
+      "name": "Prosimu T5PRO (Upgrade)",
+      "actuators": 5,
+      "controllers": 3
+    },
+    {
+      "name": "PT-Actuator 3 Actuators (1 Front + 2 Rear) CANBus",
+      "actuators": 3,
+      "controllers": 1
+    },
+    {
+      "name": "PT-Actuator 3 Actuators (2 Front + 1 Rear) CANBus",
+      "actuators": 3,
+      "controllers": 1
+    },
+    {
+      "name": "PT-Actuator 4 Actuators (2 Front + 2 Rear) CANBus",
+      "actuators": 4,
+      "controllers": 1
+    },
+    {
+      "name": "PT-Actuator 5 Actuators (2 Front + 2 Rear + Surge) CANBus",
+      "actuators": 5,
+      "controllers": 1
+    },
+    {
+      "name": "PT-Actuator 5 Actuators (2 Front + 2 Rear + TL) CANBus",
+      "actuators": 5,
+      "controllers": 1
+    },
+    {
+      "name": "PT-Actuator 6 Actuators (2 Front + 2 Rear + 2 TL) CANBus",
+      "actuators": 6,
+      "controllers": 1
+    },
+    {
+      "name": "PT-Actuator 6 Actuators (2 Front + 2 Rear + Surge + Belt) CANBus",
+      "actuators": 6,
+      "controllers": 1
+    },
+    {
+      "name": "PT-Actuator 6 Actuators (2 Front + 2 Rear + TL + Surge) CANBus",
+      "actuators": 6,
+      "controllers": 1
+    },
+    {
+      "name": "PT-Actuator 7 Actuators (2 Front + 2 Rear + 2 TL + Surge) CANBus",
+      "actuators": 7,
+      "controllers": 1
+    },
+    {
+      "name": "PT-Actuator 7 Actuators (2 Front + 2 Rear + TL + Surge + Belt) CANBus",
+      "actuators": 7,
+      "controllers": 1
+    },
+    {
+      "name": "PT-Actuator 8 Actuators (2 Front + 2 Rear + 2 TL + Surge + Belt) CANBus",
+      "actuators": 8,
+      "controllers": 1
+    },
+    {
+      "name": "PT-Actuator PTA Motion System UDP",
+      "actuators": 1,
+      "controllers": 1
+    },
+    {
+      "name": "Thanos 3 Actuators [1 Front + 2 Rear]",
+      "actuators": 3,
+      "controllers": 1
+    },
+    {
+      "name": "Thanos 3 Actuators [2 Front + 1 Rear]",
+      "actuators": 3,
+      "controllers": 1
+    },
+    {
+      "name": "Thanos 4 Actuators [2 Front + 2 Rear]",
+      "actuators": 4,
+      "controllers": 1
+    },
+    {
+      "name": "Thanos 5 Actuators [2 Front + 2 Rear + Surge]",
+      "actuators": 5,
+      "controllers": 1
+    },
+    {
+      "name": "Thanos 5 Actuators [2 Front + 2 Rear + TL]",
+      "actuators": 5,
+      "controllers": 1
+    },
+    {
+      "name": "Thanos 6 Actuators [2 Front + 2 Rear + 2 TL]",
+      "actuators": 6,
+      "controllers": 1
+    },
+    {
+      "name": "Thanos 6 Actuators [2 Front + 2 Rear + Surge + Belt]",
+      "actuators": 6,
+      "controllers": 1
+    },
+    {
+      "name": "Thanos 6 Actuators [2 Front + 2 Rear + TL + Surge]",
+      "actuators": 6,
+      "controllers": 1
+    },
+    {
+      "name": "Thanos 7 Actuators [2 Front + 2 Rear + 2 TL + Surge]",
+      "actuators": 7,
+      "controllers": 1
+    },
+    {
+      "name": "Thanos 7 Actuators [2 Front + 2 Rear + TL + Surge + Belt]",
+      "actuators": 7,
+      "controllers": 1
+    },
+    {
+      "name": "Thanos 8 Actuators [2 Front + 2 Rear + 2 TL + Surge + Belt]",
+      "actuators": 8,
+      "controllers": 1
+    },
+    {
+      "name": "VNM Simulation 3 Actuators <1 Front + 2 Rear>",
+      "actuators": 3,
+      "controllers": 1
+    },
+    {
+      "name": "VNM Simulation 3 Actuators <2 Front + 1 Rear>",
+      "actuators": 3,
+      "controllers": 1
+    },
+    {
+      "name": "VNM Simulation 4 Actuators <2 Front + 2 Rear>",
+      "actuators": 4,
+      "controllers": 1
+    },
+    {
+      "name": "VNM Simulation 5 Actuators <2 Front + 2 Rear + Surge>",
+      "actuators": 5,
+      "controllers": 1
+    },
+    {
+      "name": "VNM Simulation 5 Actuators <2 Front + 2 Rear + TL>",
+      "actuators": 5,
+      "controllers": 1
+    },
+    {
+      "name": "VNM Simulation 6 Actuators <2 Front + 2 Rear + 2 TL>",
+      "actuators": 6,
+      "controllers": 1
+    },
+    {
+      "name": "VNM Simulation 6 Actuators <2 Front + 2 Rear + Surge + Belt>",
+      "actuators": 6,
+      "controllers": 1
+    },
+    {
+      "name": "VNM Simulation 6 Actuators <2 Front + 2 Rear + TL + Surge>",
+      "actuators": 6,
+      "controllers": 1
+    },
+    {
+      "name": "VNM Simulation 7 Actuators <2 Front + 2 Rear + 2 TL + Surge>",
+      "actuators": 7,
+      "controllers": 1
+    },
+    {
+      "name": "VNM Simulation 7 Actuators <2 Front + 2 Rear + TL + Surge + Belt>",
+      "actuators": 7,
+      "controllers": 1
+    },
+    {
+      "name": "VNM Simulation 8 Actuators <2 Front + 2 Rear + 2 TL + Surge + Belt>",
+      "actuators": 8,
+      "controllers": 1
+    },
+    {
+      "name": "Yaw VR PRO",
+      "actuators": 3,
+      "controllers": 1
+    },
+    {
+      "name": "Yaw VR STANDARD",
+      "actuators": 5,
+      "controllers": 1
+    },
+    {
+      "name": "Yaw VR Yaw2 ARCADE",
+      "actuators": 5,
+      "controllers": 1
+    },
+    {
+      "name": "Yaw VR Yaw2 PRO",
+      "actuators": 3,
+      "controllers": 1
+    },
+    {
+      "name": "Yaw VR Yaw2 STANDARD",
+      "actuators": 5,
+      "controllers": 1
+    },
+    {
+      "name": "Yaw VR Yaw3",
+      "actuators": 5,
+      "controllers": 1
+    }
+  ]
+}

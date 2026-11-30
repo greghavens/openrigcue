@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Connect a PlayStation or Xbox game · OpenRigCue</title>
+<meta name="description" content="Send console telemetry to the Linux computer that drives the rig.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/console/">
+<meta property="og:title" content="Connect a PlayStation or Xbox game · OpenRigCue">
+<meta property="og:description" content="Send console telemetry to the Linux computer that drives the rig.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#telemetry">Games &amp; telemetry</a></nav>
+<h1>Connect a PlayStation or Xbox game</h1><p class="lede">Send console telemetry to the Linux computer that drives the rig.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#put-the-console-and-linux-pc-on-the-same-network">Put the console and Linux PC on the same network</a><a href="#configure-the-title">Configure the title</a><a href="#supported-console-titles">Supported console titles</a></nav>
+  <article class="prose"><h2 id="put-the-console-and-linux-pc-on-the-same-network">Put the console and Linux PC on the same network</h2>
+<p>Use Ethernet or Wi-Fi on the same local network. Get the PC’s local IPv4 address, for example via the desktop network settings or <code>ip -4 addr</code>. Open <strong>Games → Console</strong> and choose <strong>Setup</strong> for the title. Keep OpenRigCue running on the PC.</p>
+<h2 id="configure-the-title">Configure the title</h2>
+<p>Follow the title’s instructions for enabling its telemetry protocol and selecting a destination. When the game has a destination field, enter the Linux PC’s LAN address and the port shown in the setup dialog. Some PlayStation titles use a discovery handshake, so follow their guide even if the game has no destination field.</p>
+<p>Start an active session and confirm a changing stream before tuning the rig. If there is no data, check whether guest Wi-Fi, client isolation, a VPN or a firewall is restricting traffic. Allow only the game’s required UDP traffic on your trusted network.</p>
+<h2 id="supported-console-titles">Supported console titles</h2>
+<p>Use the <strong>Console</strong> filter in the <a href="../../compatibility/#games">compatibility catalog</a>. See the dedicated guides for <a href="../../support/games/gran-turismo/">Gran Turismo</a>, <a href="../../support/games/forza/">Forza</a>, <a href="../../support/games/f1/">F1</a>, <a href="../../support/games/project-cars/">Project CARS</a> and <a href="../../support/games/assetto-corsa-console/">Assetto Corsa on PS4</a>.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/no-telemetry/">Fix missing game telemetry</a></li><li><a href="../../support/udp-forwarding/">Share UDP telemetry with another app</a></li><li><a href="../../support/companion/">Use the browser interface on another device</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

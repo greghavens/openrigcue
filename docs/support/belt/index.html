@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Set up and tune an active belt · OpenRigCue</title>
+<meta name="description" content="Configure a supported belt tensioner, verify its response and trace a missing cue.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/belt/">
+<meta property="og:title" content="Set up and tune an active belt · OpenRigCue">
+<meta property="og:description" content="Configure a supported belt tensioner, verify its response and trace a missing cue.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#effects">Shakers &amp; accessories</a></nav>
+<h1>Set up and tune an active belt</h1><p class="lede">Configure a supported belt tensioner, verify its response and trace a missing cue.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#prepare-and-verify-the-hardware">Prepare and verify the hardware</a><a href="#check-response-safely">Check response safely</a><a href="#diagnose-missing-or-constant-tension">Diagnose missing or constant tension</a></nav>
+  <article class="prose"><h2 id="prepare-and-verify-the-hardware">Prepare and verify the hardware</h2>
+<p>Use the manufacturer’s mounting, power and restraint instructions. Confirm the quick release and physical stop are accessible. Match the controller in <strong>Hardware → Hardware</strong> and verify the configured connection. OpenRigCue includes support for the Dayond CAN-over-ESP32 transport.</p>
+<h2 id="check-response-safely">Check response safely</h2>
+<p>Keep the rig clear and the belt unoccupied for the first hardware test. Start with the lowest practical setting and stop if it tightens unexpectedly or fails to release. In <strong>Tuning → Belt</strong>, set conservative cue gains and test braking with live telemetry before increasing other effects.</p>
+<h2 id="diagnose-missing-or-constant-tension">Diagnose missing or constant tension</h2>
+<p>Check the controller, power and any reported limit or safety state. If the belt responds in test but never in a game, inspect surge or braking channels and confirm the belt profile is enabled. If the belt remains loaded after the signal stops, use the physical stop or release and investigate the hardware before resuming.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/motion-setup/">Set up a motion platform</a></li><li><a href="../../support/usb-devices/">Troubleshoot USB, serial and accessory hubs</a></li><li><a href="../../support/no-telemetry/">Fix missing game telemetry</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

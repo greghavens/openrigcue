@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Configure a PC game · OpenRigCue</title>
+<meta name="description" content="Understand setup states, game-side instructions and the automatic setup action.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/game-setup/">
+<meta property="og:title" content="Configure a PC game · OpenRigCue">
+<meta property="og:description" content="Understand setup states, game-side instructions and the automatic setup action.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#telemetry">Games &amp; telemetry</a></nav>
+<h1>Configure a PC game</h1><p class="lede">Understand setup states, game-side instructions and the automatic setup action.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#find-the-title">Find the title</a><a href="#apply-and-verify">Apply and verify</a><a href="#match-the-transport">Match the transport</a></nav>
+  <article class="prose"><h2 id="find-the-title">Find the title</h2>
+<p>Open <strong>Games → PC</strong> and search for the game. Use <strong>Setup</strong> on the exact title and edition. The status reflects what OpenRigCue can detect on this system. A row can need a game install, a manual step, or an automatic configuration change.</p>
+<figure><a href="../../assets/img/games.webp"><img src="../../assets/img/games.webp" alt="Games PC screen showing game statuses and setup buttons" width="1440" height="900" loading="lazy"></a><figcaption>Each game has its own Setup entry and detection state.</figcaption></figure>
+
+<h2 id="apply-and-verify">Apply and verify</h2>
+<ol>
+<li>Open the title’s <strong>Setup</strong> dialog. Read the instructions and run <strong>Apply setup</strong> where it is available.</li>
+<li>For a Steam launch option, close Steam first. For a config file patch, close the game so it cannot overwrite the change on exit.</li>
+<li>Restart the game. Enter an active session and turn on <strong>Capture</strong> in <strong>Games → Telemetry</strong> to verify the stream.</li>
+<li>For games outside Steam, follow the bridge or manual instructions for your launcher.</li>
+</ol>
+<h2 id="match-the-transport">Match the transport</h2>
+<p>UDP games send data to a host address and port. Shared-memory and named-pipe games under Proton use a bridge inside the game’s prefix. Some simulators require a plugin, a telemetry endpoint, or a simulator SDK. The <a href="../../compatibility/#games">compatibility catalog</a> shows the transport for each catalog entry.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/no-telemetry/">Fix missing game telemetry</a></li><li><a href="../../support/proton/">Set up the Proton telemetry bridge</a></li><li><a href="../../support/udp-forwarding/">Share UDP telemetry with another app</a></li><li><a href="../../support/console/">Connect a PlayStation or Xbox game</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

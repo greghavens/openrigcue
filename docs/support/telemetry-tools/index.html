@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Inspect and record telemetry · OpenRigCue</title>
+<meta name="description" content="Look at live channels or capture a CSV to diagnose game data and tune effects.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/telemetry-tools/">
+<meta property="og:title" content="Inspect and record telemetry · OpenRigCue">
+<meta property="og:description" content="Look at live channels or capture a CSV to diagnose game data and tune effects.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#telemetry">Games &amp; telemetry</a></nav>
+<h1>Inspect and record telemetry</h1><p class="lede">Look at live channels or capture a CSV to diagnose game data and tune effects.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#inspect-live-channels">Inspect live channels</a><a href="#record-a-sample">Record a sample</a><a href="#separate-a-signal-issue-from-a-costly-tune-change">Separate a signal issue from a costly tune change</a></nav>
+  <article class="prose"><h2 id="inspect-live-channels">Inspect live channels</h2>
+<p>Open <strong>Games → Telemetry</strong>, turn on <strong>Capture</strong>, and choose a channel under <strong>Plot</strong>. On the Redline session screen you can also open <strong>Inspect channels</strong>. Start a predictable maneuver and watch the signal that should change. For example, compare braking with surge or a left-right steering sequence with lateral acceleration. The <a href="../../compatibility/#games">catalog</a> lists channels where metadata is available.</p>
+<figure><a href="../../assets/img/telemetry.webp"><img src="../../assets/img/telemetry.webp" alt="OpenRigCue telemetry screen showing axes and other game data fields" width="1440" height="900" loading="lazy"></a><figcaption>The telemetry page lets you compare individual inputs before adjusting an output.</figcaption></figure>
+
+<h2 id="record-a-sample">Record a sample</h2>
+<p>Enable <strong>Export</strong> alongside <strong>Capture</strong> and drive or fly through the behavior you want to investigate. Review the CSV under the configuration directory’s <code>export</code> folder. You can also bind the telemetry snapshot action in <strong>Settings → Shortcuts</strong>. For a report, provide the relevant time range and the exact game, vehicle and maneuver.</p>
+<h2 id="separate-a-signal-issue-from-a-costly-tune-change">Separate a signal issue from a costly tune change</h2>
+<p>If a channel stays flat, check the title, mode and transport. If the channel moves but the cue is weak or saturates immediately, adjust the relevant input range and output gain in <a href="../../support/motion-tuning/">motion tuning</a> or <a href="../../support/shakers/">shaker tuning</a>.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/no-telemetry/">Fix missing game telemetry</a></li><li><a href="../../support/shortcuts/">Assign keyboard, gamepad and button-box shortcuts</a></li><li><a href="../../support/autotune/">Measure motion ranges with Autotune</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

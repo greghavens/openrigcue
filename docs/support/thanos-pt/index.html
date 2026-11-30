@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Set up Thanos, Thanos4U and PT-Actuator · OpenRigCue</title>
+<meta name="description" content="Select the AMC or PT controller type and troubleshoot serial, UDP or CAN connectivity.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/thanos-pt/">
+<meta property="og:title" content="Set up Thanos, Thanos4U and PT-Actuator · OpenRigCue">
+<meta property="og:description" content="Select the AMC or PT controller type and troubleshoot serial, UDP or CAN connectivity.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#motion">Motion platforms</a></nav>
+<h1>Set up Thanos, Thanos4U and PT-Actuator</h1><p class="lede">Select the AMC or PT controller type and troubleshoot serial, UDP or CAN connectivity.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#choose-the-correct-transport">Choose the correct transport</a><a href="#commission-before-tuning">Commission before tuning</a><a href="#diagnose-connection-and-firmware-problems">Diagnose connection and firmware problems</a></nav>
+  <article class="prose"><h2 id="choose-the-correct-transport">Choose the correct transport</h2>
+<p>Match the physical controller before choosing a model. Thanos AMC variants include AASD15A, MDBOX, NANO and Thanos4U. PT-Actuator models can use UDP or a CAN bridge. Check the <a href="../../compatibility/#hardware">model list</a> and the controller label. A serial device needs USB access on Linux, while an IP-connected controller needs the correct address and port.</p>
+<h2 id="commission-before-tuning">Commission before tuning</h2>
+<p>Complete actuator calibration and travel settings using the manufacturer’s controller instructions. Configure the matching OpenRigCue entry in <strong>Hardware → Hardware</strong>. With an empty rig and the stop in reach, check connection and run the smallest safe test.</p>
+<h2 id="diagnose-connection-and-firmware-problems">Diagnose connection and firmware problems</h2>
+<p>Isolate the controller from competing utilities. Check USB identity or network reachability, the selected model, controller alarms and the firmware version. Use the vendor’s update method and the firmware for the exact board revision. Confirm connection and safe travel after an update, then restore tuning.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/motion-setup/">Set up a motion platform</a></li><li><a href="../../support/motion-faults/">Troubleshoot motion errors</a></li><li><a href="../../support/usb-devices/">Troubleshoot USB, serial and accessory hubs</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

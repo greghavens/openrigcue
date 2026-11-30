@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Share UDP telemetry with another app · OpenRigCue</title>
+<meta name="description" content="Set one receiver port and forward packets to dashboards or other telemetry tools.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/udp-forwarding/">
+<meta property="og:title" content="Share UDP telemetry with another app · OpenRigCue">
+<meta property="og:description" content="Set one receiver port and forward packets to dashboards or other telemetry tools.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#telemetry">Games &amp; telemetry</a></nav>
+<h1>Share UDP telemetry with another app</h1><p class="lede">Set one receiver port and forward packets to dashboards or other telemetry tools.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#assign-the-receiving-port">Assign the receiving port</a><a href="#add-a-forwarding-destination">Add a forwarding destination</a><a href="#resolve-a-conflict">Resolve a conflict</a></nav>
+  <article class="prose"><h2 id="assign-the-receiving-port">Assign the receiving port</h2>
+<p>Point the game at OpenRigCue’s address and input port. If another tool already owns the same address and port, give each tool a distinct port or configure the game to send to multiple destinations if supported.</p>
+<h2 id="add-a-forwarding-destination">Add a forwarding destination</h2>
+<p>In <strong>Games → PC</strong> or <strong>Console</strong>, open the game’s setup controls and find its UDP port forwarding settings. Add the other app’s IP and listening port. Use <code>127.0.0.1</code> for an app on the same computer. Apply the change, then verify both tools during an active session.</p>
+<h2 id="resolve-a-conflict">Resolve a conflict</h2>
+<p>Stop one telemetry consumer at a time and retest. If the input only works when the other app is closed, check for a shared port and remove any forwarding loop. If only a physical device disappears, check whether both apps are opening the same USB serial device instead. One app should own that device at a time.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/no-telemetry/">Fix missing game telemetry</a></li><li><a href="../../support/usb-devices/">Troubleshoot USB, serial and accessory hubs</a></li><li><a href="../../support/console/">Connect a PlayStation or Xbox game</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Set up and troubleshoot Prosimu · OpenRigCue</title>
+<meta name="description" content="Choose the PRS200 or other listed Prosimu model and map its controller ports.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/prosimu/">
+<meta property="og:title" content="Set up and troubleshoot Prosimu · OpenRigCue">
+<meta property="og:description" content="Choose the PRS200 or other listed Prosimu model and map its controller ports.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#motion">Motion platforms</a></nav>
+<h1>Set up and troubleshoot Prosimu</h1><p class="lede">Choose the PRS200 or other listed Prosimu model and map its controller ports.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#identify-the-model">Identify the model</a><a href="#verify-each-link">Verify each link</a></nav>
+  <article class="prose"><h2 id="identify-the-model">Identify the model</h2>
+<p>Distinguish the T1000 and P5MP layout and actuator type from the model plate or the rig’s purchase documentation. A multi-controller rig must have its ports assigned in the correct order. Use the controller count in the <a href="../../compatibility/#hardware">hardware catalog</a> as a cross-check.</p>
+<h2 id="verify-each-link">Verify each link</h2>
+<p>Open <strong>Hardware → Hardware</strong>, set the model and assign the serial ports. Confirm all controllers are powered. If a connection fails, attach one controller at a time to find its device node and check Linux access. Use the same physical port or a stable device path when names change on reboot.</p>
+<p>After a safe device test, start a game and verify telemetry before adjusting power. Contact Prosimu for actuator wiring, servo alarms or controller settings.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/motion-setup/">Set up a motion platform</a></li><li><a href="../../support/motion-faults/">Troubleshoot motion errors</a></li><li><a href="../../support/usb-devices/">Troubleshoot USB, serial and accessory hubs</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

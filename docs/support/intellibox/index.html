@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Set up an Intellibox accessory controller · OpenRigCue</title>
+<meta name="description" content="Configure the detected controller and troubleshoot connection, fan and LED behavior.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/intellibox/">
+<meta property="og:title" content="Set up an Intellibox accessory controller · OpenRigCue">
+<meta property="og:description" content="Configure the detected controller and troubleshoot connection, fan and LED behavior.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#effects">Shakers &amp; accessories</a></nav>
+<h1>Set up an Intellibox accessory controller</h1><p class="lede">Configure the detected controller and troubleshoot connection, fan and LED behavior.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#choose-the-hardware-settings">Choose the hardware settings</a><a href="#check-a-reconnecting-controller">Check a reconnecting controller</a><a href="#separate-startup-behavior-from-game-input">Separate startup behavior from game input</a></nav>
+  <article class="prose"><h2 id="choose-the-hardware-settings">Choose the hardware settings</h2>
+<p>In <strong>Hardware → Hardware → Intellibox</strong>, identify the serial device and select the attached accessories. Confirm the fan type, number of fan outputs and LED color order. Save and test each output separately at low power. The v5 and v6 controller families use firmware specific to the board.</p>
+<h2 id="check-a-reconnecting-controller">Check a reconnecting controller</h2>
+<p>Look for a stable device node and verify that the controller has adequate power. Try a direct USB connection using a known data cable. Check that another app or ModemManager is not probing the same serial port. After a firmware operation, wait for the normal device node to return before reconnecting.</p>
+<h2 id="separate-startup-behavior-from-game-input">Separate startup behavior from game input</h2>
+<p>If all attached devices disappear together, start with the controller, power and USB connection. If a fan works in its test but a strip shows the wrong colors, verify each accessory’s settings separately. A hardware test independent of a game helps distinguish an output fault from a missing game signal.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/usb-devices/">Troubleshoot USB, serial and accessory hubs</a></li><li><a href="../../support/wind/">Set up and tune wind fans</a></li><li><a href="../../support/displays/">Configure LEDs, iFlag, tach and gear displays</a></li><li><a href="../../support/diagnostics/">Collect diagnostics and report an issue</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Install OpenRigCue on Linux · OpenRigCue</title>
+<meta name="description" content="Download the Linux AppImage, start the desktop app and check the first connection.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/install/">
+<meta property="og:title" content="Install OpenRigCue on Linux · OpenRigCue">
+<meta property="og:description" content="Download the Linux AppImage, start the desktop app and check the first connection.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#start">Getting started</a></nav>
+<h1>Install OpenRigCue on Linux</h1><p class="lede">Download the Linux AppImage, start the desktop app and check the first connection.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#requirements">Requirements</a><a href="#download-and-run">Download and run</a><a href="#verify-startup">Verify startup</a></nav>
+  <article class="prose"><h2 id="requirements">Requirements</h2>
+<ul>
+<li>A 64-bit x86 Linux system, such as Fedora, Bazzite, Debian or Ubuntu. The desktop launcher needs GTK 3 and WebKitGTK 4.1.</li>
+<li>A <a href="../../compatibility/#games">compatible game or input source</a> and a supported output device if you want the software to drive hardware.</li>
+<li>Steam with Proton for Windows games that need a Windows telemetry bridge. An external console can send UDP telemetry to the Linux PC over the local network.</li>
+</ul>
+<h2 id="download-and-run">Download and run</h2>
+<ol>
+<li>Get <code>openrigcue-x86_64.AppImage</code> from the <a href="https://github.com/greghavens/openrigcue/releases/latest">latest release</a>.</li>
+<li>In the download folder, make it executable and run it.</li>
+</ol>
+<pre><code class="language-sh">chmod +x openrigcue-x86_64.AppImage
+./openrigcue-x86_64.AppImage
+</code></pre>
+<p>For a per-user install with an application menu entry, review the <a href="https://github.com/greghavens/openrigcue/blob/main/install.sh">installer</a>, then run it. It installs to <code>~/.local/bin/openrigcue</code> by default.</p>
+<pre><code class="language-sh">curl -fsSL https://raw.githubusercontent.com/greghavens/openrigcue/main/install.sh | sh
+</code></pre>
+<h2 id="verify-startup">Verify startup</h2>
+<p>Open the app and confirm that you can switch between <strong>Tuning</strong>, <strong>Games</strong>, <strong>Hardware</strong> and <strong>Settings</strong>. A new installation stays in <strong>Stand By</strong> until it sees usable game telemetry or a configured input. Set up one game and one output before tuning the rest.</p>
+<p>If the desktop window fails to open, install the host WebKitGTK 4.1 package (<code>webkit2gtk4.1</code> on Fedora or <code>libwebkit2gtk-4.1-0</code> on Debian/Ubuntu), or use the <a href="../../support/companion/">browser interface</a>.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/first-session/">Set up your first session</a></li><li><a href="../../support/app-startup/">Fix an app that will not start</a></li><li><a href="../../support/companion/">Use the browser interface on another device</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

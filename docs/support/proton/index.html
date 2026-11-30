@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Set up the Proton telemetry bridge · OpenRigCue</title>
+<meta name="description" content="Connect games that publish Windows shared memory or named-pipe telemetry.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/proton/">
+<meta property="og:title" content="Set up the Proton telemetry bridge · OpenRigCue">
+<meta property="og:description" content="Connect games that publish Windows shared memory or named-pipe telemetry.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#telemetry">Games &amp; telemetry</a></nav>
+<h1>Set up the Proton telemetry bridge</h1><p class="lede">Connect games that publish Windows shared memory or named-pipe telemetry.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#configure-steam">Configure Steam</a><a href="#wine-launchers-outside-steam">Wine launchers outside Steam</a><a href="#when-steam-keeps-undoing-setup">When Steam keeps undoing setup</a></nav>
+  <article class="prose"><h2 id="configure-steam">Configure Steam</h2>
+<ol>
+<li>Exit the game and quit Steam completely. On Steam Deck or a gamescope session, switch to Desktop Mode and quit Steam there.</li>
+<li>In <strong>Games → PC</strong>, find the title and choose <strong>Setup → Apply setup</strong>.</li>
+<li>Start Steam and launch the game normally. The setup installs the bridge wrapper and keeps your existing launch options after it.</li>
+<li>Verify data during a live session under <strong>Games → Telemetry</strong>.</li>
+</ol>
+<p>If the game is missing from automatic setup, install the bridge through a supported bridge game or source package, then set the Steam launch option using the wrapper’s full path if it is outside your <code>PATH</code>.</p>
+<pre><code class="language-text">openrigcue-bridge-run %command%
+</code></pre>
+<h2 id="wine-launchers-outside-steam">Wine launchers outside Steam</h2>
+<p>Run <code>openrigcue bridge-path</code> to find the bridge. Launch the game through the bridge inside the same Wine prefix and runner as the game.</p>
+<pre><code class="language-text">openrigcue-bridge.exe -- &lt;game.exe&gt; &lt;game arguments&gt;
+</code></pre>
+<p>The Linux side reads the relay under <code>/dev/shm/openrigcue</code>. For a named-pipe title such as Farming Simulator, also install the game-side mod and verify the receiver’s pipe relay is enabled. UDP-only games have their own configuration.</p>
+<h2 id="when-steam-keeps-undoing-setup">When Steam keeps undoing setup</h2>
+<p>Steam keeps launch options in memory while running and writes them on exit. Quit it before applying the change. Restart the title after editing its launch options and confirm the wrapper survived after a full Steam restart.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/game-setup/">Configure a PC game</a></li><li><a href="../../support/no-telemetry/">Fix missing game telemetry</a></li><li><a href="../../support/games/farming-simulator/">Farming Simulator 19, 22 and 25</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

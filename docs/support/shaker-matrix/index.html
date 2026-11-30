@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Route shaker effects to individual channels · OpenRigCue</title>
+<meta name="description" content="Build a layout for a seat pad, extra transducers or a dedicated engine channel.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/shaker-matrix/">
+<meta property="og:title" content="Route shaker effects to individual channels · OpenRigCue">
+<meta property="og:description" content="Build a layout for a seat pad, extra transducers or a dedicated engine channel.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#effects">Shakers &amp; accessories</a></nav>
+<h1>Route shaker effects to individual channels</h1><p class="lede">Build a layout for a seat pad, extra transducers or a dedicated engine channel.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#map-physical-channels-before-routing-effects">Map physical channels before routing effects</a><a href="#make-a-custom-layout">Make a custom layout</a><a href="#add-an-independent-transducer">Add an independent transducer</a></nav>
+  <article class="prose"><h2 id="map-physical-channels-before-routing-effects">Map physical channels before routing effects</h2>
+<p>Assign a dedicated audio device to OpenRigCue. Set the host audio profile for the number of channels you actually use. From the shaker configuration, test each channel at low gain and record its physical position. Front, rear, center and subwoofer labels reflect the sound card’s layout and may differ from the rig’s physical wiring.</p>
+<h2 id="make-a-custom-layout">Make a custom layout</h2>
+<p>Open the shaker profile or layout editor and duplicate an existing layout when possible. Assign an effect only to the intended channels. Test that routing with an isolated effect, then run a session with just that cue enabled. A dedicated engine or shift channel can make a two-channel or small rig clearer than combining every effect everywhere.</p>
+<h2 id="add-an-independent-transducer">Add an independent transducer</h2>
+<p>If the output device has a free channel, use a compatible amplifier and route that channel explicitly in the layout. Test the original zones after adding the extra channel. If a multichannel USB output only plays on the front pair, verify its Linux audio profile before creating a new matrix.</p>
+<p>If an engine effect is silent with a working test, verify that the game reports RPM, that the effect is enabled and that its channel matrix contains an assignment.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/shakers/">Set up and tune bass shakers</a></li><li><a href="../../support/shaker-faults/">Fix silent, swapped or intermittent shakers</a></li><li><a href="../../support/profiles/">Manage and share tuning profiles</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

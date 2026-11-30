@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Troubleshoot USB, serial and accessory hubs · OpenRigCue</title>
+<meta name="description" content="Find missing device nodes, permission failures and accessories that drop after suspend.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/usb-devices/">
+<meta property="og:title" content="Troubleshoot USB, serial and accessory hubs · OpenRigCue">
+<meta property="og:description" content="Find missing device nodes, permission failures and accessories that drop after suspend.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#effects">Shakers &amp; accessories</a></nav>
+<h1>Troubleshoot USB, serial and accessory hubs</h1><p class="lede">Find missing device nodes, permission failures and accessories that drop after suspend.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#check-the-connection-on-linux">Check the connection on Linux</a><a href="#grant-access">Grant access</a><a href="#fix-intermittent-disconnects">Fix intermittent disconnects</a></nav>
+  <article class="prose"><h2 id="check-the-connection-on-linux">Check the connection on Linux</h2>
+<ol>
+<li>With the rig safe, connect one device directly and compare <code>lsusb</code> and <code>ls -l /dev/serial/by-id/</code> before and after.</li>
+<li>Verify which node belongs to the controller and that your normal account can open it.</li>
+<li>In <strong>Hardware → Hardware</strong>, enable the matching device and select its port. For controllers with multiple ports, identify and test each output independently. Intellibox and MagicBox configurations may present separate accessories or an audio device.</li>
+</ol>
+<h2 id="grant-access">Grant access</h2>
+<p>Use the <a href="https://github.com/greghavens/openrigcue/blob/main/packaging/udev/70-openrigcue.rules">project udev rules</a> from the source checkout. The rules grant access to known devices and keep ModemManager from probing matching serial adapters. Reload them and reconnect the hardware. Distro serial groups such as <code>dialout</code> are another option for supported devices. A new login may be needed for group changes.</p>
+<pre><code class="language-sh">sudo install -m 0644 packaging/udev/70-openrigcue.rules /etc/udev/rules.d/
+sudo udevadm control --reload
+</code></pre>
+<h2 id="fix-intermittent-disconnects">Fix intermittent disconnects</h2>
+<p>Use a known data cable and direct USB port, check the device power supply, and test with other controller apps closed. If it only happens after sleep, check the system journal, try another port, and check the distribution’s USB power settings for that device. Avoid changing global USB power policy before confirming the device that drops.</p>
+<p>For controller firmware, identify the exact revision and use a compatible image and its documented flashing procedure. OpenRigCue does not bundle vendor firmware images.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/diagnostics/">Collect diagnostics and report an issue</a></li><li><a href="../../support/shaker-faults/">Fix silent, swapped or intermittent shakers</a></li><li><a href="../../support/motion-faults/">Troubleshoot motion errors</a></li><li><a href="../../support/wind/">Set up and tune wind fans</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

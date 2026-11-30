@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>EA Sports WRC · OpenRigCue</title>
+<meta name="description" content="Apply the WRC UDP telemetry configuration and verify the output format.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/games/ea-sports-wrc/">
+<meta property="og:title" content="EA Sports WRC · OpenRigCue">
+<meta property="og:description" content="Apply the WRC UDP telemetry configuration and verify the output format.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../../">Overview</a><a href="../../../compatibility/">Compatibility</a><a href="../../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../../">Overview</a><a href="../../../support/">Support</a><a href="../../../support/#games">Game-specific guides</a></nav>
+<h1>EA Sports WRC</h1><p class="lede">Apply the WRC UDP telemetry configuration and verify the output format.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#set-up-telemetry">Set up telemetry</a><a href="#if-telemetry-is-missing">If telemetry is missing</a></nav>
+  <article class="prose"><h2 id="set-up-telemetry">Set up telemetry</h2>
+<p>Run the game once and close it. Use <strong>EA Sports WRC → Setup → Apply setup</strong> in the PC game list. Restart and drive a stage. For a manual install or secondary dashboard, preserve the game’s output configuration and use the structure and port specified for OpenRigCue.</p>
+<h2 id="if-telemetry-is-missing">If telemetry is missing</h2>
+<p>Check that the output was added to the game profile in the correct Proton prefix. Verify that any other output entry uses a distinct endpoint unless forwarding is configured. Check speed and orientation before changing the motion profile.</p>
+<p>In an active session, turn on <strong>Capture</strong> in <strong>Games → Telemetry</strong> to verify which channels the game provides before adjusting your tune.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../../support/game-setup/">Configure a PC game</a></li><li><a href="../../../support/udp-forwarding/">Share UDP telemetry with another app</a></li><li><a href="../../../support/games/wrc-generations/">WRC Generations</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

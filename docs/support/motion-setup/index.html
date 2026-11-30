@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Set up a motion platform · OpenRigCue</title>
+<meta name="description" content="Choose the exact model, map its controllers and run a supervised first test.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/motion-setup/">
+<meta property="og:title" content="Set up a motion platform · OpenRigCue">
+<meta property="og:description" content="Choose the exact model, map its controllers and run a supervised first test.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#motion">Motion platforms</a></nav>
+<h1>Set up a motion platform</h1><p class="lede">Choose the exact model, map its controllers and run a supervised first test.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#prepare-the-rig">Prepare the rig</a><a href="#select-the-controller">Select the controller</a><a href="#model-specific-setup">Model-specific setup</a></nav>
+  <article class="prose"><h2 id="prepare-the-rig">Prepare the rig</h2>
+<p>Finish mechanical installation, limits and commissioning using the platform manufacturer’s instructions. Keep the emergency stop in reach and make sure there is room for the platform’s full travel. Shut down other software that could send motion commands.</p>
+<h2 id="select-the-controller">Select the controller</h2>
+<ol>
+<li>Open <strong>Hardware → Hardware</strong>. Identify the controller by model, connection type and port. Use <a href="../../compatibility/#hardware">the motion model catalog</a> to match the actuator count and controller count.</li>
+<li>Select the exact platform model. Assign the required serial ports or network endpoints and save.</li>
+<li>With the rig clear and nobody in it, run the lowest available supervised test. Stop if an axis moves in the wrong direction, chatters or approaches a travel limit. Resolve that before tuning.</li>
+</ol>
+<p><img alt="OpenRigCue diagram showing the degrees of freedom of a motion platform" src="../../assets/img/6dof.png" /></p>
+<h2 id="model-specific-setup">Model-specific setup</h2>
+<p>Use the guide for <a href="../../support/dof-reality/">DOF Reality</a>, <a href="../../support/thanos-pt/">Thanos or PT-Actuator</a>, <a href="../../support/prosimu/">Prosimu</a> or <a href="../../support/yaw/">Yaw</a>. Other listed models, including VNM and platforms using Dyadic actuators, use the connection type shown by the manufacturer. See <a href="../../support/hardware-limits/">hardware and firmware availability</a> for release-specific limits.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/motion-faults/">Troubleshoot motion errors</a></li><li><a href="../../support/motion-tuning/">Tune motion for racing and flight</a></li><li><a href="../../support/usb-devices/">Troubleshoot USB, serial and accessory hubs</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

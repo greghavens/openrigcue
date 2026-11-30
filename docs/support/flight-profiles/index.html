@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Set up aircraft and flight profiles · OpenRigCue</title>
+<meta name="description" content="Use aircraft-specific settings and verify attitude and force channels before enabling motion.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/flight-profiles/">
+<meta property="og:title" content="Set up aircraft and flight profiles · OpenRigCue">
+<meta property="og:description" content="Use aircraft-specific settings and verify attitude and force channels before enabling motion.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#motion">Motion platforms</a></nav>
+<h1>Set up aircraft and flight profiles</h1><p class="lede">Use aircraft-specific settings and verify attitude and force channels before enabling motion.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#choose-a-representative-aircraft">Choose a representative aircraft</a><a href="#compare-the-flight-channels">Compare the flight channels</a><a href="#test-with-small-maneuvers">Test with small maneuvers</a></nav>
+  <article class="prose"><h2 id="choose-a-representative-aircraft">Choose a representative aircraft</h2>
+<p>Start a gentle flight in the aircraft you want to tune. Check the name reported by the game and select the matching profile when available. If the title does not report an aircraft separately, create or select an appropriate game tune and save a copy before changing it.</p>
+<h2 id="compare-the-flight-channels">Compare the flight channels</h2>
+<p>Open <strong>Games → Telemetry</strong>, enable <strong>Capture</strong> and look at pitch, roll and yaw while making small changes. Check which force channels the simulator supplies and whether particular aircraft report larger ranges. A rate-based output responds to the change in attitude, while an angle-based output responds to the attitude itself.</p>
+<h2 id="test-with-small-maneuvers">Test with small maneuvers</h2>
+<p>Keep the rig clear during setup, then use a conservative profile. Start with one axis. Watch for an abrupt change when loading into the cockpit, re-centering or switching aircraft. Use <a href="../../support/autotune/">Autotune</a> or the <a href="../../support/unstable-telemetry/">range and clipping guide</a> before trying larger input changes.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/motion-tuning/">Tune motion for racing and flight</a></li><li><a href="../../support/profiles/">Manage and share tuning profiles</a></li><li><a href="../../support/autotune/">Measure motion ranges with Autotune</a></li><li><a href="../../support/games/flight-simulator/">Microsoft Flight Simulator and Prepar3D</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

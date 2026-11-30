@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Set up VR motion compensation · OpenRigCue</title>
+<meta name="description" content="Choose the correct runtime integration and calibrate a supported rig pose sensor.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/vr-overview/">
+<meta property="og:title" content="Set up VR motion compensation · OpenRigCue">
+<meta property="og:description" content="Choose the correct runtime integration and calibrate a supported rig pose sensor.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#vr">VR motion compensation</a></nav>
+<h1>Set up VR motion compensation</h1><p class="lede">Choose the correct runtime integration and calibrate a supported rig pose sensor.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#choose-the-runtime-your-game-uses">Choose the runtime your game uses</a><a href="#connect-and-calibrate-the-sensor">Connect and calibrate the sensor</a><a href="#why-placement-matters">Why placement matters</a></nav>
+  <article class="prose"><h2 id="choose-the-runtime-your-game-uses">Choose the runtime your game uses</h2>
+<p><a href="../../support/openvr/">SteamVR</a> uses a driver. <a href="../../support/openxr/">OpenXR</a> uses an API layer. A headset can have more than one runtime installed, so verify which runtime the game actually launches. Use one motion-compensation path for a session to avoid applying the rig pose twice.</p>
+<figure><a href="../../assets/img/vr.webp"><img src="../../assets/img/vr.webp" alt="Hardware Motion Compensation screen with pose sensor and runtime settings" width="1440" height="900" loading="lazy"></a><figcaption>Open VR status to check the pose writer, sensor readings and active runtime.</figcaption></figure>
+
+<h2 id="connect-and-calibrate-the-sensor">Connect and calibrate the sensor</h2>
+<ol>
+<li>For a WitMotion JY901, mount the sensor rigidly to the moving frame so it follows the seat. For a platform that offers IntelliComp, select that mode to derive the pose from the platform without adding a separate IMU.</li>
+<li>In <strong>Hardware → Motion Compensation</strong>, choose the sensor and confirm that the app receives a stable pose.</li>
+<li>Bring the rig to its neutral position and calibrate or recenter with the headset in its normal reference position.</li>
+<li>Configure the center of rotation for your rig and verify with small, supervised movements before driving.</li>
+</ol>
+<h2 id="why-placement-matters">Why placement matters</h2>
+<p>The integration subtracts measured rig movement from the headset’s tracking frame. A loose mount, wrong axis mapping or mismatched center of rotation can make the cockpit shift in the headset even when compensation is active.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/openxr/">Install and verify OpenXR compensation</a></li><li><a href="../../support/openvr/">Install and verify SteamVR compensation</a></li><li><a href="../../support/vr-faults/">Troubleshoot VR motion compensation</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

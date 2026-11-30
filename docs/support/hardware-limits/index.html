@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Check hardware and firmware availability · OpenRigCue</title>
+<meta name="description" content="Find which controller modes ship in the standard release and what to confirm before flashing.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/hardware-limits/">
+<meta property="og:title" content="Check hardware and firmware availability · OpenRigCue">
+<meta property="og:description" content="Find which controller modes ship in the standard release and what to confirm before flashing.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#effects">Shakers &amp; accessories</a></nav>
+<h1>Check hardware and firmware availability</h1><p class="lede">Find which controller modes ship in the standard release and what to confirm before flashing.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#use-the-exact-listed-model">Use the exact listed model</a><a href="#check-firmware-separately">Check firmware separately</a></nav>
+  <article class="prose"><h2 id="use-the-exact-listed-model">Use the exact listed model</h2>
+<p>The <a href="../../compatibility/#hardware">hardware catalog</a> lists the motion models enabled in the regular AppImage. SimTech Revolution is not exposed as a standard motion platform configuration. The Bosch laser is unsupported. Contact the device vendor or open a GitHub issue with details when your hardware uses a different controller variant.</p>
+<h2 id="check-firmware-separately">Check firmware separately</h2>
+<p>OpenRigCue supports devices with suitable firmware already installed. Third-party firmware is distributed by its respective vendor. The AppImage includes an experimental OpenRigCue OBD2HUD image. Verify the board and required firmware before opting into an update. For a working device, confirm that a firmware update is necessary before changing it.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/usb-devices/">Troubleshoot USB, serial and accessory hubs</a></li><li><a href="../../support/motion-setup/">Set up a motion platform</a></li><li><a href="../../support/hud/">Connect a Bluetooth OBD2 head-up display</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Fix spikes, clipping and reversed cues · OpenRigCue</title>
+<meta name="description" content="Compare raw telemetry with the motion response during loading screens, crashes and normal play.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/unstable-telemetry/">
+<meta property="og:title" content="Fix spikes, clipping and reversed cues · OpenRigCue">
+<meta property="og:description" content="Compare raw telemetry with the motion response during loading screens, crashes and normal play.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#motion">Motion platforms</a></nav>
+<h1>Fix spikes, clipping and reversed cues</h1><p class="lede">Compare raw telemetry with the motion response during loading screens, crashes and normal play.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#locate-the-spike">Locate the spike</a><a href="#check-direction-separately">Check direction separately</a><a href="#save-a-game-specific-fix">Save a game-specific fix</a></nav>
+  <article class="prose"><h2 id="locate-the-spike">Locate the spike</h2>
+<p>Keep motion disabled while inspecting the game’s signal. Open <strong>Games → Telemetry</strong>, enable <strong>Capture</strong>, and choose the affected channel under <strong>Plot</strong>. Reproduce the change in a menu, on a curb or during a transition into a session. Compare it with the normal operating range from a repeatable lap or flight.</p>
+<p>If the raw channel spikes, adjust the profile’s available range, clipping or smoothing controls, or disable the specific effect that you cannot tune comfortably. An impact or loading transition can be much larger than normal cornering and braking. A larger input range or lower effect strength will trade away some detail during normal play.</p>
+<h2 id="check-direction-separately">Check direction separately</h2>
+<p>Use a slow, predictable hill, turn or acceleration to check the sign of pitch, traction loss or another axis. Compare that with an isolated platform test. If the hardware test itself goes in the wrong direction, correct the model and controller mapping first. When the platform test is correct and only one game’s cue is reversed, verify your game-specific direction settings before changing a global assignment.</p>
+<h2 id="save-a-game-specific-fix">Save a game-specific fix</h2>
+<p>Keep a baseline profile, then save the change for the specific game or vehicle that needs it. If the affected channel is missing or shows implausible readings on the current build, include a short capture and the game version when filing an issue.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/motion-tuning/">Tune motion for racing and flight</a></li><li><a href="../../support/telemetry-tools/">Inspect and record telemetry</a></li><li><a href="../../support/motion-faults/">Troubleshoot motion errors</a></li><li><a href="../../support/profiles/">Manage and share tuning profiles</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>

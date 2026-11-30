@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Collect diagnostics and report an issue · OpenRigCue</title>
+<meta name="description" content="Gather useful logs, USB information and a reproducible description.">
+<link rel="canonical" href="https://greghavens.github.io/openrigcue/support/diagnostics/">
+<meta property="og:title" content="Collect diagnostics and report an issue · OpenRigCue">
+<meta property="og:description" content="Gather useful logs, USB information and a reproducible description.">
+<meta property="og:image" content="https://greghavens.github.io/openrigcue/assets/img/motion.webp">
+<link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap nav">
+    <a class="brand" href="../../"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <nav aria-label="Main navigation"><a href="../../">Overview</a><a href="../../compatibility/">Compatibility</a><a href="../../support/" aria-current="page">Support</a></nav>
+    <a class="button primary nav-download" href="https://github.com/greghavens/openrigcue/releases/latest/download/openrigcue-x86_64.AppImage">Download<span class="wide"> for Linux</span></a>
+  </div>
+</header>
+<main id="main">
+<div class="wrap article-top">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#app">Profiles, settings &amp; troubleshooting</a></nav>
+<h1>Collect diagnostics and report an issue</h1><p class="lede">Gather useful logs, USB information and a reproducible description.</p>
+</div>
+<div class="wrap article-layout">
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#record-the-context">Record the context</a><a href="#gather-local-evidence">Gather local evidence</a><a href="#create-a-report">Create a report</a></nav>
+  <article class="prose"><h2 id="record-the-context">Record the context</h2>
+<p>Write down the OpenRigCue release, distro and desktop session, game and platform, controller model, and whether the fault appears on launch or only during a race. Describe the first point where the signal stops and whether an isolated device test works. Include screenshots of relevant controls with private information removed.</p>
+<h2 id="gather-local-evidence">Gather local evidence</h2>
+<ul>
+<li>For a service, inspect <code>journalctl --user -u openrigcue -b</code>. For a launch crash, reproduce from a terminal and capture the output.</li>
+<li>For USB issues, run <code>lsusb</code> and check the device node’s ownership and permissions. The app’s maintenance tools can export a USB report.</li>
+<li>For game issues, export a short CSV around the symptom if telemetry is present. Retest with one telemetry consumer and one device connected.</li>
+</ul>
+<pre><code class="language-sh">openrigcue tools --usb-report /tmp/openrigcue-usb.xml --xml
+</code></pre>
+<h2 id="create-a-report">Create a report</h2>
+<p>Search the <a href="https://github.com/greghavens/openrigcue/issues">issue tracker</a> for the same symptom. Include the shortest steps that reproduce it, the expected result and the result you saw. Review log excerpts before sharing them and remove private paths, account information, device serial numbers and credentials.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/app-startup/">Fix an app that will not start</a></li><li><a href="../../support/usb-devices/">Troubleshoot USB, serial and accessory hubs</a></li><li><a href="../../support/telemetry-tools/">Inspect and record telemetry</a></li></ul></section>
+  </article>
+</div></main>
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span class="brand">OpenRigCue<span class="accent">.</span></span>
+    <nav aria-label="Footer navigation"><a href="../../support/">Support</a><a href="https://github.com/greghavens/openrigcue/releases">Releases</a><a href="https://github.com/greghavens/openrigcue">Source code</a><a href="https://github.com/greghavens/openrigcue/issues">Report an issue</a></nav>
+    <span>GPL-3.0 · Linux x86-64</span>
+  </div>
+</footer>
+</body>
+</html>
