@@ -7,8 +7,10 @@ use axum::{
     middleware::{self, Next},
     response::{Html, IntoResponse},
     routing::{get, post},
-    Json, Router,
+    Extension, Json, Router,
 };
+use openrigcue_config::settings::{paths::ConfigDir, Settings};
+use openrigcue_ui::{assets, ui::Theme};
 use serde::{Deserialize, Serialize};
 use std::{
     path::PathBuf,
@@ -403,8 +405,24 @@ async fn flash(State(state): State<Shared>, Json(r): Json<Flash>) -> Result<Json
     });
     Ok(Json(true))
 }
-async fn index() -> Html<&'static str> {
-    Html(include_str!("ui.html"))
+async fn theme(config: Option<Extension<ConfigDir>>) -> &'static str {
+    let dir = config.map(|Extension(dir)| dir).or_else(ConfigDir::from_env);
+    let selected = tokio::task::spawn_blocking(move || {
+        let dir = dir?;
+        let ini = dir.settings_file();
+        let settings = if !ini.exists() && dir.old_settings_file().exists() {
+            Settings::load(&dir.old_settings_file())
+        } else {
+            Settings::load_ini_only(&ini)
+        };
+        settings.ok().map(|settings| Theme::from_setting(&settings.app.theme))
+    })
+    .await;
+    selected.ok().flatten().unwrap_or_default().id()
+}
+
+async fn index(config: Option<Extension<ConfigDir>>) -> Html<String> {
+    Html(include_str!("ui.html").replace("{{theme}}", theme(config).await))
 }
 async fn local_request(request: Request, next: Next) -> axum::response::Response {
     let host = request.headers().get("host").and_then(|h| h.to_str().ok()).unwrap_or("");
@@ -422,6 +440,12 @@ async fn local_request(request: Request, next: Next) -> axum::response::Response
 pub fn router(state: Shared) -> Router {
     Router::new()
         .route("/", get(index))
+        .route("/tools/theme", get(theme))
+        .route("/tools/ui.css", get(|| async { ([("content-type", "text/css")], include_str!("ui.css")) }))
+        .route("/res:css/openrigcue-ui.css", get(|| async { assets::serve(assets::UI_STYLESHEET) }))
+        .route("/res:fonts/dmsans.ttf", get(|| async { assets::serve("fonts/dmsans.ttf") }))
+        .route("/res:fonts/barlowcondensed.ttf", get(|| async { assets::serve("fonts/barlowcondensed.ttf") }))
+        .route("/res:images/openrigcue/mark.svg", get(|| async { assets::serve("images/openrigcue/mark.svg") }))
         .route("/tools/status", get(status))
         .route("/tools/ports", get(ports))
         .route("/tools/connect", post(connect))

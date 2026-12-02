@@ -14,6 +14,9 @@ pub struct Options {
     /// Serve in a browser instead of opening the native window.
     #[arg(long)]
     pub headless: bool,
+    /// Read the application theme from this configuration directory (same as `run --config-dir`).
+    #[arg(long)]
+    pub config_dir: Option<PathBuf>,
     /// Local maintenance UI port (127.0.0.1 only).
     #[arg(long, default_value_t = 33734)]
     pub port: u16,
@@ -47,7 +50,11 @@ pub fn run(options: Options) -> Result<(), Box<dyn std::error::Error>> {
             .map_err(|e| e.to_string())?;
         runtime.block_on(async move {
             let listener = tokio::net::TcpListener::from_std(socket).map_err(|e| e.to_string())?;
-            axum::serve(listener, crate::web::router(server_state))
+            let mut router = crate::web::router(server_state);
+            if let Some(dir) = options.config_dir {
+                router = router.layer(axum::Extension(openrigcue_config::settings::paths::ConfigDir::at(dir)));
+            }
+            axum::serve(listener, router)
                 .with_graceful_shutdown(async move {
                     while !server_stop.load(Ordering::Relaxed) {
                         tokio::time::sleep(Duration::from_millis(50)).await;

@@ -7,6 +7,7 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+openrigcue-ui = { path = "../openrigcue-ui" }
 openrigcue-devices.workspace = true
 openrigcue-model.workspace = true
 serde.workspace = true
