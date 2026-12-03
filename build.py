@@ -64,7 +64,7 @@ def layout(title, description, path, root, section, body, script=''):
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap nav">
-    <a class="brand" href="{root}"><span class="brand-icon" aria-hidden="true">R</span> OpenRigCue<span class="accent">.</span></a>
+    <a class="brand" href="{root}"><img class="brand-icon" src="{root}assets/img/mark.svg" alt="" width="32" height="32"><span>OpenRigCue<span class="accent">.</span></span></a>
     <nav aria-label="Main navigation">{nav}</nav>
     <a class="button primary nav-download" href="{DOWNLOAD}">Download<span class="wide"> for Linux</span></a>
   </div>

@@ -27,7 +27,7 @@ img{display:block;width:100%;height:auto}
 .top{position:sticky;z-index:5;top:0;background:var(--bg);border-bottom:1px solid var(--line)}
 .nav{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:1.4rem}
 .brand{display:inline-flex;align-items:center;color:var(--text);text-decoration:none;font:600 1.8rem/1 var(--head);white-space:nowrap}
-.brand-icon{display:grid;place-items:center;width:32px;height:32px;margin-right:.62rem;border:1px solid var(--accent);color:var(--accent);font-size:1.5rem}
+.brand-icon{flex:none;width:32px;height:32px;margin-right:.62rem}
 .nav nav,.footer nav{display:flex;align-items:center;gap:clamp(1rem,3.6vw,2.75rem)}
 .nav nav a{display:flex;align-items:center;min-height:76px;padding-inline:.12rem;color:var(--muted);text-decoration:none;border-bottom:2px solid transparent;font-weight:650}
 .nav nav a:hover,.nav nav a[aria-current=page]{color:var(--text);border-bottom-color:var(--accent)}
@@ -151,7 +151,7 @@ table details span{display:block;margin:.4rem 0;color:var(--muted);font-size:.91
 /* Redline uses a warm light masthead above the dark working surface. */
 .top{background:#e9e7df;border-bottom-color:#d1cec4}
 .top .brand{color:#141617;font-style:italic}
-.top .brand-icon,.top .brand .accent{color:#a8300e;border-color:#a8300e}
+.top .brand .accent{color:#a8300e}
 .top .nav nav a{color:#424645}
 .top .nav nav a:hover,.top .nav nav a[aria-current=page]{color:#141617;border-bottom-color:#bd3711}
 .top .button.primary{background:#17191a;border-color:#17191a;color:#f2f0e9}
