@@ -1,6 +1,6 @@
 # OpenRigCue website
 
-The marketing site and support library publish at [greghavens.github.io/openrigcue](https://greghavens.github.io/openrigcue/) from the `/docs` folder on the `gh-pages` branch.
+The marketing site and support library publish at [openrigcue.com](https://openrigcue.com/) from the `/docs` folder on the `gh-pages` branch.
 
 ## Edit and preview
 

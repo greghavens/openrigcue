@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent
 OUTPUT = ROOT / 'docs'
 CONTENT = ROOT / 'content'
 REPO = 'https://github.com/greghavens/openrigcue'
-SITE = 'https://greghavens.github.io/openrigcue/'
+SITE = 'https://openrigcue.com/'
 DOWNLOAD = REPO + '/releases/latest/download/openrigcue-x86_64.AppImage'
 GROUPS = {
     'start': 'Getting started',
@@ -280,6 +280,7 @@ def main():
     pages = sorted(path.parent.relative_to(OUTPUT).as_posix() for path in OUTPUT.rglob('index.html'))
     urls = ''.join(f'<url><loc>{SITE}{"" if path == "." else path + "/"}</loc></url>' for path in pages)
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + urls + '</urlset>\n')
+    write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {SITE}sitemap.xml\n')
     print(f'Built {len(entries)} guides, {len(data["games"])} game entries and {len(data["platforms"])} motion models.')
 
 
