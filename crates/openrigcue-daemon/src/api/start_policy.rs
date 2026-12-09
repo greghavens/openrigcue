@@ -3,6 +3,10 @@
 
 use std::path::Path;
 
+pub(crate) fn local_address(port: u16) -> std::net::SocketAddr {
+    std::net::SocketAddr::from((std::net::Ipv4Addr::LOCALHOST, port))
+}
+
 pub(crate) fn imported_native_address(
     port: &openrigcue_model::native_value::LegacyValue,
 ) -> std::io::Result<std::net::SocketAddr> {
@@ -10,7 +14,7 @@ pub(crate) fn imported_native_address(
         .integer()
         .and_then(|port| u16::try_from(port).ok())
         .ok_or_else(|| std::io::Error::other("OverflowError: bind(): port must be 0-65535."))?;
-    Ok(std::net::SocketAddr::from((std::net::Ipv4Addr::UNSPECIFIED, port)))
+    Ok(local_address(port))
 }
 
 #[cfg(test)]
@@ -102,7 +106,7 @@ mod tests {
         assert_eq!(visited, [Path::new(CERTIFICATE), Path::new(PRIVATE_KEY)]);
         assert_eq!(result.unwrap_err().to_string(), "OverflowError: bind(): port must be 0-65535.");
         let (address, ssl) = imported_policy(0, |_| true).unwrap();
-        assert_eq!(address.port(), 0, "zero retains the socket's ephemeral-port behavior");
+        assert_eq!(address, local_address(0), "zero retains the socket's ephemeral-port behavior");
         assert!(ssl);
         assert!(after_bind(ssl).is_err());
     }

@@ -1594,3 +1594,40 @@ async fn game_config_is_a_conflict_while_steam_runs() {
     let (status, _) = call(&h, Method::POST, "/api/v1/games/beamng/patch", None).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+#[test]
+fn rig_control_starts_on_loopback_without_motion_hardware() {
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::{Ipv4Addr, TcpStream};
+    use std::time::Duration;
+
+    let h = harness();
+    let error = match super::ApiServer::start(h.context.clone(), "0.0.0.0:0".parse().unwrap()) {
+        Ok(server) => {
+            server.shutdown.stop();
+            panic!("explicit wildcard control listener must be rejected");
+        }
+        Err(error) => error,
+    };
+    assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
+
+    let server = super::ApiServer::start_imported(h.context.clone(), 0_i64.into()).unwrap();
+    assert_eq!(server.address.ip(), Ipv4Addr::LOCALHOST);
+    let mut stream = TcpStream::connect_timeout(&server.address, Duration::from_secs(2)).unwrap();
+    stream.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+    write!(stream, "GET / HTTP/1.1\r\nHost: {}\r\nConnection: close\r\n\r\n", server.address).unwrap();
+    let mut status = String::new();
+    BufReader::new(stream).read_line(&mut status).unwrap();
+    assert_eq!(status.split_ascii_whitespace().nth(1), Some("200"), "{status}");
+    // The Windows-style fixture's UI-close callback can terminate the process.
+    // Only stop HTTP acceptance; shutdown callbacks are not being tested here.
+    server.shutdown.stop();
+}
+
+#[tokio::test]
+async fn companion_offers_the_tunnel_client_address_not_the_rig_lan_address() {
+    let h = harness();
+    let (status, body) = call(&h, Method::POST, "/api/v1/mobile-companion", Some(json!({}))).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(serde_json::from_slice::<String>(&body).unwrap(), "http://127.0.0.1:33733");
+}

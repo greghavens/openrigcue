@@ -297,8 +297,8 @@ async fn hide_standby_alert(State(ctx): State<ApiContext>) -> ApiResult<StatusCo
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// The top bar's mobile button: the address a phone or tablet opens,
-/// `http://<host_ip>:<webui_port>`; `<documents>/mobile` is created when missing.
+/// The client-side loopback URL for an authenticated local port forward.
+/// This does not enable a network listener; the legacy mobile directory is kept.
 async fn mobile_companion(State(ctx): State<ApiContext>) -> ApiResult<Json<String>> {
     let (port, documents) = {
         let config = ctx.state.config.read();
@@ -310,7 +310,7 @@ async fn mobile_companion(State(ctx): State<ApiContext>) -> ApiResult<Json<Strin
             std::fs::create_dir(&folder).map_err(|e| ApiError::internal(e.to_string()))?;
         }
     }
-    Ok(Json(format!("http://{}:{port}", ctx.host_ip)))
+    Ok(Json(format!("http://127.0.0.1:{port}")))
 }
 
 /// The export table as CSV.

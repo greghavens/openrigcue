@@ -82,7 +82,7 @@ pub fn main(app: &MyApp) -> String {
                 rows.push(components::field(
                     &t(app, "OpenRigCue Mobile Companion"),
                     &components::button(&t(app, "Show QR code"), "companion", "", ""),
-                    &t(app, "Open OpenRigCue on your phone or tablet."),
+                    &t(app, "Instructions for opening OpenRigCue through an authenticated tunnel."),
                 ));
             }
             super::group(app, Screen::App, index, &section.title, &rows.concat())

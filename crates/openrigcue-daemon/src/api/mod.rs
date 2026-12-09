@@ -3,6 +3,7 @@
 
 pub(crate) mod direct;
 mod joystick;
+mod local_access;
 mod routes;
 pub(crate) mod start_policy;
 #[cfg(test)]
@@ -173,6 +174,9 @@ impl ApiServer {
     }
 
     fn start_resolved(context: ApiContext, address: SocketAddr, legacy_ssl: bool) -> std::io::Result<ApiServer> {
+        if address.ip() != std::net::Ipv4Addr::LOCALHOST {
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "rig control must listen on 127.0.0.1"));
+        }
         let runtime = Arc::new(
             tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().thread_name("api").build()?,
         );
@@ -187,6 +191,7 @@ impl ApiServer {
         let thread = std::thread::Builder::new().name("startserver".into()).spawn(move || {
             serving_runtime.block_on(async move {
                 let (router, host) = server_router(context, stopped.clone());
+                let router = router.layer(axum::middleware::from_fn(local_access::enforce));
                 let _ = ready.send(host);
                 let serve = openrigcue_ui::host::serve_with_stop(listener, router, stopped);
                 if let Err(error) = serve.await {
