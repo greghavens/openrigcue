@@ -357,7 +357,7 @@ fn games_are_listed_by_name_with_their_vehicles_in_order_and_ccd_hidden() {
     assert!(order.windows(2).all(|pair| pair[0] < pair[1]), "{order:?}");
     // The exports pass the number zero for the game and the name for a vehicle; the download is kept even
     // when the host setting cannot make its address.
-    *backend.download_native.lock().unwrap() = Some((LegacyValue::Int(7), LegacyValue::from("33733")));
+    *backend.download_native.lock().unwrap() = Some((LegacyValue::Int(7), LegacyValue::from("not-a-port")));
     assert!(dispatch(&mut app, "profile-export", "ac", "").is_err());
     assert!(dispatch(&mut app, "profile-export", "ac^Z", "").is_err());
     assert_eq!(*backend.exports.lock().unwrap(), [LegacyValue::Int(0), LegacyValue::Str("Z".into())]);
@@ -448,15 +448,15 @@ fn a_failed_reset_is_reported_and_can_be_confirmed_again() {
     drop(app.take_threads());
 }
 
-/// The download address is made from the current `[APP] webui_hostname` and `webui_port` as stored (text
-/// only), host first; the file is kept for its download before the address is made, and a setting that
+/// The local download address uses only the current `[APP] webui_port`; the file is kept
+/// before the address is made, and a port that
 /// cannot make the address stops before the browser opens.
 #[test]
-fn the_download_address_reads_the_current_host_then_port_as_stored() {
+fn the_download_address_ignores_the_imported_host() {
     for (native, expected) in [
         (json!({}), "KeyError: 'APP'"),
-        (json!({"APP": {}}), "KeyError: 'webui_hostname'"),
-        (json!({"APP": {"webui_hostname": 7}}), "TypeError: can only concatenate str (not \"int\") to str"),
+        (json!({"APP": {}}), "KeyError: 'webui_port'"),
+        (json!({"APP": {"webui_hostname": 7}}), "KeyError: 'webui_port'"),
         (json!({"APP": {"webui_hostname": "current.host"}}), "KeyError: 'webui_port'"),
         (
             json!({"APP": {"webui_hostname": "current.host", "webui_port": 33733}}),
@@ -477,13 +477,13 @@ fn the_download_address_reads_the_current_host_then_port_as_stored() {
 }
 
 #[test]
-fn a_list_export_keeps_its_download_before_the_host_error() {
+fn a_list_export_keeps_its_download_before_the_port_error() {
     let (mut app, backend) = fixture(row(&[]));
     navigate(&mut app, Screen::Profiles);
-    *backend.download_native.lock().unwrap() = Some((LegacyValue::Int(7), LegacyValue::from("33733")));
+    *backend.download_native.lock().unwrap() = Some((LegacyValue::Int(7), LegacyValue::from("not-a-port")));
     let error = dispatch(&mut app, "profile-export", "ac", "").unwrap_err();
-    assert_eq!(error, "TypeError: can only concatenate str (not \"int\") to str");
-    assert_eq!(*backend.download_reads.lock().unwrap(), ["webui_hostname"]);
+    assert_eq!(error, "Invalid web UI port");
+    assert_eq!(*backend.download_reads.lock().unwrap(), ["webui_port"]);
     assert_eq!(app.downloads.len(), 1);
     assert_eq!(app.downloads.values().next().unwrap(), &("profile.srs".into(), b"profile".to_vec()));
     assert_eq!(*backend.exports.lock().unwrap(), [LegacyValue::Int(0)]);
@@ -525,7 +525,7 @@ fn downloads_refuse_keyword_arguments_without_counting() {
     assert_eq!(app.attribute_call(&identifier, "download", &[]).unwrap().content, b"zip");
     // A profile export answers every request.
     let (mut app, backend) = fixture(row(&[]));
-    *backend.download_native.lock().unwrap() = Some((LegacyValue::Int(7), LegacyValue::from("33733")));
+    *backend.download_native.lock().unwrap() = Some((LegacyValue::Int(7), LegacyValue::from("not-a-port")));
     assert!(dispatch(&mut app, "profile-export", "ac", "").is_err());
     let ordinary = app.downloads.keys().next().unwrap().clone();
     for _ in 0..3 {

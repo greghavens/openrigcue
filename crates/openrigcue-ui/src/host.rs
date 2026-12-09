@@ -22,7 +22,7 @@ mod http;
 mod lifecycle;
 mod paths;
 mod session;
-pub use http::{serve, serve_with_stop};
+pub use http::{serve, serve_with_stop, serve_with_stop_and_https, RemoteUi};
 pub use lifecycle::ServerStop;
 use lifecycle::{Lifecycle, SocketSession, SocketStop};
 mod update_lock;

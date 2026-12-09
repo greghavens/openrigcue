@@ -297,20 +297,11 @@ async fn hide_standby_alert(State(ctx): State<ApiContext>) -> ApiResult<StatusCo
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// The top bar's mobile button: the address a phone or tablet opens,
-/// `http://<host_ip>:<webui_port>`; `<documents>/mobile` is created when missing.
+/// Show the configured HTTPS address, never the desktop HTTP port or the credentials.
 async fn mobile_companion(State(ctx): State<ApiContext>) -> ApiResult<Json<String>> {
-    let (port, documents) = {
-        let config = ctx.state.config.read();
-        (config.settings().app.web_ui_port, config.dir().map(|dir| dir.root().to_path_buf()))
-    };
-    if let Some(documents) = documents {
-        let folder = documents.join("mobile");
-        if !folder.is_dir() {
-            std::fs::create_dir(&folder).map_err(|e| ApiError::internal(e.to_string()))?;
-        }
-    }
-    Ok(Json(format!("http://{}:{port}", ctx.host_ip)))
+    ctx.remote_control_url.map(Json).ok_or_else(|| {
+        ApiError::conflict("Set up remote-control.toml with a TLS certificate and login to use the mobile companion.")
+    })
 }
 
 /// The export table as CSV.

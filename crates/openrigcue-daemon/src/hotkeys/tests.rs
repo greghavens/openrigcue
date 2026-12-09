@@ -58,6 +58,7 @@ fn rig(platform: OriginalPlatform) -> Rig {
         main_loop: MainLoopHandle::new(MainLoop::new(setup, tmp.path().join("proc"))),
         srs_install: None,
         host_ip: "127.0.0.1".into(),
+        remote_control_url: None,
         voice: crate::voice::Voice::off(),
         ui: Arc::new(crate::api::ui_state::UiServices::off()),
         joystick: crate::joystick::JoystickService::offline(),

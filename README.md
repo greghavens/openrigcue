@@ -36,7 +36,7 @@ OpenRigCue is an independent project. It is not affiliated with or endorsed by S
   slider steps, motion-compensation actions, CSV snapshot). Settings → Shortcuts lists every action; a control's
   **Options** and a screen's **Actions** also open its shortcut editor.
 - **VR motion compensation**: a SteamVR driver and an OpenXR API layer (see [VR](#vr-motion-compensation)).
-- **Desktop and browser UI** on `http://<this computer>:33733`, served by the `openrigcue run` service. The native
+- **Desktop and browser UI** on `http://127.0.0.1:33733` locally, with optional [HTTPS phone and tablet access](#phone-and-tablet-control). The native
   GTK/WebKit window has a splash screen, tray Open/Quit, saved geometry and start-minimized; `--headless` serves the
   page without opening a window. The interface has four sections, **Tuning** (the start screen with the session
   instruments, Motion, Shake, Wind, Belt, SIM3D, HapticR, IFlag, LED, Tach, Routines, Profiles and Downloaded
@@ -130,8 +130,37 @@ install -Dm0644 packaging/systemd/openrigcue.service ~/.config/systemd/user/open
 systemctl --user daemon-reload && systemctl --user enable --now openrigcue
 ```
 
-Then open `http://127.0.0.1:33733`. The UI listens on every interface (`0.0.0.0`), so any device on your network
-can open it. It has no authentication and it moves a motion rig: run it only on a network you trust.
+Then open `http://127.0.0.1:33733` on the rig computer. Local desktop HTTP remains available on loopback; the old
+unauthenticated LAN URL is no longer a control endpoint. Game and console telemetry setup is unchanged.
+
+### Phone and tablet control
+
+Open the rig’s HTTPS address directly in Safari or another browser and sign in. The signed-in page has the
+same rig controls as the desktop UI. The login also protects the WebSocket that carries control actions.
+
+These instructions apply to builds with HTTPS control. They do not change the behavior of older binaries.
+
+For the one-time setup, create `remote-control.toml` in the rig’s OpenRigCue configuration directory
+(default `~/.config/openrigcue/`). The file must belong to the service user and be private (`chmod 600`)
+because it contains your password. Use an editor rather than putting the password in your shell history.
+
+```toml
+listen = "0.0.0.0:33734"
+hostname = "rig.example.net"
+certificate = "fullchain.pem"
+private_key = "privkey.pem"
+username = "rig"
+password = "" # Required: choose a unique password, at least 12 characters.
+```
+
+Use a hostname that resolves to your rig from the phone or tablet and a PEM certificate chain for that
+hostname trusted by the device. Relative certificate and key paths are resolved beside the configuration file.
+Keep the private key private too. Use your LAN address in `listen` instead of `0.0.0.0` to pick a specific
+interface. Restart OpenRigCue, then open **Mobile Companion** for the HTTPS URL and QR code, or visit
+`https://rig.example.net:33734` directly. Don't bypass certificate warnings or forward this port to the internet.
+Only give the credentials to people authorized to control the rig. Change the password and restart to invalidate
+existing sessions. An invalid configuration or unavailable HTTPS port leaves remote control disabled; check the
+service log if Mobile Companion is unavailable. Remove the configuration file and restart to disable HTTPS access.
 
 ### Device access
 

@@ -3,6 +3,8 @@
 
 pub(crate) mod direct;
 mod joystick;
+mod local_access;
+mod remote_access;
 mod routes;
 pub(crate) mod start_policy;
 #[cfg(test)]
@@ -47,6 +49,8 @@ pub struct ApiContext {
     pub srs_install: Option<PathBuf>,
     /// The host's IP address.
     pub host_ip: String,
+    /// Direct mobile HTTPS endpoint, only when its listener and login are configured.
+    pub remote_control_url: Option<String>,
     /// Spoken notifications and the IntelliTune voice prompts.
     pub voice: crate::voice::Voice,
     /// Translations, log level and restart (see [`ui_state`]).
@@ -172,7 +176,18 @@ impl ApiServer {
         Self::start_resolved(context, address, legacy_ssl)
     }
 
-    fn start_resolved(context: ApiContext, address: SocketAddr, legacy_ssl: bool) -> std::io::Result<ApiServer> {
+    fn start_resolved(mut context: ApiContext, address: SocketAddr, legacy_ssl: bool) -> std::io::Result<ApiServer> {
+        if address.ip() != std::net::Ipv4Addr::LOCALHOST {
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "the desktop HTTP listener must use IPv4 loopback"));
+        }
+        let config_root = context.state.config.read().dir().map(|dir| dir.root().to_owned());
+        let remote = match config_root.as_deref().map(remote_access::Setup::load).transpose() {
+            Ok(config) => config.flatten(),
+            Err(error) => {
+                tracing::warn!(%error, "OpenRigCue HTTPS control is disabled; local desktop control remains available");
+                None
+            }
+        };
         let runtime = Arc::new(
             tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().thread_name("api").build()?,
         );
@@ -180,6 +195,14 @@ impl ApiServer {
         // The socket is bound first; a requested legacy certificate pair then fails the start.
         start_policy::after_bind(legacy_ssl)?;
         let address = listener.local_addr()?;
+        let remote = remote.and_then(|config| match runtime.block_on(tokio::net::TcpListener::bind(config.listen)) {
+            Ok(tcp) => Some((config, tcp)),
+            Err(error) => {
+                tracing::warn!(%error, address = %config.listen, "Could not bind OpenRigCue HTTPS control");
+                None
+            }
+        });
+        context.remote_control_url = remote.as_ref().map(|(config, _)| config.url.clone());
         let shutdown = openrigcue_ui::host::ServerStop::new();
         let stopped = shutdown.clone();
         let serving_runtime = runtime.clone();
@@ -187,8 +210,14 @@ impl ApiServer {
         let thread = std::thread::Builder::new().name("startserver".into()).spawn(move || {
             serving_runtime.block_on(async move {
                 let (router, host) = server_router(context, stopped.clone());
+                let remote = remote.map(|(config, listener)| openrigcue_ui::host::RemoteUi {
+                    listener,
+                    router: config.router(router.clone()),
+                    acceptor: tokio_rustls::TlsAcceptor::from(config.tls),
+                });
+                let router = router.layer(axum::middleware::from_fn(local_access::enforce));
                 let _ = ready.send(host);
-                let serve = openrigcue_ui::host::serve_with_stop(listener, router, stopped);
+                let serve = openrigcue_ui::host::serve_with_stop_and_https(listener, router, remote, stopped);
                 if let Err(error) = serve.await {
                     tracing::error!(%error, "API server stopped");
                 }

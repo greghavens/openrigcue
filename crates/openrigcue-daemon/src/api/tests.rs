@@ -48,6 +48,7 @@ pub(super) fn harness() -> Harness {
         main_loop: MainLoopHandle::new(MainLoop::new(setup, tmp.path().join("proc"))),
         srs_install: None,
         host_ip: "192.168.1.10".into(),
+        remote_control_url: None,
         voice: crate::voice::Voice::off(),
         ui: Arc::new(crate::api::ui_state::UiServices::off()),
         joystick,

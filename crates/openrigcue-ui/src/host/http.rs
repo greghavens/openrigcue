@@ -6,7 +6,7 @@ use std::io;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll};
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use axum::body::HttpBody;
 use axum::http::{header, HeaderName, HeaderValue, StatusCode, Version};
@@ -16,7 +16,7 @@ use axum::Router;
 use tokio::io::{
     AsyncBufRead, AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader, ReadBuf,
 };
-use tokio::sync::watch;
+use tokio::sync::{watch, Semaphore};
 use tokio::task::JoinSet;
 use tower::ServiceExt;
 
@@ -900,24 +900,75 @@ pub(super) async fn serve_connection<S: AsyncRead + AsyncWrite + Unpin + Send + 
 /// Serve the UI and API with HTTP/1 upgrades and drain active HTTP requests on
 /// shutdown. The listener retains Axum's existing accept/retry policy.
 pub async fn serve<L: Listener>(mut listener: L, router: Router, shutdown: impl Future<Output = ()>) -> io::Result<()> {
-    serve_until(&mut listener, router, shutdown, || {}).await
+    serve_until(&mut listener, router, None, shutdown, || {}).await
 }
 
 /// The product server acknowledges HTTP accept-loop shutdown before draining
 /// requests, so a request can synchronously invoke App.close without waiting
 /// for its own response to finish.
 pub async fn serve_with_stop<L: Listener>(mut listener: L, router: Router, stop: super::ServerStop) -> io::Result<()> {
-    serve_until(&mut listener, router, stop.requested(), || stop.accept_stopped()).await
+    serve_until(&mut listener, router, None, stop.requested(), || stop.accept_stopped()).await
+}
+
+/// The TLS listener uses a separately authenticated router, sharing only the rig UI state.
+pub struct RemoteUi {
+    pub listener: tokio::net::TcpListener,
+    pub router: Router,
+    pub acceptor: tokio_rustls::TlsAcceptor,
+}
+
+pub async fn serve_with_stop_and_https<L: Listener>(
+    mut local: L,
+    router: Router,
+    remote: Option<RemoteUi>,
+    stop: super::ServerStop,
+) -> io::Result<()> {
+    serve_until(&mut local, router, remote, stop.requested(), || stop.accept_stopped()).await
+}
+
+async fn accept_remote(remote: Option<&mut RemoteUi>) -> (tokio::net::TcpStream, Router, tokio_rustls::TlsAcceptor) {
+    let Some(remote) = remote else { return std::future::pending().await };
+    let (stream, _) = Listener::accept(&mut remote.listener).await;
+    (stream, remote.router.clone(), remote.acceptor.clone())
+}
+
+async fn serve_https(
+    stream: tokio::net::TcpStream,
+    router: Router,
+    acceptor: tokio_rustls::TlsAcceptor,
+    mut stopped: watch::Receiver<bool>,
+) -> io::Result<()> {
+    let stream = tokio::time::timeout(Duration::from_secs(5), acceptor.accept(stream)).await??;
+    let service = hyper::service::service_fn(move |request: hyper::Request<hyper::body::Incoming>| {
+        let router = router.clone();
+        async move { router.oneshot(request).await }
+    });
+    // Use standard HTTP framing on the network-facing TLS endpoint.
+    let connection = hyper::server::conn::http1::Builder::new()
+        .timer(hyper_util::rt::TokioTimer::new())
+        .header_read_timeout(Duration::from_secs(10))
+        .serve_connection(hyper_util::rt::TokioIo::new(stream), service)
+        .with_upgrades();
+    tokio::pin!(connection);
+    tokio::select! {
+        result = &mut connection => result.map_err(io::Error::other),
+        () = async { if !*stopped.borrow_and_update() { let _ = stopped.changed().await; } } => {
+            connection.as_mut().graceful_shutdown();
+            connection.await.map_err(io::Error::other)
+        }
+    }
 }
 
 async fn serve_until<L: Listener>(
     listener: &mut L,
     router: Router,
+    mut remote: Option<RemoteUi>,
     shutdown: impl Future<Output = ()>,
     accept_stopped: impl FnOnce(),
 ) -> io::Result<()> {
     let mut connections = JoinSet::new();
     let (stopping, _) = watch::channel(false);
+    let remote_connections = Arc::new(Semaphore::new(32));
     tokio::pin!(shutdown);
     loop {
         tokio::select! {
@@ -936,6 +987,17 @@ async fn serve_until<L: Listener>(
                         tracing::debug!(%error, "HTTP connection closed");
                     }
                 });
+            }
+            (stream, router, acceptor) = accept_remote(remote.as_mut()) => {
+                if let Ok(permit) = remote_connections.clone().try_acquire_owned() {
+                    let stopped = stopping.subscribe();
+                    connections.spawn(async move {
+                        let _permit = permit;
+                        if let Err(error) = serve_https(stream, router, acceptor, stopped).await {
+                            tracing::debug!(%error, "HTTPS connection closed");
+                        }
+                    });
+                }
             }
             Some(result) = connections.join_next(), if !connections.is_empty() => {
                 if let Err(error) = result {
