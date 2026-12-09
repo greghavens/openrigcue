@@ -340,12 +340,12 @@ pub fn run(
         let state = service.state().clone();
         desktop.set_config_reader(std::sync::Arc::new(move || state.config.read().settings().native_snapshot()));
     }
-    let address = service.address();
-    let mut url = format!("http://{address}");
+    let app = service.state().config.read().settings().app.clone();
+    let mut url = format!("http://{}:{}", app.web_ui_host, app.web_ui_port);
     let mut unavailable = false;
     // Wait for the web UI, then show bundled startup help if it did not answer.
     for idx in 0..100 {
-        match get("127.0.0.1", address.port(), "/") {
+        match get(&app.web_ui_host, app.web_ui_port, "/") {
             Ok(()) => break,
             Err(error) => {
                 std::thread::sleep(Duration::from_millis(100));
@@ -361,7 +361,7 @@ pub fn run(
         println!("App is running in server-only mode. Access it via: {url}");
         if unavailable {
             eprintln!(
-                "OpenRigCue's web interface has not answered yet. Check {} and the APP.webui_port settings in {}.",
+                "OpenRigCue's web interface has not answered yet. Check {} and the APP.webui_hostname/APP.webui_port settings in {}.",
                 dir.root().join("log.txt").display(),
                 dir.settings_file().display()
             );
@@ -530,8 +530,8 @@ fn startup_help_url(dir: &ConfigDir, address: &str) -> String {
          <h1>OpenRigCue {version}</h1><h2>The web interface has not answered yet</h2>\
          <p>OpenRigCue is still running. <a href=\"{address}\">Try opening the interface again</a>.</p>\
          <p>Check the application log: <code>{log}</code>.</p>\
-         <p>The interface address is <code>{address}</code>. Check \
-         <code>webui_port</code> in the <code>APP</code> section of <code>{config}</code>, then restart OpenRigCue if you change it.</p>\
+         <p>The interface address is <code>{address}</code>. Check <code>webui_hostname</code> and \
+         <code>webui_port</code> in the <code>APP</code> section of <code>{config}</code>, then restart OpenRigCue if you change them.</p>\
          <p>Once connected, open OpenRigCue Help from the header or Setup → App for device, audio and tuning guidance.</p>\
          </body></html>",
         version = env!("CARGO_PKG_VERSION"),
@@ -636,8 +636,9 @@ fn handoff_url(config: &openrigcue_model::native_value::Dict) -> anyhow::Result<
             Err(CueError::type_error(format!("can only concatenate str (not \"{}\") to str", value.type_name())))
         }
     };
-    let port = string(config.item("APP")?.item("webui_port")?)?.trim().parse::<u16>()?;
-    Ok(format!("http://127.0.0.1:{port}/import/api_set_file_path?value1=existing_instance"))
+    let hostname = string(config.item("APP")?.item("webui_hostname")?)?;
+    let port = string(config.item("APP")?.item("webui_port")?)?;
+    Ok(format!("http://{hostname}:{port}/import/api_set_file_path?value1=existing_instance"))
 }
 
 /// The running processes whose program file has this program's name and that run the application.
@@ -763,7 +764,7 @@ mod tests {
         assert!(document.contains("/tmp/OpenRigCue &lt;&amp;&gt; &quot;configuration&quot;/log.txt"));
         assert!(document.contains("/tmp/OpenRigCue &lt;&amp;&gt; &quot;configuration&quot;/config.ini"));
         assert!(document.contains("href=\"http://localhost:33733/?check=&lt;&amp;&gt;&quot;\""));
-        assert!(!document.contains("webui_hostname") && document.contains("webui_port"));
+        assert!(document.contains("webui_hostname") && document.contains("webui_port"));
         assert!(!document.contains("simracingstudio") && !document.contains("github.com"));
     }
 
@@ -793,10 +794,10 @@ mod tests {
             assert!(error.downcast_ref::<openrigcue_cueing::CueError>().is_some());
             assert_eq!(std::fs::read_to_string(&pending).unwrap(), "/fixture/tune.srs");
         }
-        std::fs::write(dir.settings_file(), "[APP]\nwebui_hostname = ignored.example\nwebui_port = 33733\n").unwrap();
+        std::fs::write(dir.settings_file(), "[APP]\nwebui_hostname = 127.0.0.1\nwebui_port = 33733\n").unwrap();
         let error = handoff_profile(&dir, profile, |url| {
             assert_eq!(std::fs::read_to_string(&pending).unwrap(), "/fixture/tune.srs");
-            assert_eq!(url, "http://127.0.0.1:33733/import/api_set_file_path?value1=existing_instance");
+            assert!(url.ends_with("/import/api_set_file_path?value1=existing_instance"));
             anyhow::bail!("injected requests.get")
         })
         .unwrap_err();

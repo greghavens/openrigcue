@@ -5856,14 +5856,14 @@ mod tests {
     /// Tuning → Profiles → Export Profile: the profile in use is offered for download as
     /// `<game>_<track>.srs`, the track taken as stored (`None`, an empty or "0" text are kept; a value equal to 0
     /// leaves it out), with the shown vehicle (an empty name kept) in the file; the per-game Export of the list
-    /// leaves the track out. Each export is a new download. The port setting is made a number here so the
+    /// leaves the track out. Each export is a new download. The host setting is made a number here so the
     /// download stops before a browser would open, with the error that names it.
     #[test]
     fn export_of_the_profile_in_use_names_the_file_with_the_track() {
         use openrigcue_ui::ui::{dispatch as ui_act, Screen};
         let h = super::super::tests::harness();
         let backend = harness_backend(&h);
-        backend.assign_setting_value("APP", "webui_port", &LegacyValue::Int(0)).unwrap();
+        backend.assign_setting_value("APP", "webui_hostname", &LegacyValue::Int(0)).unwrap();
         let mut app = mounted_app(backend.clone(), Screen::Profiles);
         let newest = |app: &openrigcue_ui::app::MyApp| {
             let number = |id: &str| id.trim_start_matches("orc-download-").parse::<usize>().unwrap();

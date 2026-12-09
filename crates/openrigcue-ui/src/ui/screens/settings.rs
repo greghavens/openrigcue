@@ -31,7 +31,7 @@ pub fn help_main(app: &MyApp) -> String {
         components::field(
             &t(app, "OpenRigCue Mobile Companion"),
             &components::button(&t(app, "Show QR code"), "companion", "", ""),
-            &t(app, "Instructions for opening OpenRigCue through an authenticated tunnel."),
+            &t(app, "Open OpenRigCue on your phone or tablet."),
         ),
     ];
     components::panel(&themes::title(app, "Help"), "", &rows.concat(), "")

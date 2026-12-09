@@ -211,8 +211,8 @@ pub fn render(app: &MyApp) -> String {
             &t(app, "OpenRigCue Mobile Companion"),
             &format!(
                 "<div class=\"dialog-text companion\"><p>{}</p><p>{}</p><p class=\"mono\">{}</p><img src=\"{}\" width=\"328\" height=\"328\" alt=\"{}\"></div>",
-                t(app, "Rig controls are local only. On your phone or tablet, first connect an authenticated SSH tunnel to the rig computer."),
-                t(app, "Forward the port below on 127.0.0.1 to the same port on the rig, then scan the QR code or enter this address."),
+                t(app, "On your phone or tablet, scan the QR Code shown below"),
+                t(app, "or enter this address in its browser"),
                 esc(url),
                 esc(image),
                 t(app, "QR code of the companion address")

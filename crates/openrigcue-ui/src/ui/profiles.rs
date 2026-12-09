@@ -348,7 +348,8 @@ fn export_current(app: &mut MyApp) -> Result<(), String> {
     download(app, &name, data, false)
 }
 
-/// Offers a file for download at `/<id>/download` and opens it in the rig host browser on loopback.
+/// Offers a file for download at `/<id>/download` and opens it in the browser at the interface's own host
+/// and port.
 pub fn download(app: &mut MyApp, name: &str, data: Vec<u8>, export_all: bool) -> Result<(), String> {
     let id = format!("orc-download-{}", app.downloads.len() + app.export_all_downloads.len() + 1);
     if export_all {
@@ -360,8 +361,7 @@ pub fn download(app: &mut MyApp, name: &str, data: Vec<u8>, export_all: bool) ->
         Ok(value) => Err(format!("TypeError: can only concatenate str (not \"{}\") to str", value.type_name())),
         Err(failure) => Err(failure.detail),
     };
-    let port = setting("webui_port")?.trim().parse::<u16>().map_err(|_| "Invalid web UI port")?;
-    let url = format!("http://127.0.0.1:{port}/{id}/download");
+    let url = format!("http://{}:{}/{id}/download", setting("webui_hostname")?, setting("webui_port")?);
     crate::net::open_browser(&url);
     notices::confirmation(app, "Export", "The file opens in your browser for download.");
     Ok(())

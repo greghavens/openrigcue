@@ -521,9 +521,9 @@ pub fn log_time_stamp() -> String {
     chrono::Local::now().format("%m-%d %H:%M:%S%.3f").to_string()
 }
 
-/// The web UI listens on IPv4 loopback, using `APP.webui_port`.
+/// The web UI listen address: `APP.webui_port` on every interface (`0.0.0.0`).
 pub fn api_address(app: &openrigcue_config::settings::AppSettings) -> SocketAddr {
-    crate::api::start_policy::local_address(app.web_ui_port)
+    SocketAddr::from((std::net::Ipv4Addr::UNSPECIFIED, app.web_ui_port))
 }
 
 /// The configured web UI port as a dynamically typed integer: the settings lookup and integer conversion
@@ -696,15 +696,15 @@ mod api_address_tests {
     use super::api_address;
     use openrigcue_config::settings::AppSettings;
 
-    /// The server binds `127.0.0.1` on `APP.webui_port`; `webui_hostname` is not the bind
+    /// The server binds `0.0.0.0` on `APP.webui_port`; `webui_hostname` is not the bind
     /// address.
     #[test]
-    fn api_address_is_local_even_with_an_imported_hostname() {
+    fn api_address_is_every_interface() {
         let mut app = AppSettings::default();
-        assert_eq!(api_address(&app), "127.0.0.1:33733".parse().unwrap());
+        assert_eq!(api_address(&app), "0.0.0.0:33733".parse().unwrap());
         app.web_ui_host = "srs.local".into();
         app.web_ui_port = 8080;
-        assert_eq!(api_address(&app), "127.0.0.1:8080".parse().unwrap());
+        assert_eq!(api_address(&app), "0.0.0.0:8080".parse().unwrap());
     }
 
     #[test]

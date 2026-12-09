@@ -36,7 +36,7 @@ OpenRigCue is an independent project. It is not affiliated with or endorsed by S
   slider steps, motion-compensation actions, CSV snapshot). Settings → Shortcuts lists every action; a control's
   **Options** and a screen's **Actions** also open its shortcut editor.
 - **VR motion compensation**: a SteamVR driver and an OpenXR API layer (see [VR](#vr-motion-compensation)).
-- **Desktop and browser UI** on `http://127.0.0.1:33733`, served by the `openrigcue run` service. The native
+- **Desktop and browser UI** on `http://<this computer>:33733`, served by the `openrigcue run` service. The native
   GTK/WebKit window has a splash screen, tray Open/Quit, saved geometry and start-minimized; `--headless` serves the
   page without opening a window. The interface has four sections, **Tuning** (the start screen with the session
   instruments, Motion, Shake, Wind, Belt, SIM3D, HapticR, IFlag, LED, Tach, Routines, Profiles and Downloaded
@@ -130,25 +130,8 @@ install -Dm0644 packaging/systemd/openrigcue.service ~/.config/systemd/user/open
 systemctl --user daemon-reload && systemctl --user enable --now openrigcue
 ```
 
-Then open `http://127.0.0.1:33733` on the rig computer. OpenRigCue serves the controls on IPv4 loopback only.
-`APP.webui_port` still sets the port; a legacy `webui_hostname` value does not enable LAN access.
-This applies to existing installations as well as new ones. Game and console telemetry listeners are unchanged.
-
-#### Optional phone or tablet access
-
-Use a client that supports authenticated SSH local port forwarding. With SSH already configured on the rig computer,
-verify its host key and sign in with a trusted account (prefer a key). Configure a local listener on the phone or
-tablet at `127.0.0.1:33733` forwarding to `127.0.0.1:33733` on the rig computer. Then open
-`http://127.0.0.1:33733` on the phone or tablet while the tunnel is active. If the rig uses a custom port, use that
-port for the destination. On systems with an OpenSSH client, the equivalent is:
-
-```sh
-ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:33733:127.0.0.1:33733 you@rig-host
-```
-
-SSH supplies authentication and encryption. OpenRigCue does not start an SSH server or ship a remote login.
-Do not forward the control port directly from a router or publish it through an unauthenticated proxy. The UI
-can move the rig; grant access only to people authorized to control it, and close the tunnel when finished.
+Then open `http://127.0.0.1:33733`. The UI listens on every interface (`0.0.0.0`), so any device on your network
+can open it. It has no authentication and it moves a motion rig: run it only on a network you trust.
 
 ### Device access
 
