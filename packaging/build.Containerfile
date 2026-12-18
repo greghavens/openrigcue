@@ -24,7 +24,7 @@ RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-too
  && chmod -R a+rwX /opt/cargo /opt/rustup
 
 # appimagetool, unpacked so it runs without FUSE inside the container. Invoke its binary directly so the
-# distro mksquashfs supplies xz support (the tool bundle may contain a zstd-only mksquashfs).
+# distro mksquashfs is used. The image is zstd: the current AppImage runtime cannot read xz.
 ARG APPIMAGETOOL_URL=https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-x86_64.AppImage
 RUN curl -sSfL -o /tmp/appimagetool "$APPIMAGETOOL_URL" \
  && chmod +x /tmp/appimagetool \

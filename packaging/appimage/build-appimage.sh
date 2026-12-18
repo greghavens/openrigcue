@@ -110,7 +110,7 @@ fi
 candidate_dir=$(mktemp -d "$cache/package.XXXXXX")
 trap 'rm -rf -- "$candidate_dir"' EXIT
 candidate="$candidate_dir/image"
-ARCH=x86_64 appimagetool --no-appstream --comp xz "${runtime_args[@]}" "$appdir" "$candidate"
+ARCH=x86_64 appimagetool --no-appstream --comp zstd "${runtime_args[@]}" "$appdir" "$candidate"
 test -s "$candidate"
 test -x "$candidate"
 offset=$("$candidate" --appimage-offset)
