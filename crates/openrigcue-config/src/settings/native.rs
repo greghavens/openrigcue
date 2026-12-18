@@ -333,8 +333,8 @@ fn decode(typed: &str, key: &str, value: &LegacyValue) -> LegacyValue {
     let translated = match (typed, key, value.as_str()) {
         ("app", "speed_unit", Some("K")) => Some("kmh"),
         ("app", "speed_unit", Some("M")) => Some("mph"),
-        ("compensation", "sensor_type", Some("V")) => Some("virtual"),
-        ("compensation", "sensor_type", Some("W")) => Some("witmotion"),
+        ("compensation", "sensor", Some("V")) => Some("virtual"),
+        ("compensation", "sensor", Some("W")) => Some("witmotion"),
         _ => None,
     };
     translated.map_or_else(|| value.clone(), LegacyValue::from)

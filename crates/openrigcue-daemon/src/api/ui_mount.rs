@@ -2736,6 +2736,7 @@ mod tests {
         assert_eq!(f2_mc(&h, &["installation"]), LegacyValue::Str("V".into()));
         f2_act(&mut app, "set", &format!("{key}:sensor_type"), "0").unwrap();
         assert_eq!(f2_mc(&h, &["type"]), LegacyValue::Str("W".into()));
+        assert!(openrigcue_ui::ui::screens::main(&app).contains("<option value=\"0\" selected>WITMotion</option>"));
         let loop_guard = h.context.main_loop.lock().unwrap();
         let imu_guard = h.context.accessories.imu.lock().unwrap();
         let (send, receive) = mpsc::channel();
@@ -2749,6 +2750,7 @@ mod tests {
         let mut app = worker.join().unwrap();
         independent.expect("the sensor choice waited for control/device locks").unwrap();
         assert_eq!(f2_mc(&h, &["type"]), LegacyValue::Str("V".into()));
+        assert!(openrigcue_ui::ui::screens::main(&app).contains("<option value=\"1\" selected>IntelliComp"));
         // Calibration is offered only for the WITMotion sensor.
         let html = openrigcue_ui::ui::screens::main(&app);
         for axis in ["roll", "pitch"] {
