@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>Set up VR motion compensation · OpenRigCue</title>
-<meta name="description" content="Choose the correct runtime integration and calibrate a supported rig pose sensor.">
+<meta name="description" content="Connect the sensor, set the centre of rotation and calibrate so the cockpit stays still while the rig moves.">
 <link rel="canonical" href="https://openrigcue.com/support/vr-overview/">
 <meta property="og:title" content="Set up VR motion compensation · OpenRigCue">
-<meta property="og:description" content="Choose the correct runtime integration and calibrate a supported rig pose sensor.">
+<meta property="og:description" content="Connect the sensor, set the centre of rotation and calibrate so the cockpit stays still while the rig moves.">
 <meta property="og:image" content="https://openrigcue.com/assets/img/motion.webp">
 <link rel="icon" href="../../assets/img/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../assets/site.css">
@@ -26,24 +26,61 @@
 <main id="main">
 <div class="wrap article-top">
 <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="../../">Overview</a><a href="../../support/">Support</a><a href="../../support/#vr">VR motion compensation</a></nav>
-<h1>Set up VR motion compensation</h1><p class="lede">Choose the correct runtime integration and calibrate a supported rig pose sensor.</p>
+<h1>Set up VR motion compensation</h1><p class="lede">Connect the sensor, set the centre of rotation and calibrate so the cockpit stays still while the rig moves.</p>
 </div>
 <div class="wrap article-layout">
-  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#choose-the-runtime-your-game-uses">Choose the runtime your game uses</a><a href="#connect-and-calibrate-the-sensor">Connect and calibrate the sensor</a><a href="#why-placement-matters">Why placement matters</a></nav>
-  <article class="prose"><h2 id="choose-the-runtime-your-game-uses">Choose the runtime your game uses</h2>
-<p><a href="../../support/openvr/">SteamVR</a> uses a driver. <a href="../../support/openxr/">OpenXR</a> uses an API layer. A headset can have more than one runtime installed, so verify which runtime the game actually launches. Use one motion-compensation path for a session to avoid applying the rig pose twice.</p>
-<figure><a href="../../assets/img/vr.webp"><img src="../../assets/img/vr.webp" alt="Hardware Motion Compensation screen with pose sensor and runtime settings" width="1580" height="1120" loading="lazy"></a><figcaption>In Hardware → Motion Compensation, expand VR status to check the rig-pose writer, sensor reading and active consumer.</figcaption></figure>
+  <nav class="article-toc" aria-label="On this page"><p class="eyebrow">On this page</p><a href="#1-mount-the-sensor">1. Mount the sensor</a><a href="#2-connect-and-choose-the-sensor">2. Connect and choose the sensor</a><a href="#3-zero-the-sensor">3. Zero the sensor</a><a href="#4-install-the-vr-integration">4. Install the VR integration</a><a href="#5-set-the-centre-of-rotation">5. Set the centre of rotation</a><a href="#6-recenter-in-the-headset">6. Recenter in the headset</a><a href="#7-check-one-axis-at-a-time">7. Check one axis at a time</a></nav>
+  <article class="prose"><p>Without compensation, the headset sees the rig move and the cockpit tilts around you. OpenRigCue measures the rig's movement and removes it from the headset view. Everything is set up in OpenRigCue under <strong>Hardware → Motion Compensation</strong>. There is nothing to set inside SteamVR.</p>
+<figure><a href="../../assets/img/vr.webp"><img src="../../assets/img/vr.webp" alt="Hardware Motion Compensation screen with pose sensor and runtime settings" width="1580" height="1120" loading="lazy"></a><figcaption>Hardware → Motion Compensation. The VR status group at the bottom shows what the sensor reads and which integration is compensating.</figcaption></figure>
 
-<h2 id="connect-and-calibrate-the-sensor">Connect and calibrate the sensor</h2>
+<p>Keep the rig parked and motion output off until step 7.</p>
+<h2 id="1-mount-the-sensor">1. Mount the sensor</h2>
+<p>Skip this step for IntelliComp, which works out the rig's movement from the platform itself.</p>
+<p>Fix the WitMotion sensor firmly to the moving part of the rig, as close to the seat as you can. It must move exactly as the seat does, with no wobble. Under <strong>Settings → Installation</strong>, choose <strong>Horizontal</strong> if the sensor lies flat or <strong>Vertical</strong> if it stands upright.</p>
+<h2 id="2-connect-and-choose-the-sensor">2. Connect and choose the sensor</h2>
 <ol>
-<li>For a WitMotion JY901, mount the sensor rigidly to the moving frame so it follows the seat. For a platform that offers IntelliComp, select that mode to derive the pose from the platform without adding a separate IMU.</li>
-<li>In <strong>Hardware → Motion Compensation</strong>, choose the sensor and confirm that the app receives a stable pose.</li>
-<li>Bring the rig to its neutral position and calibrate or recenter with the headset in its normal reference position.</li>
-<li>Configure the center of rotation for your rig and verify with small, supervised movements before driving.</li>
+<li>Plug in the WitMotion sensor. OpenRigCue finds it on its own.</li>
+<li>Under <strong>Sensor → Type</strong>, choose <strong>WITMotion</strong> (or <strong>IntelliComp</strong>).</li>
+<li>Turn on <strong>Motion Compensation</strong> in the hardware list on the left.</li>
+<li>In the <strong>VR status</strong> group, <strong>Sensor Reading</strong> shows <strong>Connected</strong>, the port and three angles. Tilt the sensor by hand and the angles change.</li>
 </ol>
-<h2 id="why-placement-matters">Why placement matters</h2>
-<p>The integration subtracts measured rig movement from the headset’s tracking frame. A loose mount, wrong axis mapping or mismatched center of rotation can make the cockpit shift in the headset even when compensation is active.</p>
-  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/openxr/">Install and verify OpenXR compensation</a></li><li><a href="../../support/openvr/">Install and verify SteamVR compensation</a></li><li><a href="../../support/vr-faults/">Troubleshoot VR motion compensation</a></li></ul></section>
+<p>If it does not connect, see <a href="../../support/usb-devices/">USB and serial devices</a> for permissions.</p>
+<p>Tilt the seat forward by hand and watch <strong>Axis values</strong>. If <strong>Roll</strong> changes instead of <strong>Pitch</strong>, turn on <strong>Settings → Swap Roll / Pitch</strong>.</p>
+<h2 id="3-zero-the-sensor">3. Zero the sensor</h2>
+<p>WitMotion only. Park the rig level at its neutral position, then press <strong>Calibrate sensor</strong> (in the <strong>Runtime</strong> row) and confirm. The current reading becomes zero, and <strong>Axis values</strong> drop to about 0. You can also zero one axis with the <strong>Calibrate</strong> button under that axis's <strong>Options</strong>.</p>
+<p>Do this again if you move the sensor.</p>
+<h2 id="4-install-the-vr-integration">4. Install the VR integration</h2>
+<p>In the <strong>VR status</strong> group, press <strong>Install</strong> for the runtime your game uses:</p>
+<ul>
+<li><strong>SteamVR</strong> for SteamVR games. SteamVR restarts to load it.</li>
+<li><strong>OpenXR</strong> for games that run on another OpenXR runtime.</li>
+</ul>
+<p>Install one. If both are installed, the SteamVR one compensates and the OpenXR one stands aside. Start the game, and <strong>Active Consumer</strong> shows which one is compensating.</p>
+<h2 id="5-set-the-centre-of-rotation">5. Set the centre of rotation</h2>
+<p>The centre of rotation is the point the rig tilts around. Measure it from your eyes while you sit in the rig. Press <strong>OpenVR setup</strong> (in the <strong>Runtime</strong> row) and enter, in millimetres:</p>
+<ul>
+<li><strong>Forward</strong>: how far the pivot is in front of your eyes (negative if it is behind).</li>
+<li><strong>Below</strong>: how far the pivot is below your eyes.</li>
+<li><strong>Right</strong>: how far the pivot is to your right (negative if it is to your left).</li>
+</ul>
+<p>With <strong>Use Seated Height</strong> on, <strong>Below</strong> uses <strong>Settings → Seated Height</strong>. Turn it off to enter <strong>Below</strong> yourself. These settings apply to both SteamVR and OpenXR.</p>
+<h2 id="6-recenter-in-the-headset">6. Recenter in the headset</h2>
+<p>Put the headset on, sit straight and look straight ahead with the rig at neutral. Press <strong>Recenter</strong> in the <strong>VR status</strong> group. The view is also centred when the headset starts tracking in a game, and again whenever you change the centre of rotation, so sit straight at those moments too.</p>
+<h2 id="7-check-one-axis-at-a-time">7. Check one axis at a time</h2>
+<ol>
+<li>On <strong>Hardware → Hardware</strong>, press <strong>Start Test</strong> under the motion platform, then move one axis slider (start with <strong>Pitch</strong>) a small amount.</li>
+<li>On <strong>Motion Compensation</strong>, leave on only the matching axis.</li>
+<li>Watch the cockpit in the headset:<ul>
+<li><strong>It stays still</strong>: correct. Move on to the next axis.</li>
+<li><strong>It moves twice as much as the rig</strong>: switch that axis's direction between <strong>Normal</strong> and <strong>Reversed</strong>.</li>
+<li><strong>It slides forward and back or up and down while the rig tilts</strong>: the centre of rotation is off. Adjust <strong>Below</strong> first, then <strong>Forward</strong>, and recenter.</li>
+</ul>
+</li>
+<li>When every axis is right, stop the test, turn all the axes back on and drive.</li>
+</ol>
+<p><strong>Sway factor</strong> and <strong>Surge factor</strong> scale the side-to-side and forward-and-back shift that OpenRigCue works out from the rig's tilt and <strong>Seated Height</strong>. If the cockpit still shifts that way while the rig tilts, adjust them (100 is the full amount).</p>
+<p>For more help, see <a href="../../support/vr-faults/">troubleshooting VR motion compensation</a>.</p>
+  <section class="related"><h2>Related guides</h2><ul><li><a href="../../support/openvr/">Install and verify SteamVR compensation</a></li><li><a href="../../support/openxr/">Install and verify OpenXR compensation</a></li><li><a href="../../support/vr-faults/">Troubleshoot VR motion compensation</a></li></ul></section>
   </article>
 </div></main>
 <footer class="footer">
