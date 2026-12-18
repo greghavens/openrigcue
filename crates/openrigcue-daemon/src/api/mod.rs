@@ -178,7 +178,10 @@ impl ApiServer {
 
     fn start_resolved(mut context: ApiContext, address: SocketAddr, legacy_ssl: bool) -> std::io::Result<ApiServer> {
         if address.ip() != std::net::Ipv4Addr::LOCALHOST {
-            return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "the desktop HTTP listener must use IPv4 loopback"));
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "the desktop HTTP listener must use IPv4 loopback",
+            ));
         }
         let config_root = context.state.config.read().dir().map(|dir| dir.root().to_owned());
         let remote = match config_root.as_deref().map(remote_access::Setup::load).transpose() {
