@@ -270,6 +270,8 @@ html,body{margin:0;background:#101112}
 .orc .options-body button,.orc .action-row button{min-height:36px;padding:6px 12px;font-size:12px}
 .orc .inline-field{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
 .orc .action-row{display:flex;flex-wrap:wrap;gap:8px}
+.orc .action-row a.button{display:inline-flex;align-items:center;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);min-height:36px;padding:6px 12px;font-size:12px}
+.orc .action-row a.button:hover{border-color:var(--accent)}
 .orc .panel-tool{border:0;min-height:36px;padding:6px;color:var(--text)}
 .orc:is(.vector,.redline) .profile.single{display:block;min-width:0;max-width:300px;width:100%}
 .orc:is(.vector,.redline) .profile.single label{display:block}

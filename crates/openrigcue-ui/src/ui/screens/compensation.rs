@@ -37,6 +37,9 @@ const COMPONENTS: [(&str, &str, &str); 3] = [
 /// The number of the VR status group (after the page's Sensor and Settings groups).
 pub const STATUS_GROUP: usize = 2;
 
+/// The guide to setting up VR motion compensation.
+const SETUP_GUIDE: &str = "https://openrigcue.com/support/vr-overview/";
+
 /// What the screen keeps between passes (`app.ui.devices`).
 #[derive(Debug, Default)]
 pub struct State {
@@ -191,14 +194,15 @@ pub fn main(app: &MyApp) -> String {
                 body.push_str(&components::field(
                     &t(app, "Runtime"),
                     &format!(
-                        "<div class=\"device action-row\">{}{}</div>",
+                        "<div class=\"device action-row\">{}{}{}</div>",
                         components::button(&t(app, "OpenVR setup"), "action", "Motion Compensation:vr-setup:", ""),
                         components::button(
                             &t(app, "Calibrate sensor"),
                             "action",
                             "Motion Compensation:calibrate-all:",
                             ""
-                        )
+                        ),
+                        components::link_button(&t(app, "Setup guide"), SETUP_GUIDE)
                     ),
                     "",
                 ));

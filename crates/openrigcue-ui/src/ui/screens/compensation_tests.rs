@@ -52,6 +52,9 @@ fn the_groups_rows_and_tools_follow_the_design_in_every_theme() {
         }
         assert!(html.contains("data-arg=\"Motion Compensation:sensor_type\""));
         assert!(html.contains("Motion Compensation:vr-setup:") && html.contains("Motion Compensation:calibrate-all:"));
+        assert!(html.contains(
+            "<a class=\"button\" href=\"https://openrigcue.com/support/vr-overview/\" target=\"_blank\" rel=\"noopener\">Setup guide ↗</a>"
+        ));
         assert!(html.contains("Motion Compensation:@header:0"), "Actions → Shortcuts");
     }
     app.ui.theme = Theme::Redline;

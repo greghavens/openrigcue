@@ -122,6 +122,11 @@ pub fn button(label: &str, act: &str, arg: &str, class: &str) -> String {
     )
 }
 
+/// A link that looks like a button and opens `href` in the browser.
+pub fn link_button(label: &str, href: &str) -> String {
+    format!("<a class=\"button\" href=\"{}\" target=\"_blank\" rel=\"noopener\">{label} ↗</a>", esc(href))
+}
+
 /// A select; `options` are value and shown text. Its change sends `act` with `arg` and the value.
 pub fn select(id: &str, label: &str, options: &[(String, String)], selected: &str, act: &str, arg: &str) -> String {
     let options: String = options
