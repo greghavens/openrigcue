@@ -198,53 +198,74 @@
                     }
                 };
 
-                /* An update of a widget that holds the focused <select>: taking the select out of the page closes
-                   its open list, so the select and its ancestors inside the widget stay in the page and take the
-                   new attributes, and everything around them is replaced by the new HTML. The options are replaced
-                   only when they changed. Returns false (the widget is then replaced whole) when no select is
-                   focused in the widget or the new HTML has no select with the same id at the same place. */
+                /* Patches the widget in place while a select in it is focused: WebKitGTK closes an open list when nodes around it are re-inserted. */
                 Remi.prototype._keepFocusedSelect = function(elem, html){
                     var active = document.activeElement;
                     if (!elem || !active || active.tagName !== 'SELECT' || !active.id || !elem.contains(active)) return false;
                     var template = document.createElement('template');
                     template.innerHTML = html;
                     var fresh = template.content.firstElementChild;
-                    if (!fresh || template.content.children.length !== 1 || fresh.id !== elem.id) return false;
-                    var twin = template.content.getElementById(active.id);
-                    if (!twin || twin.tagName !== 'SELECT') return false;
-                    var kept = [], drawn = [], node;
-                    for (node = active; node !== elem; node = node.parentNode) kept.unshift(node);
-                    for (node = twin; node !== fresh; node = node.parentNode) drawn.unshift(node);
-                    if (kept.length !== drawn.length) return false;
-                    for (var i = 0; i < kept.length; i++) {
-                        if (kept[i].tagName !== drawn[i].tagName) return false;
-                    }
-                    kept.unshift(elem);
-                    drawn.unshift(fresh);
-                    for (i = 0; i + 1 < kept.length; i++) {
-                        var parent = kept[i], keep = kept[i + 1], place = drawn[i + 1];
-                        this._syncAttributes(parent, drawn[i]);
-                        Array.prototype.slice.call(parent.childNodes).forEach(function(child){
-                            if (child !== keep) parent.removeChild(child);
-                        });
-                        var before = true;
-                        Array.prototype.slice.call(drawn[i].childNodes).forEach(function(child){
-                            if (child === place) { before = false; return; }
-                            if (before) parent.insertBefore(child, keep);
-                            else parent.appendChild(child);
-                        });
-                    }
-                    this._syncAttributes(active, twin);
-                    if (active.innerHTML !== twin.innerHTML) {
-                        var selected = 0;
-                        for (i = 0; i < twin.options.length; i++) {
-                            if (twin.options[i].hasAttribute('selected')) selected = i;
-                        }
-                        while (active.firstChild) active.removeChild(active.firstChild);
-                        while (twin.firstChild) active.appendChild(twin.firstChild);
-                        active.selectedIndex = selected;
-                    }
+                    if (!fresh || template.content.childNodes.length !== 1 || fresh.id !== elem.id) return false;
+                    this._patchNode(elem, fresh, active);
                     return true;
+                };
+
+                /* Makes `node` match `drawn`. */
+                Remi.prototype._patchNode = function(node, drawn, active){
+                    var i;
+                    if (node.nodeType !== drawn.nodeType || node.nodeName !== drawn.nodeName) {
+                        node.parentNode.replaceChild(drawn, node);
+                        return;
+                    }
+                    if (node.nodeType !== 1) {
+                        if (node.nodeValue !== drawn.nodeValue) node.nodeValue = drawn.nodeValue;
+                        return;
+                    }
+                    if (node === active) {
+                        this._syncAttributes(node, drawn);
+                        if (node.innerHTML !== drawn.innerHTML) {
+                            var selected = 0;
+                            for (i = 0; i < drawn.options.length; i++) {
+                                if (drawn.options[i].hasAttribute('selected')) selected = i;
+                            }
+                            while (node.firstChild) node.removeChild(node.firstChild);
+                            while (drawn.firstChild) node.appendChild(drawn.firstChild);
+                            node.selectedIndex = selected;
+                        }
+                        return;
+                    }
+                    if (/^(INPUT|SELECT|TEXTAREA|BUTTON|OPTION)$/.test(node.tagName)) {
+                        if (node.outerHTML !== drawn.outerHTML) node.parentNode.replaceChild(drawn, node);
+                        return;
+                    }
+                    var children = Array.prototype.slice.call(node.childNodes);
+                    var drawnChildren = Array.prototype.slice.call(drawn.childNodes);
+                    if (children.length !== drawnChildren.length && !node.contains(active)) {
+                        node.parentNode.replaceChild(drawn, node);
+                        return;
+                    }
+                    this._syncAttributes(node, drawn);
+                    if (children.length !== drawnChildren.length) {
+                        var keep = children.filter(function(child){ return child.contains(active); })[0];
+                        var place = null;
+                        for (i = 0; i < drawnChildren.length && !place; i++) {
+                            if (drawnChildren[i].nodeName === keep.nodeName) place = drawnChildren[i];
+                        }
+                        if (!place) {
+                            node.parentNode.replaceChild(drawn, node);
+                            return;
+                        }
+                        children.forEach(function(child){ if (child !== keep) node.removeChild(child); });
+                        var before = true;
+                        drawnChildren.forEach(function(child){
+                            if (child === place) { before = false; return; }
+                            if (before) node.insertBefore(child, keep);
+                            else node.appendChild(child);
+                        });
+                        this._patchNode(keep, place, active);
+                        return;
+                    }
+                    for (i = 0; i < children.length; i++) this._patchNode(children[i], drawnChildren[i], active);
                 };
 
                 /*this uses websockets*/
