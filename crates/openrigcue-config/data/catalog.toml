@@ -696,7 +696,7 @@ window_match = "M"
 
 [[game]]
 id = "nl2"
-name = "NoLimits2 Roller Coaster"
+name = "NoLimits 2 Roller Coaster"
 kind = "others"
 listener = "nl2"
 process_name = "nolimits2stm.exe"
