@@ -58,6 +58,7 @@ fn icon_path(name: &str) -> &'static str {
         "led" => "M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10c1 1 1 2 1 3h6c0-1 0-2 1-3a6 6 0 0 0-4-10",
         "hud" => "M3 6h18v10H3zM8 20h8",
         "profile" => "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21c0-4 4-6 8-6s8 2 8 6",
+        "copy" => "M9 9h11v11H9zM5 15H4V4h11v1",
         _ => "M4 7h16M4 17h16M8 4v6M16 14v6",
     }
 }

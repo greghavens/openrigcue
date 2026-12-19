@@ -85,6 +85,7 @@ pub fn router(context: ApiContext) -> Router {
         .route("/api/v1/catalog/games", get(catalog_games))
         .route("/api/v1/games", get(games_table))
         .route("/api/v1/games/{key}/patch", post(patch_game))
+        .route("/api/v1/games/{key}/launch-options", get(game_launch_options))
         .route("/api/v1/games/{key}/port", put(set_game_port))
         .route("/api/v1/games/{key}/instructions", get(game_instructions))
         .route("/api/v1/games/detection", put(set_detection))
@@ -931,8 +932,20 @@ fn games_table_value(rows: games::GamesTable, native_settings: &openrigcue_confi
     })
 }
 
-/// A Games-page status button of a `config`/`dll` entry.
-async fn patch_game(State(ctx): State<ApiContext>, Path(key): Path<String>) -> ApiResult<StatusCode> {
+#[derive(Deserialize, Default)]
+struct PatchQuery {
+    /// Close Steam for the set-up and start it again afterwards (a game that needs the Proton bridge).
+    #[serde(default)]
+    restart_steam: bool,
+}
+
+/// A Games-page status button of a `config`/`dll` entry. With `restart_steam`, a running Steam is closed first so
+/// the launch options can be written, and started again afterwards whatever the set-up's result.
+async fn patch_game(
+    State(ctx): State<ApiContext>,
+    Path(key): Path<String>,
+    Query(query): Query<PatchQuery>,
+) -> ApiResult<StatusCode> {
     let running = ctx.state.session.read().game.is_some();
     let (ports, native) = {
         let store = ctx.state.config.read();
@@ -940,19 +953,57 @@ async fn patch_game(State(ctx): State<ApiContext>, Path(key): Path<String>) -> A
     };
     let main_loop = ctx.main_loop.clone();
     tokio::task::spawn_blocking(move || {
-        let guard = main_loop.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        guard.setup().patch_native(&key, running, &ports, &native)
+        // Steam is closed without holding the main loop: it can take many seconds to exit.
+        let steam = if query.restart_steam && !running {
+            let control = main_loop.lock().unwrap_or_else(std::sync::PoisonError::into_inner).setup().steam_control();
+            match control {
+                Some(control) if control.running() => {
+                    control.close().map_err(|error| {
+                        tracing::warn!(%error, "closing Steam for the game set-up");
+                        games::GamesError::SteamDidNotClose
+                    })?;
+                    Some(control)
+                }
+                _ => None,
+            }
+        } else {
+            None
+        };
+        let result = {
+            let guard = main_loop.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            guard.setup().patch_native(&key, running, &ports, &native)
+        };
+        if let Some(control) = steam {
+            if let Err(error) = control.start() {
+                tracing::warn!(%error, "starting Steam again after the game set-up");
+            }
+        }
+        result
     })
     .await
     .map_err(|e| ApiError::internal(e.to_string()))?
     .map_err(|e| match e {
-        // Both refusals are conflicts whose text the Games page shows: a running game, or a running Steam that
+        // The refusals are conflicts whose text the Games page shows: a running game, or a running Steam that
         // would overwrite the launch options.
-        games::GamesError::GameRunning | games::GamesError::SteamRunning => ApiError::conflict(e.to_string()),
+        games::GamesError::GameRunning | games::GamesError::SteamRunning | games::GamesError::SteamDidNotClose => {
+            ApiError::conflict(e.to_string())
+        }
         games::GamesError::UnknownEntry(_) => ApiError::not_found(e.to_string()),
         other => ApiError::invalid(other.to_string()),
     })?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// The Steam launch options that start a game with the Proton bridge, to paste while Steam runs.
+async fn game_launch_options(State(ctx): State<ApiContext>, Path(key): Path<String>) -> ApiResult<Json<Value>> {
+    let main_loop = ctx.main_loop.clone();
+    let options = tokio::task::spawn_blocking(move || {
+        main_loop.lock().unwrap_or_else(std::sync::PoisonError::into_inner).setup().bridge_launch_options(&key)
+    })
+    .await
+    .map_err(|e| ApiError::internal(e.to_string()))?
+    .map_err(|e| ApiError::not_found(e.to_string()))?;
+    Ok(Json(json!({ "launch_options": options })))
 }
 
 #[derive(Deserialize)]
@@ -1405,9 +1456,12 @@ pub(crate) async fn direct_call(
         (Method::Get, ["games"]) => {
             axum::response::IntoResponse::into_response(games_table(State(ctx), call.query()?).await)
         }
-        (Method::Post, ["games", parameter0, "patch"]) => {
-            axum::response::IntoResponse::into_response(patch_game(State(ctx), Path(call.parameter(parameter0)?)).await)
-        }
+        (Method::Post, ["games", parameter0, "patch"]) => axum::response::IntoResponse::into_response(
+            patch_game(State(ctx), Path(call.parameter(parameter0)?), call.query()?).await,
+        ),
+        (Method::Get, ["games", parameter0, "launch-options"]) => axum::response::IntoResponse::into_response(
+            game_launch_options(State(ctx), Path(call.parameter(parameter0)?)).await,
+        ),
         (Method::Put, ["games", parameter0, "port"]) => axum::response::IntoResponse::into_response(
             set_game_port(State(ctx), Path(call.parameter(parameter0)?), call.json()?).await,
         ),

@@ -58,8 +58,26 @@
     if (tag === 'SELECT' || tag === 'DETAILS' || tag === 'TEXTAREA') return;
     if (tag === 'INPUT' && el.type !== 'button' && el.type !== 'submit') return;
     event.preventDefault();
+    if (el.hasAttribute('data-copy')) copyText(el.getAttribute('data-copy'));
     send(attr(el, 'data-act'), attr(el, 'data-arg'), attr(el, 'data-value'));
   });
+
+  // Copies during the click: a page may only write the clipboard while handling the user's gesture.
+  function copyText(text) {
+    var area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    var copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch (err) {}
+    document.body.removeChild(area);
+    if (!copied && navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {});
+  }
 
   function pairValues(el) {
     var id = el.getAttribute('data-pair');

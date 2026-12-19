@@ -106,6 +106,10 @@ impl Backend for GamesBackend {
             ])),
             "games/detection" => Ok(Value::Null),
             "games/bridge-path" => Ok(self.inner.docs.lock().unwrap()["games/bridge-path"].clone()),
+            p if p.starts_with("games/") && p.ends_with("/patch?restart_steam=true") => Ok(Value::Null),
+            p if p.starts_with("games/") && p.ends_with("/launch-options") => {
+                Ok(json!({"launch_options": "/b/openrigcue-bridge-run %command% -x \"y\""}))
+            }
             p if p.starts_with("games/") && p.ends_with("/patch") => match self.patch_failure.lock().unwrap().clone() {
                 Some((status, detail)) => Err(Failure { status, detail }),
                 None => Ok(Value::Null),
@@ -222,6 +226,42 @@ fn apply_setup_patches_the_game_then_confirms_its_port() {
     drop(app.take_threads());
 }
 
+/// The Setup dialog opens as always. Apply setup refused because Steam is running: the same dialog then shows the
+/// launch options with a Copy button, and its button becomes Close Steam and apply, which runs the service's Steam
+/// restart, then finishes the set-up and closes.
+#[test]
+fn a_steam_refusal_offers_close_steam_and_apply_and_the_launch_options_in_the_dialog() {
+    let backend = GamesBackend::new();
+    let shared = Arc::new(Mutex::new(app_on(&backend, Screen::Pc)));
+    {
+        let mut app = crate::host::lock(&shared);
+        app.attach_shared(Arc::downgrade(&shared));
+        let f1 = index_of(&app, false, "f12020");
+        dispatch(&mut app, "action", &format!("PC:setup:{f1}"), "").unwrap();
+        let html = crate::ui::render(&app, Region::Dialog);
+        assert!(html.contains(">Apply setup<") && !html.contains("Steam"), "the dialog opens unchanged: {html}");
+        *backend.patch_failure.lock().unwrap() = Some((409, "Steam is running. Close Steam, then try again.".into()));
+        dispatch(&mut app, "dialog-ok", "", "").unwrap();
+        let html = crate::ui::render(&app, Region::Dialog);
+        assert!(html.contains("readonly value=\"/b/openrigcue-bridge-run %command% -x &quot;y&quot;\""), "{html}");
+        assert!(html.contains("data-copy=\"/b/openrigcue-bridge-run %command% -x &quot;y&quot;\" class=\"quiet\" aria-label=\"Copy launch options\""));
+        assert!(html.contains(">Close Steam and apply<"), "{html}");
+        dispatch(&mut app, "dialog-button", "copy-launch-options", "").unwrap();
+        assert!(app.ui.notices.history.iter().any(|n| n.title == "Copied"));
+        backend.calls.lock().unwrap().clear();
+        dispatch(&mut app, "dialog-ok", "", "").unwrap();
+    }
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    while crate::host::lock(&shared).ui.dialog.is_some() {
+        assert!(std::time::Instant::now() < deadline, "the set-up did not finish");
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    let mut app = crate::host::lock(&shared);
+    assert_eq!(backend.calls_to(Method::Post, "games/f12020/patch?restart_steam=true").len(), 1);
+    assert!(app.ui.notices.history.iter().any(|n| n.title == "Game setup saved"));
+    drop(app.take_threads());
+}
+
 #[test]
 fn setup_is_refused_while_a_game_runs_and_reports_service_refusals() {
     let backend = GamesBackend::new();
@@ -241,10 +281,14 @@ fn setup_is_refused_while_a_game_runs_and_reports_service_refusals() {
     *backend.patch_failure.lock().unwrap() = Some((409, "Steam is running. Close Steam, then try again.".into()));
     dispatch(&mut app, "action", &format!("PC:setup:{f1}"), "").unwrap();
     dispatch(&mut app, "dialog-ok", "", "").unwrap();
-    assert!(warnings(&app).iter().any(|(t, m)| t == "Steam Running" && m.starts_with("Steam is running")));
+    let html = crate::ui::render(&app, Region::Dialog);
+    assert!(html.contains(">Close Steam and apply<"), "the dialog shows the Steam section: {html}");
+    assert!(!warnings(&app).iter().any(|(t, _)| t == "Steam Running"), "no separate notice");
     assert_eq!(backend.calls_to(Method::Put, "games/f12020/port").len(), 1, "the port is confirmed apart");
     // Any other failure is an error.
+    dispatch(&mut app, "dialog-close", "", "").unwrap();
     *backend.patch_failure.lock().unwrap() = Some((400, "configuring failed".into()));
+    dispatch(&mut app, "action", &format!("PC:setup:{f1}"), "").unwrap();
     dispatch(&mut app, "dialog-ok", "", "").unwrap();
     assert!(app
         .ui

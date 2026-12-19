@@ -14,6 +14,8 @@
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 use openrigcue_config::patch::{EntryKind, GameEntry, Patcher, SteamLibraries};
 
@@ -194,6 +196,9 @@ pub enum BridgeError {
     /// Steam would overwrite the launch options with its own copy.
     #[error("Steam is running")]
     SteamRunning,
+    /// Steam was asked to exit and was still running when the wait ended.
+    #[error("Steam did not close")]
+    SteamDidNotClose,
     #[error("the bridge files are missing")]
     FilesMissing,
     /// `localconfig.vdf` is not the text this module can edit safely; it is left untouched.
@@ -330,13 +335,29 @@ impl BridgeSetup {
     /// Whether a Steam client is running: a process named `steam`. An unreadable process list counts as running,
     /// so that nothing is written blind.
     pub fn steam_running(&self) -> bool {
-        let Ok(entries) = fs::read_dir(&self.proc_root) else {
-            return true;
-        };
-        entries.flatten().any(|entry| {
-            entry.file_name().to_str().is_some_and(|name| name.bytes().all(|b| b.is_ascii_digit()))
-                && fs::read_to_string(entry.path().join("comm")).is_ok_and(|comm| comm.trim_end() == "steam")
+        steam_running(&self.proc_root)
+    }
+
+    /// The launch options the app gets from [`BridgeSetup::configure`]: what Steam holds now, with the wrapper in
+    /// front of `%command%`. This is the line to paste while Steam runs. `None` without a readable Steam user.
+    pub fn launch_options_for(&self, steam: &SteamLibraries, app: &SteamApp) -> Option<String> {
+        let root = steam.library_folders.first()?;
+        let run = self.deploy_dir(root).join(BRIDGE_RUN);
+        user_configs(root).into_iter().find_map(|path| {
+            let text = String::from_utf8(fs::read(&path).ok()?).ok()?;
+            let options = match launch_options(&text, &app.id) {
+                Lookup::Value { value, .. } => value,
+                Lookup::Missing { .. } => String::new(),
+                Lookup::Malformed => return None,
+            };
+            Some(with_bridge(&options, &run))
         })
+    }
+
+    /// Control of the Steam client this set-up writes for, when Steam is installed.
+    pub fn steam_control(&self, steam: Option<&SteamLibraries>) -> Option<SteamControl> {
+        let root = steam?.library_folders.first()?;
+        Some(SteamControl { proc_root: self.proc_root.clone(), command: steam_command(&self.home, root) })
     }
 
     /// Copies the bridge files to their stable folder and puts the wrapper in front of `%command%` in the app's
@@ -452,6 +473,99 @@ fn user_configs(steam_root: &Path) -> Vec<PathBuf> {
         .collect();
     users.sort();
     users.into_iter().map(|(_, path)| path).collect()
+}
+
+/// Whether a Steam client is running: a live process named `steam` (a defunct one is not). An unreadable process
+/// list counts as running, so that nothing is written blind.
+fn steam_running(proc_root: &Path) -> bool {
+    let Ok(entries) = fs::read_dir(proc_root) else {
+        return true;
+    };
+    entries.flatten().any(|entry| {
+        let path = entry.path();
+        entry.file_name().to_str().is_some_and(|name| name.bytes().all(|b| b.is_ascii_digit()))
+            && fs::read_to_string(path.join("comm")).is_ok_and(|comm| comm.trim_end() == "steam")
+            && !fs::read_to_string(path.join("stat"))
+                .is_ok_and(|stat| stat.rsplit_once(')').is_some_and(|(_, rest)| rest.trim_start().starts_with('Z')))
+    })
+}
+
+/// The Steam command: `steam`, or `flatpak run <id>` when the Steam installation is a Flatpak one
+/// (`~/.var/app/<id>/...`).
+fn steam_command(home: &Path, steam_root: &Path) -> Vec<String> {
+    let flatpak = steam_root.strip_prefix(home.join(".var/app")).ok().and_then(|inside| inside.components().next());
+    match flatpak {
+        Some(app) => vec!["flatpak".into(), "run".into(), app.as_os_str().to_string_lossy().into_owned()],
+        None => vec!["steam".into()],
+    }
+}
+
+/// How long Steam gets to exit after it is asked to.
+const STEAM_EXIT_WAIT: Duration = Duration::from_secs(60);
+
+/// Closes and starts the Steam client, so the launch options can be written while Steam is not running.
+#[derive(Debug, Clone)]
+pub struct SteamControl {
+    proc_root: PathBuf,
+    command: Vec<String>,
+}
+
+impl SteamControl {
+    pub fn running(&self) -> bool {
+        steam_running(&self.proc_root)
+    }
+
+    /// Asks Steam to exit (`steam -shutdown`) and waits until no Steam process is left.
+    pub fn close(&self) -> Result<(), BridgeError> {
+        if !self.running() {
+            return Ok(());
+        }
+        self.spawn(&["-shutdown"])?;
+        let deadline = Instant::now() + STEAM_EXIT_WAIT;
+        while self.running() {
+            if Instant::now() >= deadline {
+                return Err(BridgeError::SteamDidNotClose);
+            }
+            std::thread::sleep(Duration::from_millis(250));
+        }
+        Ok(())
+    }
+
+    /// Starts Steam again.
+    pub fn start(&self) -> io::Result<()> {
+        self.spawn(&[])
+    }
+
+    /// Runs the Steam command detached, outside this program's AppImage environment; a thread reaps it.
+    fn spawn(&self, args: &[&str]) -> io::Result<()> {
+        let mut command = Command::new(&self.command[0]);
+        command.args(&self.command[1..]).args(args).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+        host_environment(&mut command);
+        std::os::unix::process::CommandExt::process_group(&mut command, 0);
+        let mut child = command.spawn()?;
+        std::thread::spawn(move || {
+            let _ = child.wait();
+        });
+        Ok(())
+    }
+}
+
+/// Removes what the AppImage's `AppRun` added to the environment, so a host program does not load its libraries.
+fn host_environment(command: &mut Command) {
+    let Some(appdir) = std::env::var_os("APPDIR").map(PathBuf::from) else {
+        return;
+    };
+    for name in ["APPDIR", "APPIMAGE", "ARGV0", "OWD"] {
+        command.env_remove(name);
+    }
+    if let Some(paths) = std::env::var_os("LD_LIBRARY_PATH") {
+        let kept: Vec<PathBuf> = std::env::split_paths(&paths).filter(|path| !path.starts_with(&appdir)).collect();
+        if kept.is_empty() {
+            command.env_remove("LD_LIBRARY_PATH");
+        } else if let Ok(joined) = std::env::join_paths(kept) {
+            command.env("LD_LIBRARY_PATH", joined);
+        }
+    }
 }
 
 /// An application of a Steam library (`steamapps/appmanifest_<id>.acf`).
@@ -926,5 +1040,71 @@ mod tests {
         // Keys match without case, as in Steam's own files ("Apps", "software").
         let cased = LOCALCONFIG.replace("\"apps\"", "\"Apps\"").replace("\"Software\"", "\"software\"");
         assert!(matches!(launch_options(&cased, "244210"), Lookup::Value { .. }));
+    }
+
+    fn fake_process(proc_root: &Path, pid: u32, comm: &str, state: char) {
+        let dir = proc_root.join(pid.to_string());
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("comm"), format!("{comm}\n")).unwrap();
+        fs::write(dir.join("stat"), format!("{pid} ({comm}) {state} 1 1 1")).unwrap();
+    }
+
+    /// The paste line keeps the options the game already has and puts the bridge in front of `%command%`; a
+    /// defunct `steam` process does not count as Steam running.
+    #[test]
+    fn paste_line_keeps_existing_options_and_a_defunct_steam_is_not_running() {
+        let home = tempfile::tempdir().unwrap();
+        let root = home.path().join(".local/share/Steam");
+        let config = root.join("userdata/42/config");
+        fs::create_dir_all(&config).unwrap();
+        fs::write(config.join("localconfig.vdf"), LOCALCONFIG).unwrap();
+        let data = home.path().join(".local/share");
+        let proc_root = home.path().join("proc");
+        fake_process(&proc_root, 6727, "steam", 'Z');
+        let setup = BridgeSetup::with_locations(home.path(), None, &data, &proc_root);
+        let steam = SteamLibraries { search_roots: Vec::new(), library_folders: vec![root.clone()] };
+        let app = SteamApp { id: "244210".into(), name: "Assetto Corsa".into(), dir: PathBuf::new(), exes: Vec::new() };
+        let run = data.join("openrigcue/bridge").join(BRIDGE_RUN);
+        assert_eq!(
+            setup.launch_options_for(&steam, &app).unwrap(),
+            format!("WINEDLLOVERRIDES=\"dinput8=n,b\" {} %command% -x", run.display())
+        );
+        assert!(!setup.steam_running(), "a defunct steam process is not Steam running");
+        fake_process(&proc_root, 7449, "steam", 'S');
+        assert!(setup.steam_running());
+        let control = setup.steam_control(Some(&steam)).unwrap();
+        assert_eq!(control.command, ["steam"]);
+    }
+
+    /// Close and Apply: `-shutdown` is sent, the wait ends when the Steam process is gone, and Steam is started
+    /// again. A fake `steam` program stands in for Steam, and a fake process list for `/proc`.
+    #[test]
+    fn steam_is_closed_and_started_again_through_its_own_command() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let proc_root = dir.path().join("proc");
+        fake_process(&proc_root, 7449, "steam", 'S');
+        let log = dir.path().join("calls");
+        let program = dir.path().join("steam");
+        fs::write(
+            &program,
+            format!(
+                "#!/bin/sh\necho \"[$*]\" >> '{log}'\n[ \"$1\" = -shutdown ] && sleep 0.3 && rm -r '{process}'\nexit 0\n",
+                log = log.display(),
+                process = proc_root.join("7449").display()
+            ),
+        )
+        .unwrap();
+        fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+        let control = SteamControl { proc_root, command: vec![program.to_string_lossy().into_owned()] };
+        assert!(control.running());
+        control.close().unwrap();
+        assert!(!control.running());
+        control.start().unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while fs::read_to_string(&log).unwrap_or_default().lines().count() < 2 && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert_eq!(fs::read_to_string(&log).unwrap(), "[-shutdown]\n[]\n");
     }
 }

@@ -111,6 +111,9 @@ pub enum GamesError {
     /// The game's Steam launch options cannot be changed while Steam runs: it would write its own copy back.
     #[error("Steam is running, so OpenRigCue cannot set the game up. Close Steam, then try again.")]
     SteamRunning,
+    /// Steam was asked to close for the set-up and did not.
+    #[error("Steam did not close, so OpenRigCue cannot set the game up. Close Steam, then try again.")]
+    SteamDidNotClose,
     /// The bridge part of the entry's configuration failed for another reason.
     #[error("configuring {0:?} failed: {1}")]
     Bridge(String, BridgeError),
@@ -207,6 +210,24 @@ impl GameSetup {
     /// Steam's applications and launch options now, when this program can set the bridge up at all.
     fn bridge_view(&self) -> Option<SteamView> {
         self.bridge.view(self.steam.as_ref())
+    }
+
+    /// The Steam launch options that start `key`'s game with the bridge: the line to paste while Steam runs.
+    /// `None` for a game that needs no bridge or is not installed in Steam.
+    pub fn bridge_launch_options(&self, key: &str) -> Result<Option<String>, GamesError> {
+        let entry = entry(key)?;
+        let (Some(view), Some(steam)) = (self.bridge_view(), &self.steam) else {
+            return Ok(None);
+        };
+        if !entry.platforms.pc {
+            return Ok(None);
+        }
+        Ok(view.app_for(entry, steam).and_then(|app| self.bridge.launch_options_for(steam, app)))
+    }
+
+    /// Control of the Steam client, to close it for the set-up and start it again.
+    pub fn steam_control(&self) -> Option<proton_bridge::SteamControl> {
+        self.bridge.steam_control(self.steam.as_ref())
     }
 
     /// Whether `entry`'s game is in a Steam library and Steam does not start the bridge with it yet.

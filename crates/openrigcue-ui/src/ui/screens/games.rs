@@ -14,7 +14,7 @@ use serde_json::{json, Value};
 
 use super::super::components;
 use super::super::dialogs_hardware::{self as dh, Dialog as Shared};
-use super::super::html::{esc, t, tf, tr};
+use super::super::html::{esc, icon, t, tf, tr};
 use super::super::notices::{self, Severity};
 use super::super::{read, themes, Region, Screen};
 use crate::app::MyApp;
@@ -98,6 +98,13 @@ pub struct Setup {
     /// The launch steps for other launchers (the service's answer), or why they could not be read.
     pub bridge: Option<Result<Value, String>>,
     pub bridge_open: bool,
+    /// Apply setup was refused because Steam is running: the dialog offers Close Steam and apply, and shows the
+    /// launch options to paste.
+    pub steam_running: bool,
+    /// The launch options with the bridge, to paste in Steam.
+    pub launch_options: Option<String>,
+    /// Close Steam and apply is running.
+    pub restarting: bool,
 }
 
 /// Why a game's port and forwarding list cannot be changed while a game runs.
@@ -447,6 +454,14 @@ pub fn open_setup(app: &mut MyApp, console: bool, index: usize) -> Result<(), St
     Ok(())
 }
 
+/// The service refused the set-up because Steam is running: the dialog shows the Steam section, with the launch
+/// options to paste.
+fn steam_refused(app: &MyApp, setup: &mut Setup) {
+    let answer = app.backend.get(&format!("games/{}/launch-options", segment(&setup.game.key))).unwrap_or(Value::Null);
+    setup.steam_running = true;
+    setup.launch_options = answer["launch_options"].as_str().map(str::to_owned);
+}
+
 /// The targets of a stored forwarding list.
 fn forwarding_items(value: &LegacyValue) -> Result<Vec<String>, String> {
     match value {
@@ -481,6 +496,25 @@ pub fn dialog_render(app: &MyApp, dialog: &Dialog) -> String {
         (status, _) => format!("<p>{}</p>", t(app, &status_text(status))),
     };
     body.push_str(&components::field(&t(app, "Configuration"), &configuration, &t(app, &status_text(&game.status))));
+    if setup.steam_running {
+        let mut steam = format!(
+            "<p class=\"warning-text\">{}</p>",
+            t(app, "Steam is running, so OpenRigCue cannot change the game's launch options. Close Steam and apply closes Steam, sets them and starts Steam again.")
+        );
+        if let Some(options) = &setup.launch_options {
+            steam.push_str(&format!(
+                "<p>{}</p><div class=\"action-row\"><input class=\"field-input mono\" type=\"text\" readonly value=\"{value}\" aria-label=\"{label}\" translate=\"no\"><button type=\"button\" data-act=\"dialog-button\" data-arg=\"copy-launch-options\" data-copy=\"{value}\" class=\"quiet\" aria-label=\"{label}\" title=\"{label}\">{icon}</button></div>",
+                t(app, "Or paste these into the game's Properties → Launch Options in Steam:"),
+                value = esc(options),
+                label = t(app, "Copy launch options"),
+                icon = icon("copy")
+            ));
+        }
+        if setup.restarting {
+            steam.push_str(&format!("<p role=\"status\">{}</p>", t(app, "Closing Steam…")));
+        }
+        body.push_str(&components::field(&t(app, "Steam"), &steam, ""));
+    }
     if game.port_key.is_some() {
         let hint = if game.entry_type == "instructions" {
             t(app, "Once OpenRigCue has restarted, go through the instructions again to set the game up anew")
@@ -602,9 +636,9 @@ pub fn dialog_render(app: &MyApp, dialog: &Dialog) -> String {
         ));
     }
     let title = tf(app, "^game^ — ^mode^ setup", &[("game", &game.name), ("mode", &tr(app, mode_name(setup.console)))]);
-    let confirm = game.status == "config" || game.port_key.is_some();
-    let label = t(app, "Apply setup");
-    dh::frame(app, &title, &body, confirm.then_some((label.as_str(), true)))
+    let confirm = game.status == "config" || game.port_key.is_some() || setup.steam_running;
+    let label = t(app, if setup.steam_running { "Close Steam and apply" } else { "Apply setup" });
+    dh::frame(app, &title, &body, confirm.then_some((label.as_str(), !setup.restarting)))
 }
 
 /// An action of the Setup dialog.
@@ -624,6 +658,10 @@ pub fn dialog_act(app: &mut MyApp, dialog: Dialog, act: &str, arg: &str, value: 
                 _ => return Ok(()),
             }
             dh::update(app, Shared::Games(Dialog::Setup(setup)));
+        }
+        // The page copied the launch options during the click.
+        "dialog-button" if arg == "copy-launch-options" => {
+            notices::confirmation(app, "Copied", "The launch options are on the clipboard.");
         }
         "dialog-button" => {
             if setup.locked && (arg == "fwd-add" || arg.starts_with("fwd-delete:")) {
@@ -680,7 +718,8 @@ fn store_forwarding(app: &mut MyApp, setup: &Setup) -> Result<(), String> {
 
 /// Apply setup: refused while a game runs; a game that needs configuring is patched (a refusal of the service
 /// says why), then the port and forwarding are confirmed, also when the patch failed. A changed port needs a
-/// restart, which a warning says; the list is read again.
+/// restart, which a warning says; the list is read again. A refusal because Steam is running shows the dialog's
+/// Steam section, whose button is Close Steam and apply.
 fn apply(app: &mut MyApp, setup: &Setup) -> Result<(), String> {
     let game = &setup.game;
     if game_running(app)? {
@@ -692,19 +731,27 @@ fn apply(app: &mut MyApp, setup: &Setup) -> Result<(), String> {
         notices::warning(app, title, &tr(app, message));
         return Ok(());
     }
+    if setup.steam_running {
+        close_steam_and_apply(app, setup.clone());
+        return Ok(());
+    }
     let mut reload = false;
     // The patch and the port are set up apart: a patch that fails or is refused does not keep the port from
     // being confirmed, and the dialog stays open to apply the patch again.
     let mut patched = true;
+    let mut refused_by_steam = false;
     if game.status == "config" {
         match app.backend.post(&format!("games/{}/patch", segment(&game.key)), Value::Null) {
             Ok(_) => {
                 notices::confirmation(app, "Game setup saved", "Game is ready");
                 reload = true;
             }
+            Err(refused) if refused.status == 409 && refused.detail.contains("Steam") => {
+                refused_by_steam = true;
+                patched = false;
+            }
             Err(refused) if refused.status == 409 => {
-                let title = if refused.detail.contains("Steam") { "Steam Running" } else { "Game Running" };
-                notices::warning(app, title, &refused.detail);
+                notices::warning(app, "Game Running", &refused.detail);
                 patched = false;
             }
             Err(failure) => {
@@ -716,6 +763,19 @@ fn apply(app: &mut MyApp, setup: &Setup) -> Result<(), String> {
             }
         }
     }
+    finish(app, setup, patched, reload)?;
+    if refused_by_steam {
+        let mut setup = setup.clone();
+        steam_refused(app, &mut setup);
+        dh::update(app, Shared::Games(Dialog::Setup(Box::new(setup))));
+    }
+    Ok(())
+}
+
+/// After the patch: the port and forwarding are confirmed, also when the patch failed. A set-up that went through
+/// closes the dialog; the list is read again when anything changed.
+fn finish(app: &mut MyApp, setup: &Setup, patched: bool, mut reload: bool) -> Result<(), String> {
+    let game = &setup.game;
     if game.port_key.is_some() && !setup.locked {
         // The port box's text as a whole number (a fraction is refused).
         let port = native_int(&LegacyValue::Str(setup.port.clone()))?;
@@ -740,6 +800,59 @@ fn apply(app: &mut MyApp, setup: &Setup) -> Result<(), String> {
     }
     super::super::refresh(app, &[Region::Main]);
     Ok(())
+}
+
+/// The Setup dialog that is open for `key`, as it is now.
+fn open_setup_for(app: &MyApp, key: &str) -> Option<Setup> {
+    match dh::current(app) {
+        Some(Shared::Games(Dialog::Setup(setup))) if setup.game.key == key => Some((**setup).clone()),
+        _ => None,
+    }
+}
+
+/// Close Steam and apply: the service closes Steam, sets the game up and starts Steam again, which takes a while,
+/// so it runs in the background while the dialog says Steam is closing. Then the set-up finishes as Apply setup
+/// does; a failure is shown and the dialog stays.
+fn close_steam_and_apply(app: &mut MyApp, mut setup: Setup) {
+    setup.restarting = true;
+    dh::update(app, Shared::Games(Dialog::Setup(Box::new(setup.clone()))));
+    let backend = app.backend.clone();
+    app.start_thread(
+        "close_steam_and_apply",
+        Box::new(move |weak| {
+            let key = setup.game.key.clone();
+            let result = backend.post(&format!("games/{}/patch?restart_steam=true", segment(&key)), Value::Null);
+            let Some(shared) = weak.upgrade() else { return };
+            let mut app = crate::host::lock(&shared);
+            let open = open_setup_for(&app, &key);
+            match result {
+                Ok(_) => {
+                    notices::confirmation(&mut app, "Game setup saved", "Game is ready");
+                    match open {
+                        Some(mut open) => {
+                            open.restarting = false;
+                            if let Err(error) = finish(&mut app, &open, true, true) {
+                                notices::warning(&mut app, "Alert", &error);
+                            }
+                        }
+                        None => {
+                            load(&mut app, setup.console);
+                            super::super::refresh(&mut app, &[Region::Main]);
+                        }
+                    }
+                }
+                Err(failure) => {
+                    tracing::warn!(%failure, "closing Steam for the game set-up");
+                    let message = app.backend.translate(&failure.detail);
+                    notices::warning(&mut app, "Alert", &message);
+                    if let Some(mut open) = open {
+                        open.restarting = false;
+                        dh::update(&mut app, Shared::Games(Dialog::Setup(Box::new(open))));
+                    }
+                }
+            }
+        }),
+    );
 }
 
 /// Once, before the main loop's first pass: both lists are read; with Stand By listed on Console, no game is
