@@ -12,7 +12,17 @@ fn typed_integer_ui_settings_write_integral_native_text() {
     let settings = Settings::default();
     let raw = settings.native_snapshot();
     for (section, keys) in [
-        ("CUSTOM_FEATURES", &["smoothing_slider_step"][..]),
+        ("CUSTOM_FEATURES", &["smoothing_slider_step", "dams_tl_max_auto_smoothing"][..]),
+        (
+            "MOTIONBOX",
+            &[
+                "soft_crash_factor",
+                "auto_smoothing_slider",
+                "gear_smoothing_min_delta",
+                "overall_smoothing_map_min_slider",
+                "overall_smoothing_map_max_slider",
+            ][..],
+        ),
         (
             "MOTION_COMPENSATION",
             &[
@@ -1237,4 +1247,23 @@ fn reading_the_native_snapshot_writes_no_typed_edit_into_a_shared_dictionary() {
     assert_eq!(shared.item_owned("enabled").unwrap(), stored, "reading wrote into the shared dictionary");
     settings.compensation.yaw.enabled = enabled;
     assert_eq!(read(&settings), stored, "the typed field is back at its stored value");
+}
+
+/// SRS wrote these as whole numbers and the motion code reads several back with int(), which refuses "30.0".
+/// Only the two it stores as decimals keep a ".0".
+#[test]
+fn default_settings_write_whole_numbers_without_a_decimal_point() {
+    let raw = Settings::default().native_snapshot();
+    let mut decimal = Vec::new();
+    for (section, fields) in raw.iter() {
+        let Some(fields) = fields.as_dict() else { continue };
+        for (key, value) in fields.iter() {
+            let Some(text) = value.as_str() else { continue };
+            let whole = text.strip_suffix(".0").is_some_and(|digits| parse_py_int(digits).is_some());
+            if whole && !matches!(key.to_text().as_str(), "soft_crash_threshold" | "boost_multiplier") {
+                decimal.push(format!("{}.{} = {text}", section.to_text(), key.to_text()));
+            }
+        }
+    }
+    assert!(decimal.is_empty(), "{decimal:#?}");
 }
