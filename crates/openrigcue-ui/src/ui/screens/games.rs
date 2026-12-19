@@ -36,6 +36,8 @@ pub struct Game {
     pub port_key: Option<String>,
     /// The game sends telemetry only when started through the bridge.
     pub bridge: bool,
+    /// OpenRigCue sets the game up through its Steam launch options, which name its port.
+    pub steam_arguments: bool,
 }
 
 /// One of the two lists (PC, Console) with its search text and page.
@@ -176,6 +178,7 @@ pub fn load(app: &mut MyApp, console: bool) {
             entry_type: text(&row["entry_type"]),
             port_key: row["port_key"].as_str().map(str::to_owned),
             bridge: row["bridge"].as_bool() == Some(true),
+            steam_arguments: row["steam_arguments"].as_bool() == Some(true),
         })
         .collect();
     let list = app.ui.devices.games.list_mut(console);
@@ -516,7 +519,9 @@ pub fn dialog_render(app: &MyApp, dialog: &Dialog) -> String {
         body.push_str(&components::field(&t(app, "Steam"), &steam, ""));
     }
     if game.port_key.is_some() {
-        let hint = if game.entry_type == "instructions" {
+        let hint = if game.steam_arguments {
+            t(app, "After changing the port, apply setup again so Steam starts the game with the new port")
+        } else if game.entry_type == "instructions" {
             t(app, "Once OpenRigCue has restarted, go through the instructions again to set the game up anew")
         } else {
             String::new()

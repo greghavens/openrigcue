@@ -151,6 +151,7 @@
     "Tuning": "チューニング",
     "Game port settings are locked while a profile is in use. Exit the game, then try again": "プロファイルの使用中はゲームポート設定がロックされます。ゲームを終了してから、もう一度お試しください",
     "Once OpenRigCue has restarted, go through the instructions again to set the game up anew": "OpenRigCueを再起動した後、もう一度説明に従ってゲームを再設定してください",
+    "After changing the port, apply setup again so Steam starts the game with the new port": "ポートを変更した後、Steam が新しいポートでゲームを起動するよう、もう一度設定を適用してください",
     "THIS CHANGE TAKES EFFECT AFTER OpenRigCue IS RESTARTED": "この変更を有効にするにはOpenRigCueを再起動してください",
     "Detection": "検出",
     "Auto": "自動",

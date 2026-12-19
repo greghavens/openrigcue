@@ -349,3 +349,25 @@ fn console_stores_the_playstation_address_and_runs_the_game_detection() {
     assert!(app.ui.devices.games.chosen.is_none() && !main(&app).contains("Use this game"));
     drop(app.take_threads());
 }
+
+/// A game OpenRigCue sets up through its Steam launch options says to apply setup again after a port change; the
+/// same entry outside Steam keeps the instructions hint.
+#[test]
+fn a_steam_arguments_game_says_to_apply_setup_again_after_a_port_change() {
+    for (steam_arguments, status, hint) in [
+        (true, "config", "apply setup again so Steam starts the game with the new port"),
+        (false, "instructions", "go through the instructions again"),
+    ] {
+        let backend = GamesBackend::new();
+        let mut nl2 = row("nl2_steam", "NoLimits 2 Roller Coaster Steam", status, "instructions", Some("nl2"));
+        nl2["steam_arguments"] = json!(steam_arguments);
+        backend.pc_rows.lock().unwrap().insert(0, nl2);
+        backend.inner.docs.lock().unwrap()["settings"]["network_ports"]["nl2"] = json!(15151);
+        let mut app = app_on(&backend, Screen::Pc);
+        let index = index_of(&app, false, "nl2_steam");
+        dispatch(&mut app, "action", &format!("PC:setup:{index}"), "").unwrap();
+        let html = crate::ui::render(&app, Region::Dialog);
+        assert!(html.contains(hint), "{html}");
+        drop(app.take_threads());
+    }
+}

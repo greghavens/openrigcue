@@ -150,6 +150,7 @@
     "Tuning": "Ajuste",
     "Game port settings are locked while a profile is in use. Exit the game, then try again": "As configurações de porta do jogo ficam bloqueadas enquanto um perfil está em uso. Saia do jogo e tente de novo",
     "Once OpenRigCue has restarted, go through the instructions again to set the game up anew": "Após reiniciar o OpenRigCue, por favor siga as instruções novamente para reconfigurar o jogo",
+    "After changing the port, apply setup again so Steam starts the game with the new port": "Depois de alterar a porta, aplique a configuração novamente para que o Steam inicie o jogo com a nova porta",
     "THIS CHANGE TAKES EFFECT AFTER OpenRigCue IS RESTARTED": "POR FAVOR, REINICIE O OpenRigCue PARA APLICAR ESTA ALTERAÇÃO",
     "Detection": "Detecção",
     "Auto": "Automático",

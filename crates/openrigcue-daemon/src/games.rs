@@ -16,8 +16,13 @@ use serde::Serialize;
 #[cfg(test)]
 pub(crate) mod bridge_tests;
 pub mod proton_bridge;
+pub mod steam;
+pub mod steam_arguments;
+#[cfg(test)]
+mod steam_arguments_tests;
 
 use proton_bridge::{BridgeError, BridgeSetup, SteamView};
+use steam_arguments::{argument_game, ArgumentSetup, ArgumentTarget};
 
 /// Status cell of one Games-page row (`not_installed`, `instructions`, `config`, `ready_to_play`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -76,6 +81,8 @@ pub struct GameRow {
     /// The game only sends telemetry when it is started through the bridge (PC page): the row offers the
     /// launch steps for a launcher other than Steam.
     pub bridge: bool,
+    /// OpenRigCue sets the game up through its Steam launch arguments, which name its port.
+    pub steam_arguments: bool,
 }
 
 /// Why a Games-page action was refused or failed.
@@ -117,6 +124,9 @@ pub enum GamesError {
     /// The bridge part of the entry's configuration failed for another reason.
     #[error("configuring {0:?} failed: {1}")]
     Bridge(String, BridgeError),
+    /// Writing the game's Steam launch options failed for another reason.
+    #[error("setting the Steam launch options of {0:?} failed: {1}")]
+    LaunchOptions(String, steam::SteamError),
 }
 
 /// Where the game-side patch modules look for games. Their templates and plugin files are the built-in library
@@ -127,6 +137,8 @@ pub struct GameSetup {
     loaded_ports: ModulePorts,
     /// The Proton bridge part of a game's configuration ([`proton_bridge`]).
     bridge: BridgeSetup,
+    /// The launch arguments of games that need them in Steam ([`steam_arguments`]).
+    arguments: ArgumentSetup,
 }
 
 /// The configured ports as the patch modules look them up.
@@ -162,7 +174,8 @@ impl GameSetup {
     pub fn start(home: &Path, ports: &dyn openrigcue_config::patch::PortLookup) -> Result<GameSetup, PatchError> {
         let loaded_ports = ModulePorts::imported(ports)?;
         let wine_prefix = std::env::var_os("WINEPREFIX").filter(|value| !value.is_empty()).map(PathBuf::from);
-        let setup = Self::with_ports(home, wine_prefix.as_deref(), loaded_ports, BridgeSetup::for_service(home));
+        let setup = Self::with_ports(home, wine_prefix.as_deref(), loaded_ports, BridgeSetup::for_service(home))
+            .with_arguments(ArgumentSetup::for_service());
         // A bridge folder set up by an earlier version gets this version's files, so configured games stay
         // configured after an update.
         setup.bridge.refresh(setup.steam.as_ref());
@@ -198,7 +211,61 @@ impl GameSetup {
     ) -> GameSetup {
         let steam = SteamLibraries::discover(home);
         let prefixes = candidate_prefixes(home, steam.as_ref(), wine_prefix);
-        GameSetup { steam, prefixes, loaded_ports, bridge }
+        GameSetup { steam, prefixes, loaded_ports, bridge, arguments: ArgumentSetup::disabled() }
+    }
+
+    /// The same set-up with another launch-argument set-up.
+    pub fn with_arguments(mut self, arguments: ArgumentSetup) -> GameSetup {
+        self.arguments = arguments;
+        self
+    }
+
+    /// The Steam application and launch arguments of an entry that needs them, when OpenRigCue can set them.
+    fn argument_target(&self, entry: &GameEntry, ports: &NetworkPorts) -> Option<ArgumentTarget> {
+        let game = argument_game(entry.key).filter(|_| entry.platforms.pc)?;
+        self.arguments.target(self.steam.as_ref(), game, ports.get(game.port_key)?)
+    }
+
+    /// The Steam launch options with the launch arguments of `key`'s game: the line to paste while Steam runs.
+    /// `None` for a game that needs no launch arguments or that OpenRigCue cannot set them for.
+    pub fn argument_launch_options(&self, key: &str, ports: &NetworkPorts) -> Option<String> {
+        let target = self.argument_target(entry(key).ok()?, ports)?;
+        self.arguments.launch_options(&target)
+    }
+
+    /// `game_status` of a game set up through its Steam launch arguments: not configured until every entry of it
+    /// in Steam has them, then ready to play. A forced game counts as instructions.
+    fn with_argument_status(&self, game: &str, forced: bool, ports: &NetworkPorts, status: GameStatus) -> GameStatus {
+        if forced {
+            return status;
+        }
+        let targets: Vec<ArgumentTarget> = GAME_ENTRIES
+            .iter()
+            .filter(|entry| entry.catalog_id() == game)
+            .filter_map(|entry| self.argument_target(entry, ports))
+            .collect();
+        if targets.is_empty() {
+            status
+        } else if targets.iter().all(|target| self.arguments.configured(target)) {
+            GameStatus::ReadyToPlay
+        } else {
+            GameStatus::NotPatched
+        }
+    }
+
+    /// The "config" action of a game set up through its Steam launch arguments; `None` for any other entry.
+    fn patch_arguments(&self, key: &str, game_running: bool, ports: &NetworkPorts) -> Option<Result<(), GamesError>> {
+        let target = self.argument_target(entry(key).ok()?, ports)?;
+        if game_running {
+            return Some(Err(GamesError::GameRunning));
+        }
+        Some(self.arguments.configure(&target).map_err(|error| {
+            tracing::warn!(game = key, %error, "setting the game's Steam launch options failed");
+            match error {
+                steam::SteamError::SteamRunning => GamesError::SteamRunning,
+                other => GamesError::LaunchOptions(key.to_owned(), other),
+            }
+        }))
     }
 
     /// The same set-up with another bridge set-up (explicit locations).
@@ -226,7 +293,7 @@ impl GameSetup {
     }
 
     /// Control of the Steam client, to close it for the set-up and start it again.
-    pub fn steam_control(&self) -> Option<proton_bridge::SteamControl> {
+    pub fn steam_control(&self) -> Option<steam::SteamControl> {
         self.bridge.steam_control(self.steam.as_ref())
     }
 
@@ -303,7 +370,8 @@ impl GameSetup {
     ) -> Result<GameStatus, PatchError> {
         let lookup = port_lookup(ports);
         let context = self.context(&lookup);
-        Ok(self.with_bridge_status(game, forced, game_status(game, forced, acknowledged, &context)?))
+        let status = self.with_bridge_status(game, forced, game_status(game, forced, acknowledged, &context)?);
+        Ok(self.with_argument_status(game, forced, ports, status))
     }
 
     pub(crate) fn status_native(
@@ -315,7 +383,9 @@ impl GameSetup {
         acknowledged: &dyn Fn(&str) -> bool,
     ) -> Result<GameStatus, PatchError> {
         let lookup = NativePatchPorts { numeric: ports, native };
-        Ok(self.with_bridge_status(game, forced, game_status(game, forced, acknowledged, &self.context(&lookup))?))
+        let status =
+            self.with_bridge_status(game, forced, game_status(game, forced, acknowledged, &self.context(&lookup))?);
+        Ok(self.with_argument_status(game, forced, ports, status))
     }
 
     /// The rows of a table in which no entry failed (fixtures).
@@ -388,6 +458,13 @@ impl GameSetup {
                 }
                 status => status,
             };
+            // A game whose telemetry needs Steam launch arguments is ready once they are set.
+            let arguments = if page == GamesPage::Pc { self.argument_target(entry, ports) } else { None };
+            let status = match &arguments {
+                Some(target) if self.arguments.configured(target) => RowStatus::ReadyToPlay,
+                Some(_) => RowStatus::Config,
+                None => status,
+            };
             let port_key = entry.port.filter(|_| status != RowStatus::NotInstalled);
             rows.push(GameRow {
                 key: entry.key,
@@ -398,6 +475,7 @@ impl GameSetup {
                 port: port_key.and_then(|k| ports.get(k)),
                 forwarding: port_key.and_then(|k| forwarding.get(k).cloned()).unwrap_or_default(),
                 bridge: page == GamesPage::Pc && proton_bridge::needs_bridge(entry.key),
+                steam_arguments: arguments.is_some(),
             });
         }
         let mode = match page {
@@ -410,6 +488,9 @@ impl GameSetup {
 
     /// A status button click: refused while a game runs, else the entry is patched.
     pub fn patch(&self, key: &str, game_running: bool, ports: &NetworkPorts) -> Result<(), GamesError> {
+        if let Some(result) = self.patch_arguments(key, game_running, ports) {
+            return result;
+        }
         self.patch_with_lookup(key, game_running, &port_lookup(ports))
     }
 
@@ -420,6 +501,9 @@ impl GameSetup {
         ports: &NetworkPorts,
         native: &Dict,
     ) -> Result<(), GamesError> {
+        if let Some(result) = self.patch_arguments(key, game_running, ports) {
+            return result;
+        }
         self.patch_with_lookup(key, game_running, &NativePatchPorts { numeric: ports, native })
     }
 

@@ -150,6 +150,7 @@
     "Tuning": "Tuning",
     "Game port settings are locked while a profile is in use. Exit the game, then try again": "Game port settings are locked while a profile is in use. Exit the game, then try again",
     "Once OpenRigCue has restarted, go through the instructions again to set the game up anew": "Once OpenRigCue has restarted, go through the instructions again to set the game up anew",
+    "After changing the port, apply setup again so Steam starts the game with the new port": "After changing the port, apply setup again so Steam starts the game with the new port",
     "THIS CHANGE TAKES EFFECT AFTER OpenRigCue IS RESTARTED": "THIS CHANGE TAKES EFFECT AFTER OpenRigCue IS RESTARTED",
     "Detection": "Detection",
     "Auto": "Auto",

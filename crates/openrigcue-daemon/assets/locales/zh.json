@@ -151,6 +151,7 @@
     "Tuning": "调整",
     "Game port settings are locked while a profile is in use. Exit the game, then try again": "配置文件使用期间，游戏端口设置处于锁定状态。请先退出游戏，然后重试",
     "Once OpenRigCue has restarted, go through the instructions again to set the game up anew": "重新启动OpenRigCue后，请再次按照说明重新配置游戏",
+    "After changing the port, apply setup again so Steam starts the game with the new port": "更改端口后，请再次应用设置，以便 Steam 使用新端口启动游戏",
     "THIS CHANGE TAKES EFFECT AFTER OpenRigCue IS RESTARTED": "请重新启动OpenRigCue以使此更改生效",
     "Detection": "检测",
     "Auto": "自动",

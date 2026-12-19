@@ -994,11 +994,17 @@ async fn patch_game(
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// The Steam launch options that start a game with the Proton bridge, to paste while Steam runs.
+/// The Steam launch options a game's set-up writes (its launch arguments, or the Proton bridge), to paste while
+/// Steam runs.
 async fn game_launch_options(State(ctx): State<ApiContext>, Path(key): Path<String>) -> ApiResult<Json<Value>> {
+    let ports = ctx.state.config.read().settings().network_ports.clone();
     let main_loop = ctx.main_loop.clone();
     let options = tokio::task::spawn_blocking(move || {
-        main_loop.lock().unwrap_or_else(std::sync::PoisonError::into_inner).setup().bridge_launch_options(&key)
+        let guard = main_loop.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        match guard.setup().argument_launch_options(&key, &ports) {
+            Some(options) => Ok(Some(options)),
+            None => guard.setup().bridge_launch_options(&key),
+        }
     })
     .await
     .map_err(|e| ApiError::internal(e.to_string()))?
