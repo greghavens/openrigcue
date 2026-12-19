@@ -18,8 +18,25 @@ pub const DEFAULT_PORT: u16 = 15151;
 
 /// "Get telemetry" request: `'N'`, type 5, request id 43, no data, `'L'` (network byte order).
 const TELEMETRY_REQUEST: [u8; 10] = [b'N', 0, 5, 0, 0, 0, 43, 0, 0, b'L'];
-/// Bytes received and decoded: the header, eight integers and eleven floats (the reply's trailing `'L'` is not read).
+/// The decoded part of a telemetry reply: the header, eight integers and eleven floats.
 const TELEMETRY_REPLY_LEN: usize = 85;
+/// A message header: `'N'`, its type, its request id and the size of the data that follows.
+const HEADER_LEN: usize = 9;
+
+/// Reads one whole reply: the header, the data its size names and the closing `'L'`, and returns the header and
+/// data. The closing byte is read too: a connection closed with unread data is reset, which the game logs as a
+/// client error on every poll.
+fn read_reply(reader: &mut impl Read) -> io::Result<Vec<u8>> {
+    let mut reply = vec![0; HEADER_LEN];
+    reader.read_exact(&mut reply)?;
+    let size = usize::from(u16::from_be_bytes([reply[7], reply[8]]));
+    reply.resize(HEADER_LEN + size + 1, 0);
+    reader.read_exact(&mut reply[HEADER_LEN..])?;
+    if reply.pop() != Some(b'L') {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    Ok(reply)
+}
 
 /// The telemetry record (header and the fields the listener uses).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -51,7 +68,7 @@ impl CoasterFrame {
 
 /// Connects to the telemetry server (the production implementation is plain TCP to 127.0.0.1).
 pub trait CoasterLink: Send {
-    /// Sends the request on a new connection and returns what one `recv(85)` delivered.
+    /// Sends the request on a new connection and returns the reply's header and data.
     fn exchange(&mut self, request: &[u8]) -> std::io::Result<Vec<u8>>;
 }
 
@@ -69,10 +86,7 @@ impl CoasterLink for TcpCoasterLink {
         let mut stream = TcpStream::connect(("127.0.0.1", self.port))?;
         // One write, whatever it accepts.
         let _ = stream.write(request)?;
-        let mut reply = vec![0; TELEMETRY_REPLY_LEN];
-        let received = stream.read(&mut reply)?;
-        reply.truncate(received);
-        Ok(reply)
+        read_reply(&mut stream)
     }
 }
 
@@ -98,11 +112,9 @@ fn exchange_native<S: CoasterSocket>(
         ImportedPort::OutOfRange => return Err(io::ErrorKind::InvalidInput.into()),
     };
     socket.connect_port(port)?;
-    // A single send and recv, without completing a short transfer.
+    // A single send; the whole reply is read.
     let _ = socket.write(request)?;
-    let mut reply = vec![0; TELEMETRY_REPLY_LEN];
-    let received = socket.read(&mut reply)?;
-    reply.truncate(received);
+    let reply = read_reply(&mut socket)?;
     // The socket is closed before decoding and publication. Close errors are not represented here.
     drop(socket);
     Ok(reply)
@@ -243,5 +255,28 @@ mod tests {
         assert_eq!(t.lateral_acceleration, -50.0);
         assert_eq!((t.yaw, t.roll, t.pitch), (-0.0, -0.0, 0.0));
         assert_eq!(t.gear, 0.0);
+    }
+
+    /// Both connections read the whole reply, closing `'L'` included, so the game's server sees a normal close
+    /// rather than a reset.
+    #[test]
+    fn the_whole_reply_is_read_so_the_connection_closes_normally() {
+        for imported in [false, true] {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let port = listener.local_addr().unwrap().port();
+            let server = std::thread::spawn(move || {
+                let (mut client, _) = listener.accept().unwrap();
+                let mut request = [0; 10];
+                client.read_exact(&mut request).unwrap();
+                let mut message = reply(1, [0.0; 11]);
+                message.push(b'L');
+                client.write_all(&message).unwrap();
+                client.read(&mut [0; 1])
+            });
+            let mut source =
+                if imported { NoLimits2::from_imported_port(ImportedPort::Valid(port)) } else { NoLimits2::new(port) };
+            assert!(source.is_running().unwrap());
+            assert_eq!(server.join().unwrap().unwrap(), 0, "the connection closed normally");
+        }
     }
 }
