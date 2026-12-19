@@ -764,6 +764,10 @@ fn apply(app: &mut MyApp, setup: &Setup) -> Result<(), String> {
         }
     }
     finish(app, setup, patched, reload)?;
+    // A game with nothing to patch is set up once its port is confirmed; say so as a patch does.
+    if game.status != "config" {
+        notices::confirmation(app, "Game setup saved", "Game is ready");
+    }
     if refused_by_steam {
         let mut setup = setup.clone();
         steam_refused(app, &mut setup);

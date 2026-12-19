@@ -262,6 +262,22 @@ fn a_steam_refusal_offers_close_steam_and_apply_and_the_launch_options_in_the_di
     drop(app.take_threads());
 }
 
+/// A game with nothing to patch: Apply setup confirms its port, closes and says the setup was saved.
+#[test]
+fn apply_setup_without_a_patch_says_it_was_saved() {
+    let backend = GamesBackend::new();
+    *backend.restart_required.lock().unwrap() = false;
+    let mut app = app_on(&backend, Screen::Console);
+    let gt7 = index_of(&app, true, "gt7");
+    dispatch(&mut app, "action", &format!("Console:setup:{gt7}"), "").unwrap();
+    dispatch(&mut app, "dialog-ok", "", "").unwrap();
+    assert!(backend.calls_to(Method::Post, "games/gt7/patch").is_empty());
+    assert_eq!(backend.calls_to(Method::Put, "games/gt7/port").len(), 1);
+    assert!(app.ui.dialog.is_none());
+    assert!(app.ui.notices.history.iter().any(|n| n.title == "Game setup saved"));
+    drop(app.take_threads());
+}
+
 #[test]
 fn setup_is_refused_while_a_game_runs_and_reports_service_refusals() {
     let backend = GamesBackend::new();
