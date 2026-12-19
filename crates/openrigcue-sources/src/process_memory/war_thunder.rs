@@ -169,6 +169,18 @@ fn attitude(value: &LegacyValue) -> Option<LegacyValue> {
     }
 }
 
+/// Roll in a balanced turn, from turn rate (rad/s) and true airspeed (km/h): atan(v·ω / g), right wing down positive.
+fn estimated_roll(turn: f64, tas_kmh: f64) -> f64 {
+    (tas_kmh / 3.6 * turn / 9.81).atan().to_degrees()
+}
+
+/// Pitch as climb angle plus the share of angle of attack that lies in the vertical plane, nose up positive.
+fn estimated_pitch(vy: f64, tas_kmh: f64, aoa: f64, roll: f64) -> f64 {
+    let tas = tas_kmh / 3.6;
+    let climb = if tas > 1.0 { (vy / tas).clamp(-1.0, 1.0).asin().to_degrees() } else { 0.0 };
+    fold_roll(climb + aoa * roll.to_radians().cos())
+}
+
 fn rounded_text(value: &Json) -> Option<LegacyValue> {
     let text = match value {
         Json::Int(value) => value.to_string(),
@@ -238,15 +250,24 @@ impl WarThunder {
         }
         let number = |doc: &Json, key: &str| doc.get(key).and_then(Json::number);
         let raw = |doc: &Json, key: &str| doc.get(key).and_then(Json::channel_value).unwrap_or(0.0);
-        let attitude = |key: &str| number(indicators, key).map_or(0.0, |a| fold_roll(-a));
+        let horizon = |key: &str| number(indicators, key).map(|a| fold_roll(-a));
+        let tas = number(state, "TAS, km/h");
         t.speed = number(indicators, "speed").and_then(int_of_round6).unwrap_or(0.0);
         t.rpm = number(indicators, "rpm").and_then(int_of_round6).unwrap_or(0.0);
         t.yaw = raw(indicators, "compass");
         t.lateral_acceleration = raw(state, "AoA, deg");
         t.vertical_acceleration = number(state, "Ny").map_or(0.0, |ny| ny - 1.0);
         t.max_rpm = 20000.0;
-        t.roll = attitude("aviahorizon_roll");
-        t.pitch = attitude("aviahorizon_pitch");
+        // Planes without an artificial horizon send no attitude: estimate it from the flight data.
+        t.roll = horizon("aviahorizon_roll")
+            .or_else(|| Some(estimated_roll(number(indicators, "turn")?, tas?)))
+            .unwrap_or(0.0);
+        t.pitch = horizon("aviahorizon_pitch")
+            .or_else(|| {
+                let aoa = number(state, "AoA, deg").unwrap_or(0.0);
+                Some(estimated_pitch(number(state, "Vy, m/s")?, tas?, aoa, t.roll))
+            })
+            .unwrap_or(0.0);
         t.longitudinal_acceleration = number(indicators, "speed")
             .map_or(0.0, |speed| self.surge.get_mut().unwrap_or_else(PoisonError::into_inner).next(speed));
         // Anything but a string cannot be upper-cased, which reads 0 (no name).
@@ -262,7 +283,7 @@ impl WarThunder {
     }
 
     fn native_with(&self, name: &str, mut read: impl FnMut(DocumentField) -> Option<Json>) -> NativeRead {
-        use LegacyValue::{Int, Str};
+        use LegacyValue::{Float, Int, Str};
         let mut answer = || -> Option<LegacyValue> {
             // The gate closes only for the literal false; numeric zero is allowed.
             if matches!(read(DocumentField::State("valid"))?, Json::Bool(false)) {
@@ -282,8 +303,23 @@ impl WarThunder {
                 "roll_rate" => Some(read(DocumentField::State("Wx, deg/s"))?.native()),
                 "lateral_acceleration" => Some(read(DocumentField::State("AoA, deg"))?.native()),
                 "vertical_acceleration" => difference(&read(DocumentField::State("Ny"))?.native(), &Int(1)),
-                "roll" => attitude(&read(DocumentField::Indicator("aviahorizon_roll"))?.native()),
-                "pitch" => attitude(&read(DocumentField::Indicator("aviahorizon_pitch"))?.native()),
+                "roll" => match read(DocumentField::Indicator("aviahorizon_roll")) {
+                    Some(value) => attitude(&value.native()),
+                    None => Some(Float(estimated_roll(
+                        read(DocumentField::Indicator("turn"))?.number()?,
+                        read(DocumentField::State("TAS, km/h"))?.number()?,
+                    ))),
+                },
+                "pitch" => match read(DocumentField::Indicator("aviahorizon_pitch")) {
+                    Some(value) => attitude(&value.native()),
+                    None => {
+                        let tas = read(DocumentField::State("TAS, km/h"))?.number()?;
+                        let turn = read(DocumentField::Indicator("turn")).and_then(|turn| turn.number());
+                        let roll = turn.map_or(0.0, |turn| estimated_roll(turn, tas));
+                        let aoa = read(DocumentField::State("AoA, deg")).and_then(|aoa| aoa.number()).unwrap_or(0.0);
+                        Some(Float(estimated_pitch(read(DocumentField::State("Vy, m/s"))?.number()?, tas, aoa, roll)))
+                    }
+                },
                 "longitudinal_acceleration" => self
                     .surge
                     .lock()
@@ -417,5 +453,29 @@ mod tests {
         let zero_valid = documents(r#"{"speed": 50}"#, r#"{"valid": 0}"#);
         s.write_channels(&zero_valid, &mut t);
         assert_eq!(t.speed, 50.0);
+    }
+
+    /// A plane without an artificial horizon (the I-153P sends only `bank`, the slip needle): roll comes
+    /// from the turn rate, pitch from the climb angle, in both the frame and the channel reads.
+    #[test]
+    fn attitude_without_a_horizon_is_estimated() {
+        let native = |s: &WarThunder, name| match s.read_native(name) {
+            NativeRead::Value(value) => value.number().unwrap(),
+            other => panic!("{name}: {other:?}"),
+        };
+        for (turn, roll) in [(0.3, 68.575), (-0.3, -68.575)] {
+            let mut s = source();
+            let docs = documents(
+                &format!(r#"{{"speed": 83, "turn": {turn}, "bank": 8.0, "type": "i-153p"}}"#),
+                r#"{"valid": true, "TAS, km/h": 300, "Vy, m/s": 10.0, "AoA, deg": 2.0, "Ny": 1.5}"#,
+            );
+            let mut t = Telemetry::off();
+            s.write_channels(&docs, &mut t);
+            assert!((t.roll - roll).abs() < 0.01, "roll {}", t.roll);
+            assert!((t.pitch - 7.623).abs() < 0.01, "pitch {}", t.pitch);
+            *s.documents.lock().unwrap() = docs;
+            assert!((native(&s, "roll") - t.roll).abs() < 1e-9);
+            assert!((native(&s, "pitch") - t.pitch).abs() < 1e-9);
+        }
     }
 }
