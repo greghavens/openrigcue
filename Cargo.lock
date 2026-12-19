@@ -1829,7 +1829,7 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
 name = "openrigcue"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "anyhow",
  "clap",
@@ -1853,7 +1853,7 @@ dependencies = [
 
 [[package]]
 name = "openrigcue-bridge"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "clap",
  "openrigcue-model",
@@ -1868,7 +1868,7 @@ dependencies = [
 
 [[package]]
 name = "openrigcue-config"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "num-traits",
  "openrigcue-model",
@@ -1886,7 +1886,7 @@ dependencies = [
 
 [[package]]
 name = "openrigcue-cueing"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "num-bigint",
  "num-traits",
@@ -1900,7 +1900,7 @@ dependencies = [
 
 [[package]]
 name = "openrigcue-daemon"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -1936,7 +1936,7 @@ dependencies = [
 
 [[package]]
 name = "openrigcue-desktop"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "libloading",
  "openrigcue-cueing",
@@ -1950,7 +1950,7 @@ dependencies = [
 
 [[package]]
 name = "openrigcue-devices"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "num-bigint",
  "num-traits",
@@ -1965,7 +1965,7 @@ dependencies = [
 
 [[package]]
 name = "openrigcue-effects"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "alsa",
  "chrono",
@@ -1988,7 +1988,7 @@ dependencies = [
 
 [[package]]
 name = "openrigcue-model"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "num-bigint",
  "num-traits",
@@ -1999,7 +1999,7 @@ dependencies = [
 
 [[package]]
 name = "openrigcue-rigpose"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "clap",
  "rustix",
@@ -2009,7 +2009,7 @@ dependencies = [
 
 [[package]]
 name = "openrigcue-sources"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "bzip2",
  "crc32fast",
@@ -2044,7 +2044,7 @@ dependencies = [
 
 [[package]]
 name = "openrigcue-tools"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -2070,7 +2070,7 @@ dependencies = [
 
 [[package]]
 name = "openrigcue-ui"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "axum",
  "base64 0.22.1",
@@ -2098,7 +2098,7 @@ dependencies = [
 
 [[package]]
 name = "openrigcue-xr-layer"
-version = "0.2.8"
+version = "0.2.9"
 dependencies = [
  "libc",
  "openrigcue-rigpose",
