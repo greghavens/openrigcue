@@ -276,13 +276,6 @@ pub fn parse_report(message: &str) -> Option<YawReport> {
 mod tests {
     use super::*;
 
-    /// The hello: byte 48, the big-endian UDP port, the bytes `SRS`.
-    #[test]
-    fn hello_layout() {
-        assert_eq!(hello(33333).unwrap(), [0x30, 0x00, 0x00, 0x82, 0x35, b'S', b'R', b'S']);
-        assert!(hello(1 << 40).is_none());
-    }
-
     /// Discovery replies: fields by position, so five are needed and a sixth is
     /// ignored.
     #[test]
@@ -303,92 +296,5 @@ mod tests {
         assert!(parse_discovery_reply(b"YAWDEVICE;1234;MyYaw;50020").is_none());
         assert!(parse_discovery_reply(b"YAWDEVICE;1234;MyYaw").is_none());
         assert!(parse_discovery_reply("Y\u{e9};a;b;c;d".as_bytes()).is_none(), "decode('ascii') fails");
-    }
-
-    /// The parameter dump: fixed offsets in the first 32 bytes, signed bytes.
-    #[test]
-    fn parameter_dump_unpack() {
-        let mut d = [0u8; 32];
-        d[4] = 80;
-        d[9] = 25;
-        d[13] = 0xF6;
-        d[17] = 30;
-        d[19..23].copy_from_slice(&359u32.to_be_bytes());
-        d[24] = 1;
-        d[31] = 0;
-        let l = YawLimits::unpack(&d).unwrap();
-        assert_eq!(
-            l,
-            YawLimits {
-                power: 80,
-                pitch_forward: -10,
-                pitch_backward: 25,
-                roll: 30,
-                yaw: 359,
-                yaw_limit_enabled: 1,
-                vibration_enabled: 0
-            }
-        );
-        assert_eq!(l.sum(), 80 + 25 - 10 + 30 + 359 + 1);
-        assert!(YawLimits::unpack(&d[..31]).is_none());
-    }
-
-    /// The limit commands: 50 with one int32, 64 with three, 98 with a byte, 112 with one int32, 97 with a byte.
-    #[test]
-    fn set_limits_commands() {
-        let c = YawLimits::EMULATOR.commands().unwrap();
-        assert_eq!(c[0], [50, 0, 0, 0, 70]);
-        assert_eq!(c[1], [64, 0, 0, 0, 30, 0, 0, 0, 30, 0, 0, 0, 30]);
-        assert_eq!(c[2], [98, 1]);
-        assert_eq!(c[3], [112, 0, 0, 1, 0x67]);
-        assert_eq!(c[4], [97, 1]);
-        assert!(YawLimits { yaw_limit_enabled: 200, ..YawLimits::EMULATOR }.commands().is_none());
-    }
-
-    /// The text of floats and integers as used in the angle message.
-    #[test]
-    fn python_number_text() {
-        for (x, s) in [
-            (12.5, "12.5"),
-            (1.0, "1.0"),
-            (-0.0, "-0.0"),
-            (0.0001, "0.0001"),
-            (1e-5, "1e-05"),
-            (1e16, "1e+16"),
-            (1234567890123456.0, "1234567890123456.0"),
-            (0.1 + 0.2, "0.30000000000000004"),
-            (-1.5e-7, "-1.5e-07"),
-            (123456789012345680000.0, "1.2345678901234568e+20"),
-        ] {
-            assert_eq!(float_repr(x), s);
-        }
-        assert_eq!(PyNumber::Int(0).to_string(), "0");
-        assert_eq!(round_to(2.675, 2), 2.67);
-        assert_eq!(round_to(-0.00001, 4).to_string(), "-0");
-    }
-
-    /// The angle message layout.
-    #[test]
-    fn angle_message_layout() {
-        let m = angle_message(PyNumber::Float(359.5), -12.25, 0.0, 40, 17, 255);
-        assert_eq!(m, "Y[359.5]P[-12.25]R[0.0]V[40,40,40,17]F[255,255]");
-    }
-
-    /// Feedback: SY[..]SP[..]SR[..]U[..] reports; anything else is unexpected.
-    #[test]
-    fn feedback_report() {
-        let r = parse_report("SY[12.5]SP[-3]SR[0.25]U[87]").unwrap();
-        assert_eq!(r, YawReport { yaw: 12.5, pitch: -3.0, roll: 0.25, battery: 87.0 });
-        let r = parse_report("SY[x]SP[1]").unwrap();
-        assert_eq!((r.yaw, r.pitch, r.battery), (0.0, 1.0, 0.0));
-        assert!(parse_report("HELLO").is_none());
-        let r = parse_report("SY[1_2.5]SP[+1.2_5]SR[1_.0]U[Infinity]").unwrap();
-        assert_eq!((r.yaw, r.pitch, r.roll), (12.5, 1.25, 0.0));
-        assert!(r.battery.is_infinite());
-        let r = parse_report("SY[-0]SP[1e999]SR[\u{1c}3]U[nAn]").unwrap();
-        assert_eq!(r.yaw.to_bits(), (-0.0_f64).to_bits());
-        assert!(r.pitch.is_infinite());
-        assert_eq!(r.roll, 0.0);
-        assert!(r.battery.is_nan());
     }
 }

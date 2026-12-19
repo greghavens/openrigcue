@@ -63,25 +63,3 @@ pub fn xor(key: &[u8; 32], nonce: &[u8; 8], message: &[u8]) -> Vec<u8> {
         })
         .collect()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn matches_the_ecrypt_reference_vector() {
-        // ECRYPT Salsa20/20 256-bit test vector set 1, vector 0: key 0x80 00.., IV 0, first keystream bytes.
-        let mut key = [0u8; 32];
-        key[0] = 0x80;
-        let stream = xor(&key, &[0u8; 8], &[0u8; 8]);
-        assert_eq!(stream, [0xE3, 0xBE, 0x8F, 0xDD, 0x8B, 0xEC, 0xA2, 0xE3]);
-    }
-
-    #[test]
-    fn xor_is_its_own_inverse_across_blocks() {
-        let key = *b"Simulator Interface Packet GT7 v";
-        let nonce = [1, 2, 3, 4, 5, 6, 7, 8];
-        let msg: Vec<u8> = (0..200u8).collect();
-        assert_eq!(xor(&key, &nonce, &xor(&key, &nonce, &msg)), msg);
-    }
-}

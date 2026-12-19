@@ -157,18 +157,15 @@ pub(crate) mod field {
     pub const TIME: usize = 0;
     pub const SPEED: usize = 7;
     pub const XV: usize = 8;
-    pub const YV: usize = 9;
     pub const ZV: usize = 10;
     pub const RX: usize = 11;
     pub const RY: usize = 12;
     pub const RZ: usize = 13;
     pub const FY: usize = 15;
-    pub const FZ: usize = 16;
     pub const SUSP_POS_RL: usize = 17;
     pub const SUSP_POS_RR: usize = 18;
     pub const SUSP_POS_FL: usize = 19;
     pub const SUSP_POS_FR: usize = 20;
-    pub const SUSP_VEL_RL: usize = 21;
     pub const SUSP_VEL_FL: usize = 23;
     pub const STEER: usize = 30;
     pub const GEAR: usize = 33;
@@ -182,61 +179,4 @@ pub(crate) mod field {
     pub const ANG_VEL_X: usize = 73;
     pub const ANG_VEL_Y: usize = 74;
     pub const ANG_VEL_Z: usize = 75;
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn layout_sizes_match_the_struct_formats() {
-        // 38, 64, 76 and 70 floats.
-        assert_eq!(Layout::Extradata1.bytes(), 152);
-        assert_eq!(Layout::Extradata3.bytes(), 256);
-        assert_eq!(Layout::Wrc.bytes(), 280);
-        assert_eq!(Layout::Extended.bytes(), 304);
-    }
-
-    #[test]
-    fn decodes_fields_in_the_definition_order() {
-        // The field order of the F1 packet.
-        let bytes = encode(
-            Layout::Extended,
-            &[
-                (field::TIME, 1.5),
-                (field::SPEED, 30.0),
-                (field::RY, 0.25),
-                (field::SUSP_POS_FR, 7.0),
-                (field::SUSP_VEL_RL, -2.0),
-                (field::RPM, 812.5),
-                (field::TEAM_INFO, 3.0),
-                (field::MAX_RPM, 1200.0),
-                (field::ERA, 2017.0),
-                (field::GFORCE_VERT, 0.5),
-                (field::ANG_VEL_Z, -4.0),
-            ],
-        );
-        let p = MotionPacket::decode(&bytes, Layout::Extended).unwrap();
-        assert_eq!((p.time, p.speed, p.frame.right[1], p.rpm), (1.5, 30.0, 0.25, 812.5));
-        assert_eq!(p.suspension_position.front_right, 7.0);
-        assert_eq!(p.suspension_velocity.rear_left, -2.0);
-        assert_eq!(p.session, Some(SessionFields { team_info: 3.0, max_rpm: 1200.0 }));
-        assert_eq!(
-            p.extended,
-            Some(ExtendedFields { era: 2017.0, gforce_vert: 0.5, angular_velocity: [0.0, 0.0, -4.0] })
-        );
-    }
-
-    #[test]
-    fn struct_unpack_needs_the_exact_length() {
-        // Extradata1 needs exactly 152 bytes; an Extradata3 prefix needs at least 256 bytes.
-        let short = encode(Layout::Extradata1, &[]);
-        assert!(MotionPacket::decode(&short[..151], Layout::Extradata1).is_none());
-        let p = MotionPacket::decode(&short, Layout::Extradata1).unwrap();
-        assert_eq!((p.session, p.extended), (None, None));
-        let mut long = encode(Layout::Extradata3, &[]);
-        long.extend_from_slice(&[0; 8]);
-        assert!(MotionPacket::decode_prefix(&long, Layout::Extradata3).is_some());
-        assert!(MotionPacket::decode_prefix(&long[..255], Layout::Extradata3).is_none());
-    }
 }

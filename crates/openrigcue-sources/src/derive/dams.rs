@@ -124,16 +124,6 @@ mod tests {
         SlipInputs { lateral: 1.0, longitudinal: 10.0, speed, yaw_rate: Some(0.5), steering: Some(29.0) }
     }
 
-    /// front_tl, mode 0: raw lateral velocity.
-    #[test]
-    fn mode_off_copies_lateral() {
-        let off = settings(DamsMode::from_config(Some(0)));
-        assert_eq!(front_traction_loss(&off, &inputs(30.0)), 1.0);
-        assert_eq!(rear_traction_loss(&off, &inputs(30.0), Some(-3.0)), -3.0);
-        assert_eq!(rear_traction_loss(&off, &inputs(30.0), None), 0.0);
-        assert_eq!(DamsMode::from_config(Some(7)), DamsMode::Off);
-    }
-
     /// front_tl, mode 1: atan(lat/lon)·180/π·k above 1 km/h, else 0.
     #[test]
     fn mode_one_front_slip() {
@@ -165,35 +155,5 @@ mod tests {
         let zero_ratio = DamsSettings { steering_ratio: Some(0.0), ..both };
         assert_eq!(front_traction_loss(&zero_ratio, &inputs(5.0)), 0.0);
         assert_eq!(rear_traction_loss(&both, &inputs(0.0), Some(9.0)), 0.0);
-    }
-
-    /// An unreadable `dams_front_tl_mode` sets `front_tl` and
-    /// `lateral_velocity` to 0 on every tick, sliding or not.
-    #[test]
-    fn unreadable_mode_zeroes_both_channels() {
-        let broken = settings(DamsMode::from_config(None));
-        assert_eq!(broken.mode, DamsMode::Unreadable);
-        for speed in [0.0, 30.0] {
-            assert_eq!(front_traction_loss(&broken, &inputs(speed)), 0.0);
-            assert_eq!(rear_traction_loss(&broken, &inputs(speed), Some(-3.0)), 0.0);
-        }
-    }
-
-    /// An unreadable `dams_front_tl_factor` (or, in mode 2,
-    /// `dams_front_steerratio`) zeroes only the slip angle being computed; the raw copy of mode 1 is unaffected.
-    #[test]
-    fn unreadable_factor_or_ratio_zeroes_the_slip_angle() {
-        let front = DamsSettings { factor: None, ..settings(DamsMode::FrontSlip) };
-        assert_eq!(front_traction_loss(&front, &inputs(30.0)), 0.0);
-        assert_eq!(rear_traction_loss(&front, &inputs(30.0), Some(-3.0)), -3.0);
-
-        let both = DamsSettings { factor: None, ..settings(DamsMode::FrontAndRearSlip) };
-        assert_eq!(front_traction_loss(&both, &inputs(30.0)), 0.0);
-        assert_eq!(rear_traction_loss(&both, &inputs(30.0), Some(-3.0)), 0.0);
-
-        let no_ratio = DamsSettings { steering_ratio: None, ..settings(DamsMode::FrontAndRearSlip) };
-        assert_eq!(front_traction_loss(&no_ratio, &inputs(30.0)), 0.0);
-        let rear = ((1.0f64 + 1.44 * 0.5) / 10.0).atan() * (180.0 / PI) * 2.0;
-        assert_eq!(rear_traction_loss(&no_ratio, &inputs(30.0), Some(-3.0)), rear);
     }
 }

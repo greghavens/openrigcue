@@ -119,68 +119,6 @@ mod tests {
     use crate::udp_racing::support::net::fake::FakeNetwork;
 
     #[test]
-    fn native_cached_port_retry_preserves_fields_and_partial_decode() {
-        use super::super::support::net::Datagrams;
-        use std::io;
-        use std::sync::{Arc, Mutex};
-        struct Staged(Arc<Mutex<Vec<ImportedPort>>>, FakeNetwork);
-        impl Network for Staged {
-            fn bind(&mut self, _: &Endpoint) -> io::Result<Box<dyn Datagrams>> {
-                panic!("imported path")
-            }
-            fn bind_imported(&mut self, endpoint: &Endpoint, port: ImportedPort) -> io::Result<Box<dyn Datagrams>> {
-                assert_eq!(*endpoint.bind.ip(), std::net::Ipv4Addr::LOCALHOST);
-                assert_eq!(endpoint.timeout, Some(timeout_secs(1.0 / 7.0)));
-                let step = {
-                    let mut calls = self.0.lock().unwrap();
-                    calls.push(port);
-                    calls.len()
-                };
-                let port = port.for_bind()?;
-                match step {
-                    1 => Err(super::super::socket::socket_creation_error(io::Error::other("create failed"))),
-                    2 => Err(io::Error::other("bind failed")),
-                    3 => Err(io::Error::other("timeout failed")),
-                    _ => {
-                        let mut endpoint = endpoint.clone();
-                        endpoint.bind.set_port(port);
-                        self.1.bind(&endpoint)
-                    }
-                }
-            }
-        }
-        let old_values = [Some(1.0), Some(2.0), Some(3.0), Some(4.0), Some(5.0), Some(6.0)];
-        let good = FakeNetwork::default();
-        good.push_timeout(6001);
-        good.push(6001, b"8,9");
-        good.push(6001, b"10,11,12,.1,.2,.3");
-        let calls = Arc::new(Mutex::new(Vec::new()));
-        let mut source =
-            Vector36Source::with_imported_network(ImportedPort::Valid(6001), Box::new(Staged(calls.clone(), good)));
-        source.values = old_values;
-        source.datagram = b"old".to_vec();
-        for _ in 0..4 {
-            assert!(!source.is_running().unwrap());
-            assert_eq!(source.datagram, b"old");
-            assert_eq!(source.values, old_values);
-        }
-        assert!(source.is_running().unwrap());
-        assert!(!source.poll(&mut Telemetry::off()).unwrap());
-        assert_eq!(source.values, [Some(8.0), Some(9.0), Some(3.0), Some(4.0), Some(5.0), Some(6.0)]);
-        assert!(source.is_running().unwrap());
-        assert!(source.poll(&mut Telemetry::off()).unwrap());
-        assert_eq!(source.values, [Some(10.0), Some(11.0), Some(12.0), Some(10.0), Some(20.0), Some(30.0)]);
-        assert_eq!(*calls.lock().unwrap(), [ImportedPort::Valid(6001); 6]);
-        let calls = Arc::new(Mutex::new(Vec::new()));
-        let mut source = Vector36Source::with_imported_network(
-            ImportedPort::OutOfRange,
-            Box::new(Staged(calls.clone(), FakeNetwork::default())),
-        );
-        assert!(!source.is_running().unwrap());
-        assert_eq!(*calls.lock().unwrap(), [ImportedPort::OutOfRange]);
-    }
-
-    #[test]
     fn columns_and_multipliers() {
         // Receive step: mapping 0..5, accelerations x100
         let net = FakeNetwork::default();

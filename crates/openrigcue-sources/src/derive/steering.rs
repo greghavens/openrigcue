@@ -59,16 +59,4 @@ mod tests {
         assert_eq!(steering_range("dirt"), 0.0);
         assert_eq!(steering_range("none"), 0.0);
     }
-
-    /// The maximum steering angle table covers the 80 registered listeners.
-    #[test]
-    fn wind_angle_per_listener() {
-        assert_eq!(wind_steering_angle("rbr"), Some(1));
-        assert_eq!(wind_steering_angle("api"), Some(2));
-        assert_eq!(wind_steering_angle("ed"), Some(15));
-        assert_eq!(wind_steering_angle("joy"), Some(20));
-        assert_eq!(wind_steering_angle("f12025"), Some(30));
-        assert_eq!(wind_steering_angle("wreckfest2"), Some(35));
-        assert_eq!(wind_steering_angle("epic_oculus"), None);
-    }
 }

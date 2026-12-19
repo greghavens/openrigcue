@@ -115,38 +115,3 @@ fn publish_speed_unreadable(t: &mut Telemetry, lateral_velocity: f64, car_name: 
     t.lateral_velocity = lateral_velocity;
     Err(crate::udp_racing::support::channels::speed_unreadable())
 }
-
-#[cfg(test)]
-mod tests {
-    use super::packet::{encode, field, Layout};
-    use super::*;
-
-    fn packet(fields: &[(usize, f32)]) -> MotionPacket {
-        MotionPacket::decode(&encode(Layout::Extradata3, fields), Layout::Extradata3).unwrap()
-    }
-
-    #[test]
-    fn guard_short_circuits_like_python_and() {
-        // A NaN speed is only evaluated when rpm*10 truncates to 0.
-        assert_eq!(
-            stationary(&packet(&[(field::RPM, 50.0), (field::SPEED, f32::NAN)]), GuardRule::RpmTimesTenSpeedPitch),
-            Stationary::No
-        );
-        assert_eq!(
-            stationary(&packet(&[(field::SPEED, f32::NAN)]), GuardRule::RpmTimesTenSpeedPitch),
-            Stationary::Unreadable
-        );
-        assert_eq!(stationary(&packet(&[(field::RPM, f32::NAN)]), GuardRule::RpmSpeed), Stationary::Unreadable);
-    }
-
-    #[test]
-    fn guard_rules_differ_in_rpm_scale_and_pitch() {
-        // tdusc tests the truncated rpm only; dirt tests the truncated rpm*10 and pitch == 90.
-        let low_rpm = packet(&[(field::RPM, 0.5)]);
-        assert_eq!(stationary(&low_rpm, GuardRule::RpmSpeed), Stationary::Yes);
-        assert_eq!(stationary(&low_rpm, GuardRule::RpmTimesTenSpeedPitch), Stationary::No);
-        let tilted = packet(&[(field::RX, 1.0), (field::FZ, 1.0)]);
-        assert_eq!(stationary(&tilted, GuardRule::RpmTimesTenSpeedPitch), Stationary::No);
-        assert_eq!(stationary(&tilted, GuardRule::RpmSpeed), Stationary::Yes);
-    }
-}

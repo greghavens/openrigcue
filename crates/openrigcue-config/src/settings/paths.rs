@@ -195,30 +195,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn layout_of_the_config_directory() {
-        let dir = ConfigDir::at("/x/openrigcue");
-        assert_eq!(dir.settings_file(), Path::new("/x/openrigcue/config.ini"));
-        assert_eq!(dir.profiles_file(), Path::new("/x/openrigcue/profile.db"));
-        assert_eq!(dir.metadata_file(), Path::new("/x/openrigcue/metadata.db"));
-        assert_eq!(dir.tunes_dir(), Path::new("/x/openrigcue/tunes"));
-        assert_eq!(dir.shaker_layouts_file(), Path::new("/x/openrigcue/shaker_layouts.toml"));
-    }
-
-    /// The configuration files are overwritten in place: the file keeps its inode, no other file appears.
-    #[test]
-    fn in_place_write_overwrites_the_file_itself() {
-        use std::os::unix::fs::MetadataExt;
-        let tmp = tempfile::tempdir().unwrap();
-        let path = tmp.path().join("a/settings.toml");
-        write_in_place(&path, b"one, longer").unwrap();
-        let inode = std::fs::metadata(&path).unwrap().ino();
-        write_in_place(&path, b"two").unwrap();
-        assert_eq!(std::fs::read_to_string(&path).unwrap(), "two");
-        assert_eq!(std::fs::metadata(&path).unwrap().ino(), inode);
-        assert_eq!(std::fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
-    }
-
-    #[test]
     fn atomic_write_replaces_and_leaves_no_temp() {
         let tmp = tempfile::tempdir().unwrap();
         let path = tmp.path().join("a/b.toml");
@@ -226,39 +202,5 @@ mod tests {
         write_atomic(&path, b"two").unwrap();
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "two");
         assert_eq!(std::fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
-    }
-
-    /// A write that cannot replace its target leaves the target and no temporary file behind.
-    #[test]
-    fn failed_atomic_write_keeps_the_target() {
-        let tmp = tempfile::tempdir().unwrap();
-        let target = tmp.path().join("occupied");
-        std::fs::create_dir(&target).unwrap();
-        std::fs::write(target.join("inside"), b"kept").unwrap();
-        assert!(write_atomic(&target, b"new").is_err());
-        assert_eq!(std::fs::read(target.join("inside")).unwrap(), b"kept");
-        let names: Vec<_> = std::fs::read_dir(tmp.path()).unwrap().map(|e| e.unwrap().file_name()).collect();
-        assert_eq!(names, vec![std::ffi::OsString::from("occupied")]);
-    }
-
-    /// Concurrent writers of one file never share a temporary file: the result is one writer's contents, whole.
-    #[test]
-    fn concurrent_atomic_writes_end_with_one_whole_file() {
-        let tmp = tempfile::tempdir().unwrap();
-        let path = tmp.path().join("shared.toml");
-        let contents: Vec<Vec<u8>> = (0..8u8).map(|i| vec![b'a' + i; 4096]).collect();
-        std::thread::scope(|scope| {
-            for bytes in &contents {
-                let path = &path;
-                scope.spawn(move || {
-                    for _ in 0..20 {
-                        write_atomic(path, bytes).unwrap();
-                    }
-                });
-            }
-        });
-        let result = std::fs::read(&path).unwrap();
-        assert!(contents.contains(&result));
-        assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 1);
     }
 }

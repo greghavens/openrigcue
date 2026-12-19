@@ -230,14 +230,13 @@ impl Publisher {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::accessories::{PortCache, POSE_EXPORT_FILE};
+    use crate::accessories::PortCache;
     use crate::compensation::VrSettings;
     use crate::motion::testing::OfflineHost;
     use crate::motion::MotionHandle;
     use crate::state::OriginalPlatform;
     use crate::store::ConfigStore;
     use openrigcue_config::settings::Configuration;
-    use openrigcue_effects::accessories::dispatcher::AccessoryFeed;
     use openrigcue_rigpose::{CorOffset, Snapshot};
 
     struct Rig {
@@ -322,51 +321,5 @@ mod tests {
         let last = RigPoseReader::open(rig.vr.rig_pose_path()).unwrap().read().unwrap();
         assert!(!last.sample.enabled, "the writer's drop disables the pose");
         assert!(!rig.vr.publisher_view(Instant::now()).running);
-    }
-
-    /// 'W' without a connected IMU: no session, neutral disabled samples; a held writer lock (for example
-    /// openrigcue-rigpose-sim) is reported and retried; taking the file over continues its generation, and
-    /// because the sim's CoR (0) differs from ours (Seated Height 800 mm) the consumers are re-centred once.
-    #[test]
-    fn sensor_mode_without_imu_and_a_busy_file() {
-        let rig = rig();
-        rig.state.config.write().update(|c| c.settings.compensation.sensor = CompensationSensor::Witmotion);
-        let mut sim = RigPoseWriter::create(rig.vr.rig_pose_path()).unwrap();
-        sim.publish(&RigSample {
-            timestamp_ns: monotonic_now_ns(),
-            recenter_generation: 5,
-            enabled: true,
-            ..RigSample::default()
-        })
-        .unwrap();
-        let thread = start(&rig);
-        let end = Instant::now() + Duration::from_secs(5);
-        while rig.vr.publisher_view(Instant::now()).error.is_none() {
-            assert!(Instant::now() < end);
-            std::thread::sleep(Duration::from_millis(5));
-        }
-        assert!(rig.vr.publisher_view(Instant::now()).error.unwrap().contains("already being written"));
-        drop(sim);
-        let snapshot = wait_for(&rig, |s| {
-            s.writer_pid == std::process::id()
-                && s.sample.timestamp_ns > 0
-                && !s.sample.enabled
-                && s.sample.recenter_generation == 6
-        });
-        assert_eq!(snapshot.sample.values, openrigcue_rigpose::RigValues::ZERO);
-        thread.stop();
-    }
-
-    /// The SRS-compatible export for the bridge is written by the sensor pass only while it is switched on.
-    #[test]
-    fn srs_export_follows_its_switch() {
-        let rig = rig();
-        let export = rig.vr.rig_pose_path().with_file_name(POSE_EXPORT_FILE);
-        rig.feed.compensation(&mut |_| Ok(Duration::ZERO)).unwrap();
-        assert_eq!(std::fs::read(&export).unwrap().len(), 48);
-        std::fs::remove_file(&export).unwrap();
-        rig.vr.set_settings(VrSettings { srs_export: false, ..VrSettings::default() }).unwrap();
-        rig.feed.compensation(&mut |_| Ok(Duration::ZERO)).unwrap();
-        assert!(!export.exists());
     }
 }

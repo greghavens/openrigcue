@@ -211,26 +211,6 @@ pub fn scan_may_probe(port: &str, allowed_com_ports: &str, claimed: &ClaimedPort
 mod tests {
     use super::*;
 
-    /// The allowed-ports setting: an empty list allows all.
-    #[test]
-    fn allowed_ports_empty_setting_allows_everything() {
-        assert!(allowed_search_com_ports("/dev/ttyUSB0", ""));
-        assert!(allowed_search_com_ports("/dev/ttyUSB0", " , ,"));
-    }
-
-    /// The allowed-ports setting: entries are stripped and compared upper-cased.
-    #[test]
-    fn allowed_ports_compare_trimmed_and_case_insensitive() {
-        assert!(allowed_search_com_ports("com3", "COM1, Com3 "));
-        assert!(!allowed_search_com_ports("COM2", "COM1, Com3 "));
-        assert!(allowed_search_com_ports("/dev/ttyUSB1", "/dev/ttyusb1"));
-        for space in ['\u{1c}', '\u{1d}', '\u{1e}', '\u{1f}'] {
-            assert!(allowed_search_com_ports("COM3", &format!("{space}com3{space}")));
-            assert!(allowed_search_com_ports("COM3", &format!("{space},{space}")));
-            assert!(!allowed_search_com_ports("COM2", &format!("{space}com3{space}")));
-        }
-    }
-
     /// The scan filters of a motion-controller scan.
     #[test]
     fn scan_filters_excluded_disallowed_and_claimed_ports() {

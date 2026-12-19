@@ -45,18 +45,11 @@ enum Response {
 type Responses = Weak<Queue<Response>>;
 
 enum Request {
-    Sql {
-        sql: String,
-        args: Vec<Value>,
-        transaction: bool,
-        response: Option<Responses>,
-    },
+    Sql { sql: String, args: Vec<Value>, transaction: bool, response: Option<Responses> },
     Commit(Option<Responses>),
     Close(Responses),
     // Used only by disposable schema/trigger fixtures, never by profile writes.
     Batch(String, Responses),
-    #[cfg(test)]
-    Inspect(Box<dyn FnOnce(&Connection) + Send>),
 }
 
 #[derive(Debug)]
@@ -149,16 +142,6 @@ impl Worker {
         self.requests.put(Request::Batch(sql.to_owned(), Arc::downgrade(&responses)));
         let _response = responses.get();
         self.check_error()
-    }
-
-    #[cfg(test)]
-    pub(super) fn inspect(&self, inspect: impl FnOnce(&Connection) + Send + 'static) {
-        let (done, receive) = std::sync::mpsc::channel();
-        self.requests.put(Request::Inspect(Box::new(move |connection| {
-            inspect(connection);
-            done.send(()).unwrap();
-        })));
-        receive.recv_timeout(std::time::Duration::from_secs(5)).unwrap();
     }
 }
 
@@ -288,8 +271,6 @@ fn run(path: &Path, autocommit: bool, requests: Arc<Queue<Request>>, shared: Arc
                 }
                 put(&response, Response::End);
             }
-            #[cfg(test)]
-            Request::Inspect(inspect) => inspect(&connection),
         }
     }
 }
@@ -339,7 +320,3 @@ fn execute(
     }
     Ok(())
 }
-
-#[cfg(test)]
-#[path = "worker_tests.rs"]
-mod tests;

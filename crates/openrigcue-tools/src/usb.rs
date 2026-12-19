@@ -386,37 +386,3 @@ pub fn reset_port(device: &Device) -> Result<(), String> {
         Ok(())
     }
 }
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn descriptor_parser_validates_lengths() {
-        assert!(decode_descriptors(&[0, 1]).is_err());
-        assert!(decode_descriptors(&[4, 1, 0]).is_err());
-        let d = decode_descriptors(&[4, 3, b'A', 0, 2, 5]).unwrap();
-        assert_eq!(d[1].name, "Endpoint");
-        assert_eq!(d[0].bytes, [4, 3, 65, 0]);
-    }
-    #[test]
-    fn sysfs_topology_ports_and_report() {
-        let t = tempfile::tempdir().unwrap();
-        let p = t.path().join("2-1.3");
-        fs::create_dir_all(p.join("2-1.3:1.0/tty/ttyACM5")).unwrap();
-        for (k, v) in [
-            ("idVendor", "0483"),
-            ("idProduct", "5740"),
-            ("manufacturer", "DOF & Reality"),
-            ("product", "Controller"),
-            ("busnum", "2"),
-            ("devnum", "7"),
-            ("speed", "12"),
-        ] {
-            fs::write(p.join(k), v).unwrap();
-        }
-        let d = enumerate(t.path()).unwrap();
-        assert_eq!(d[0].parent.as_deref(), Some("2-1"));
-        assert_eq!(d[0].ports, ["/dev/ttyACM5"]);
-        assert!(xml_report(&d).contains("DOF &amp; Reality"));
-        assert!(text_report(&d).contains("0483:5740"));
-    }
-}

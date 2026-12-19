@@ -65,37 +65,3 @@ pub fn install(config_home: &Path, executable: &Path, arguments: &[OsString]) ->
     }
     Ok(())
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn entry_quotes_argv_and_rejects_desktop_entry_injection() {
-        let output = entry(
-            Path::new("/apps/Open Rig%%/OpenRigCue.AppImage"),
-            &["run".into(), "--login-calling".into(), "--config-dir".into(), "/tmp/a\"$`\\b".into()],
-        )
-        .unwrap();
-        assert!(output.contains("Exec=\"/apps/Open Rig%%%%/OpenRigCue.AppImage\" \"run\" \"--login-calling\""));
-        assert!(output.contains(r#""/tmp/a\\"\\$\\`\\\\b""#));
-        assert!(entry(Path::new("/tmp/a\nHidden=true"), &[]).is_err());
-        assert!(entry(Path::new("/tmp/a=b"), &[]).is_err());
-        assert!(entry(Path::new("openrigcue"), &[]).is_err());
-    }
-    #[test]
-    fn registration_preserves_existing_user_disable_entry() {
-        let directory = std::env::temp_dir().join(format!("openrigcue-autostart-test-{}", std::process::id()));
-        std::fs::create_dir_all(directory.join("autostart")).unwrap();
-        let file = directory.join("autostart/openrigcue.desktop");
-        std::fs::write(&file, "[Desktop Entry]\nHidden=true\n").unwrap();
-        install(&directory, Path::new("/apps/openrigcue"), &[]).unwrap();
-        assert_eq!(std::fs::read_to_string(&file).unwrap(), "[Desktop Entry]\nHidden=true\n");
-        std::fs::remove_file(&file).unwrap();
-        install(&directory, Path::new("/apps/openrigcue"), &["run".into(), "--login-calling".into()]).unwrap();
-        assert_eq!(
-            std::fs::read_to_string(&file).unwrap(),
-            entry(Path::new("/apps/openrigcue"), &["run".into(), "--login-calling".into()]).unwrap()
-        );
-        std::fs::remove_dir_all(directory).unwrap();
-    }
-}

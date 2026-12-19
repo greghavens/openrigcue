@@ -8,16 +8,6 @@ use super::aircraft::Datum;
 use super::*;
 
 impl<S: Read + Write + Send + 'static> FlightSimulator<S> {
-    #[cfg(test)]
-    pub(super) fn native_answer_with(
-        &self,
-        request: &str,
-        read: impl FnMut(Datum) -> Option<f64>,
-        title: impl FnMut() -> Option<Vec<u8>>,
-    ) -> Answer {
-        self.native_answer_at(request, read, title, || {})
-    }
-
     pub(super) fn native_answer_at(
         &self,
         request: &str,

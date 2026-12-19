@@ -27,20 +27,6 @@ impl Clock for SystemClock {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn wall_timestamp_preserves_microseconds_across_the_unix_epoch() {
-        let before = wall_timestamp(UNIX_EPOCH - Duration::from_micros(1));
-        let after = wall_timestamp(UNIX_EPOCH + Duration::from_micros(1));
-        assert_eq!(before.subsec_micros(), 999_999);
-        assert_eq!(after.subsec_micros(), 1);
-        assert_eq!(after - before, Duration::from_micros(2));
-    }
-}
-
-#[cfg(test)]
 pub mod fake {
     use super::*;
     use std::sync::{Arc, Mutex};

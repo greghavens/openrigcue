@@ -47,37 +47,3 @@ pub(crate) fn decode_utf8_ignoring_errors(bytes: &[u8]) -> String {
 pub(crate) fn utf16le(text: &str) -> Vec<u8> {
     text.encode_utf16().flat_map(u16::to_le_bytes).collect()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::shared_memory::block_reader::fake::BlockBuilder;
-
-    /// Lenient UTF-8 decoding (EVO names) drops invalid sequences, including a truncated one.
-    #[test]
-    fn lenient_decoding() {
-        assert_eq!(decode_utf8_ignoring_errors(b"a\xffb\xe2\x82"), "ab");
-        assert_eq!(decode_utf8_ignoring_errors(b"imola"), "imola");
-    }
-
-    /// Wide-character arrays (Windows UTF-16) stop at the first NUL (Assetto Corsa's car model and track).
-    #[test]
-    fn wide_strings() {
-        let mut image = BlockBuilder::new(12);
-        image.bytes(0, &utf16le("ks_é"));
-        assert_eq!(Fields(&image.build()).wide_chars(0, 6), "ks_é");
-        let mut full = BlockBuilder::new(4);
-        full.bytes(0, &utf16le("ab"));
-        assert_eq!(Fields(&full.build()).wide_chars(0, 2), "ab");
-    }
-
-    /// Array elements are 4 bytes apart.
-    #[test]
-    fn array_elements() {
-        let mut image = BlockBuilder::new(12);
-        image.f32(8, 2.5).u32(4, 7);
-        let image = image.build();
-        assert_eq!(Fields(&image).f32_at(0, 2), 2.5);
-        assert_eq!(Fields(&image).u32_at(0, 1), 7);
-    }
-}

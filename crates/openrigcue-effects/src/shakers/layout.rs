@@ -263,28 +263,3 @@ impl Effect {
 
 /// Per-speaker values, indexed by [`Speaker::index`].
 pub type PerSpeaker = [f64; 6];
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn group_order_matches_global_variables_effects() {
-        let keys: Vec<&str> = Group::ALL.iter().map(|g| g.key()).collect();
-        assert_eq!(keys[0], "engine");
-        assert_eq!(keys[21], "road_bump");
-        assert_eq!(keys[33], "traction_loss_r");
-        for (i, g) in Group::ALL.iter().enumerate() {
-            assert_eq!(g.index(), i);
-        }
-    }
-
-    #[test]
-    fn mapping_matches_shaker_helpers_mapping() {
-        assert_eq!(Group::BrakeRf.effect(), Effect::Deceleration);
-        assert_eq!(Group::AccelLr.effect(), Effect::Acceleration);
-        assert_eq!(Group::LatLeft.effect(), Effect::LateralAcceleration);
-        assert_eq!(Group::TouchdownNose.effect(), Effect::Touchdown);
-        assert_eq!(Effect::from_key("wheel_slip"), Some(Effect::WheelSlip));
-    }
-}

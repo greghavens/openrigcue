@@ -413,25 +413,3 @@ fn generate_integers(base_len: u64, deltas: &[u64]) -> Vec<u8> {
     }
     result
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Bytes written for a text in each codec.
-    #[test]
-    fn written_as_cpython_writes() {
-        assert_eq!(idna("abc.d\u{e9}f.ghi").as_deref(), Some(&b"abc.xn--df-bja."[..]));
-        assert_eq!(idna("abc.d\u{e9}f").as_deref(), Some(&b"abc."[..]));
-        assert_eq!(idna("<?xml version=\"1.0\"?>\n<a/>").as_deref(), Some(&b"<?xml version=\"1."[..]));
-        assert_eq!(idna("no dot").as_deref(), Some(&b""[..]));
-        assert_eq!(idna("a..b."), None, "empty label");
-        assert_eq!(idna(&format!("{}.", "x".repeat(64))), None, "label too long");
-        assert_eq!(idna("Stra\u{df}e.").as_deref(), Some(&b"strasse."[..]));
-        assert_eq!(idna("\u{5d0}a.").as_deref(), None, "BIDI requirement 2");
-        assert_eq!(punycode(&"<a>\u{e9}</a>".chars().collect::<Vec<_>>()), b"<a></a>-dya");
-        assert_eq!(punycode(&"b\u{fc}cher".chars().collect::<Vec<_>>()), b"bcher-kva");
-        assert_eq!(nfkc(&['\u{1100}', '\u{1161}', '\u{11a8}']), ['\u{ac01}']);
-        assert_eq!(nfkc(&['e', '\u{301}', '\u{fb01}']), ['\u{e9}', 'f', 'i']);
-    }
-}

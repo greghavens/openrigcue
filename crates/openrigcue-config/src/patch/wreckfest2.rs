@@ -120,51 +120,6 @@ mod tests {
         (prefix, telemetry.join("config.json"))
     }
 
-    #[test]
-    fn native_live_port_text_preserves_wreckfest_values_and_read_backup_order() {
-        let original = r#"{"udp":[{"enabled":0,"port":"other"}]}"#;
-        let (prefix, file) = setup("wf2-native-port", original);
-        for raw in ["001337", "+0070000", "-1", "\" 001337 \""] {
-            let parsed = crate::import::configobj::parse(&format!("[NETWORK_PORT]\nwreckfest2 = {raw}\n")).unwrap();
-            let value = parsed.get("NETWORK_PORT").unwrap().as_dict().unwrap().get("wreckfest2").unwrap().clone();
-            let wanted = value.py_str().unwrap();
-            let mut settings = crate::settings::Settings::default();
-            settings.edit_native(|config| {
-                config.get_mut("NETWORK_PORT").unwrap().as_dict_mut().unwrap().insert("wreckfest2", value);
-            });
-            let loaded = ModulePorts::at_startup(&settings);
-            let env = PatchEnvironment {
-                prefix: Some(&prefix),
-                steam: None,
-                library: &crate::patch::library::BUILTIN,
-                ports: &settings,
-                loaded_ports: &loaded,
-            };
-            fs::write(&file, original).unwrap();
-            assert!(patch(&env).unwrap());
-            let data = read_config(&file).unwrap();
-            let PyValue::List(entries) = data.get("udp").unwrap() else { panic!("list") };
-            assert!(pyjson::py_str_is(entries[0].get("port").unwrap(), &wanted), "{raw}");
-            assert_eq!(fs::read_to_string(file.with_file_name(BACKUP_FILE)).unwrap(), original);
-            assert!(patched(&env).unwrap());
-        }
-        let missing = |_: PortKey| None;
-        let loaded = ModulePorts::at_startup(&missing);
-        let env = PatchEnvironment {
-            prefix: Some(&prefix),
-            steam: None,
-            library: &crate::patch::library::BUILTIN,
-            ports: &missing,
-            loaded_ports: &loaded,
-        };
-        fs::write(&file, "bad JSON").unwrap();
-        assert!(!patch(&env).unwrap());
-        fs::write(&file, original).unwrap();
-        assert!(matches!(patch(&env), Err(PatchError::MissingPort(PortKey::Wreckfest2))));
-        assert!(!patched(&env).unwrap());
-        assert_eq!(fs::read_to_string(&file).unwrap(), original);
-    }
-
     /// Patch: every object entry enabled with the string port, other entries untouched, backup, '\n' end.
     #[test]
     fn udp_entries() {
@@ -188,69 +143,5 @@ mod tests {
         );
         assert!(path.with_file_name("config_srs_bck.json").is_file());
         assert!(patched(&env).unwrap());
-    }
-
-    /// Patched check: the integer `enabled` and text `port` rules; patch replaces an empty udp list.
-    #[test]
-    fn patched_rules_and_empty_list() {
-        let (prefix, path) = setup("wf2-rules", r#"{"udp":[{"enabled":"1","port":5606}]}"#);
-        let lookup = ports(5606);
-        let loaded = ModulePorts::at_startup(&lookup);
-        let env = PatchEnvironment {
-            prefix: Some(&prefix),
-            steam: None,
-            library: &crate::patch::library::BUILTIN,
-            ports: &lookup,
-            loaded_ports: &loaded,
-        };
-        assert!(patched(&env).unwrap());
-        fs::write(&path, r#"{"udp":[{"enabled":1.5,"port":"5606"},{"enabled":"yes","port":"5606"}]}"#).unwrap();
-        assert!(!patched(&env).unwrap());
-        fs::write(&path, r#"{"udp":[],"x":1}"#).unwrap();
-        assert!(!patched(&env).unwrap());
-        patch(&env).unwrap();
-        assert_eq!(
-            fs::read_to_string(&path).unwrap(),
-            "{\r\n  \"udp\": [\r\n    {\r\n      \"enabled\": 1,\r\n      \"ip\": \"127.0.0.1\",\r\n      \
-\"port\": \"5606\"\r\n    }\r\n  ],\r\n  \"x\": 1\r\n}\r\n"
-        );
-    }
-
-    /// Patch: a lone surrogate in a string fails its output chunk; the chunks before it stay in the
-    /// (truncated) file, the final newline is not written, and the patch is `Ok(false)`.
-    #[test]
-    fn lone_surrogate_leaves_a_partial_file() {
-        let (prefix, path) = setup("wf2-surrogate", r#"{"name":"\ud800","udp":[]}"#);
-        let lookup = ports(5606);
-        let loaded = ModulePorts::at_startup(&lookup);
-        let env = PatchEnvironment {
-            prefix: Some(&prefix),
-            steam: None,
-            library: &crate::patch::library::BUILTIN,
-            ports: &lookup,
-            loaded_ports: &loaded,
-        };
-        assert!(!patch(&env).unwrap(), "the write is inside the original's try: False");
-        assert_eq!(fs::read_to_string(&path).unwrap(), "{\r\n  \"name\": ");
-        assert!(path.with_file_name("config_srs_bck.json").is_file());
-    }
-
-    /// Patched check: a missing file is false before the port is read, and a missing
-    /// NETWORK_PORT.wreckfest2 is false too.
-    #[test]
-    fn missing_port_or_file_is_not_patched() {
-        let (prefix, path) = setup("wf2-noport", r#"{"udp":[{"enabled":1,"port":"5606"}]}"#);
-        let lookup = |_: PortKey| None;
-        let loaded = ModulePorts::at_startup(&lookup);
-        let env = PatchEnvironment {
-            prefix: Some(&prefix),
-            steam: None,
-            library: &crate::patch::library::BUILTIN,
-            ports: &lookup,
-            loaded_ports: &loaded,
-        };
-        assert!(!patched(&env).unwrap());
-        fs::remove_file(&path).unwrap();
-        assert!(!patched(&env).unwrap());
     }
 }

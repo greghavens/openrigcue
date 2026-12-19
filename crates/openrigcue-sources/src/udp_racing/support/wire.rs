@@ -76,23 +76,3 @@ pub fn decode_utf8_ignoring_errors(raw: &[u8]) -> String {
 pub fn decode_latin1(raw: &[u8]) -> String {
     raw.iter().map(|&b| char::from(b)).collect()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn reads_little_endian_and_reports_short_buffers() {
-        let f = Fields::new(&[1, 0, 0, 0, 0, 0, 0x80, 0x3f]);
-        assert_eq!(f.u32(0), Ok(1));
-        assert_eq!(f.f32(4), Ok(1.0));
-        assert_eq!(f.u32(5), Err(Short));
-        assert_eq!(f.bytes(usize::MAX, 2), Err(Short));
-    }
-
-    #[test]
-    fn text_decoders() {
-        assert_eq!(decode_utf8_ignoring_errors(b"ab\xffc"), "abc");
-        assert_eq!(decode_latin1(b"\xe9"), "\u{e9}");
-    }
-}

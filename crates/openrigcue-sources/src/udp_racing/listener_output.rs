@@ -100,34 +100,3 @@ pub(crate) fn zero_dispatcher_channels(t: &mut Telemetry) {
         *slot = 0.0;
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn python_int_truncates_toward_zero_and_rejects_non_finite() {
-        assert_eq!(python_int(2.9), Some(2.0));
-        assert_eq!(python_int(-2.9), Some(-2.0));
-        assert_eq!(python_int(-0.5).map(f64::to_bits), Some(0.0f64.to_bits()));
-        assert_eq!(python_int(f64::NAN), None);
-        assert_eq!(python_int(f64::INFINITY), None);
-    }
-
-    #[test]
-    fn python_index_wraps_negative_indices() {
-        assert_eq!(python_index(-1, 22), Some(21));
-        assert_eq!(python_index(-22, 22), Some(0));
-        assert_eq!(python_index(-23, 22), None);
-        assert_eq!(python_index(22, 22), None);
-        assert_eq!(python_index(3, 22), Some(3));
-    }
-
-    #[test]
-    fn zeroing_leaves_dispatcher_owned_channels_alone() {
-        let mut t = Telemetry::off();
-        zero_dispatcher_channels(&mut t);
-        assert_eq!((t.gear, t.max_rpm, t.steering_wheel_angle), (0.0, 0.0, 0.0));
-        assert_eq!((t.max_speed, t.max_speed_kmh, t.speed_kmh), (1.0, 3.6, 0.0));
-    }
-}

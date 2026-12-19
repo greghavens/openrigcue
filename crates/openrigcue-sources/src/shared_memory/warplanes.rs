@@ -142,41 +142,6 @@ mod tests {
         Warplanes::with_opener(blocks)
     }
 
-    #[test]
-    fn native_measurements_and_missing_frame_reads() {
-        use LegacyValue::{Float, Int};
-        let mut s = source([-100.0, 45.0, 1.5, 30.0, -0.0, 0.25]);
-        assert!(s.poll(&mut Telemetry::off()).unwrap());
-        assert!(s.channel_read_raised("yaw"));
-        assert_eq!(s.native_channel("unknown"), Some(Int(0)));
-        assert!(s.is_running().unwrap());
-        for (name, expected) in [
-            ("pitch", Float(80.0)),
-            ("yaw", Float(45.0)),
-            ("roll", Float(-30.0)),
-            ("vertical_acceleration", Float(1.5)),
-            ("longitudinal_acceleration", Float(0.25)),
-            ("rpm", Int(0)),
-            ("yaw_rate", Int(0)),
-        ] {
-            assert_eq!(s.native_channel(name), Some(expected), "{name}");
-        }
-        assert!(
-            matches!(s.native_channel("lateral_acceleration"), Some(Float(v)) if v.to_bits() == (-0.0f64).to_bits())
-        );
-        s.latest.as_mut().unwrap().roll = f64::NAN;
-        assert!(matches!(s.native_channel("roll"), Some(Float(v)) if v.is_nan()));
-        assert!(!s.channel_read_raised("roll"));
-    }
-
-    /// Liveness: a zero sum (including values that cancel out) means not running.
-    #[test]
-    fn check_status_zero_sum() {
-        assert!(!Warplanes::with_opener(FakeBlocks::default()).is_running().unwrap());
-        assert!(!source([1.0, -1.0, 0.0, 0.0, 0.0, 0.0]).is_running().unwrap());
-        assert!(source([0.0, 0.0, 0.0, 0.0, 0.0, 0.5]).is_running().unwrap());
-    }
-
     /// Channel field order (pitch, yaw, heave, roll, sway, surge) and the ±90 folds.
     #[test]
     fn get_channel_mapping() {

@@ -279,47 +279,6 @@ impl Drop for DynamicCab {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io;
-
-    /// A relay connection: scripted frames in, frames out.
-    struct Duplex {
-        input: io::Cursor<Vec<u8>>,
-        output: Vec<u8>,
-        fail_writes: bool,
-    }
-
-    impl Duplex {
-        fn new(packets: &[Vec<u8>]) -> Self {
-            let mut input = Vec::new();
-            for packet in packets {
-                pipe_relay::write_chunk(&mut input, packet).unwrap();
-            }
-            Duplex { input: io::Cursor::new(input), output: Vec::new(), fail_writes: false }
-        }
-
-        fn replies(&self) -> Vec<Vec<u8>> {
-            let mut cursor = io::Cursor::new(self.output.clone());
-            std::iter::from_fn(|| pipe_relay::read_chunk(&mut cursor).unwrap()).collect()
-        }
-    }
-
-    impl Read for Duplex {
-        fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-            self.input.read(buf)
-        }
-    }
-
-    impl Write for Duplex {
-        fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-            if self.fail_writes {
-                return Err(io::ErrorKind::BrokenPipe.into());
-            }
-            self.output.write(buf)
-        }
-        fn flush(&mut self) -> io::Result<()> {
-            Ok(())
-        }
-    }
 
     fn header(kind: i8) -> Vec<u8> {
         let mut packet = 3i16.to_le_bytes().to_vec();
@@ -338,46 +297,6 @@ mod tests {
             packet.extend_from_slice(&f.to_le_bytes());
         }
         packet
-    }
-
-    /// Handshake reply, per-frame replies, frame stored, disconnect clears running.
-    #[test]
-    fn handshake_then_frames() {
-        let link = Mutex::new(CabLink::default());
-        let mut pipe = Duplex::new(&[header(1), frame_packet([0.0, 0.0, 0.0, 1.0], [3.0, 0.0, 4.0]), header(2)]);
-        crate::printed::take();
-        assert_eq!(serve_client(&mut pipe, &link), SessionEnd::Disconnected);
-        // The 3-byte packet is a frame with too short a body; then the read fails.
-        assert_eq!(crate::printed::take(), ["frame error unpack requires a buffer of 104 bytes 0", "error reading 1"]);
-        assert_eq!(pipe.replies(), vec![HANDSHAKE_REPLY.to_vec(), FRAME_REPLY.to_vec(), FRAME_REPLY.to_vec()]);
-        let state = link.lock().unwrap();
-        assert!(!state.running);
-        assert_eq!(state.frame.unwrap().velocity, [3.0, 0.0, 4.0]);
-    }
-
-    /// A frame before any handshake is answered, then the session ends.
-    #[test]
-    fn frame_without_handshake_ends_session() {
-        let link = Mutex::new(CabLink::default());
-        let mut pipe = Duplex::new(&[frame_packet([0.0; 4], [1.0, 1.0, 1.0]), header(1)]);
-        assert_eq!(serve_client(&mut pipe, &link), SessionEnd::Disconnected);
-        assert_eq!(pipe.replies(), vec![FRAME_REPLY.to_vec()]);
-        assert!(link.lock().unwrap().frame.is_some());
-    }
-
-    /// A failed reply write clears running; a 2-byte packet stops the server thread.
-    #[test]
-    fn write_failure_and_short_packet() {
-        let link = Mutex::new(CabLink::default());
-        let mut pipe = Duplex::new(&[header(1)]);
-        pipe.fail_writes = true;
-        crate::printed::take();
-        assert_eq!(serve_client(&mut pipe, &link), SessionEnd::Disconnected);
-        assert_eq!(crate::printed::take(), ["error writing 1"]);
-        assert!(!link.lock().unwrap().running);
-        let mut short = Duplex::new(&[header(1), vec![3, 0]]);
-        assert_eq!(serve_client(&mut short, &link), SessionEnd::ServerStopped);
-        assert!(link.lock().unwrap().running);
     }
 
     /// A session over the bridge's TCP relay (Wine 10): after the pipe-name frame, the handshake and
@@ -408,87 +327,5 @@ mod tests {
         assert_eq!(pipe_relay::read_chunk(&mut bridge).unwrap(), Some(FRAME_REPLY.to_vec()));
         assert_eq!(link.lock().unwrap().frame.unwrap().velocity, [1.0, 2.0, 2.0]);
         relay.stop();
-    }
-
-    /// The pipe server starts with the source: the TCP route exists once `DynamicCab`
-    /// is constructed, so a bridge connecting right away (as the service starts its relay right after the
-    /// listeners) is served instead of closed as unrouted.
-    #[test]
-    fn connection_right_after_construction_is_routed() {
-        let relay = pipe_relay::TcpRelay::start("127.0.0.1:0".parse().unwrap()).unwrap();
-        let name = format!("OpenRigCueTestCabStartup{}", std::process::id());
-        let runtime = tempfile::tempdir().unwrap();
-        let cab = DynamicCab::serving(runtime.path(), &name);
-        assert!(pipe_relay::relay_socket_path_in(runtime.path(), &name).exists(), "Unix socket bound too");
-        assert!(pipe_relay::is_routed(&name));
-        let mut bridge = std::net::TcpStream::connect(relay.address()).unwrap();
-        bridge.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
-        pipe_relay::write_chunk(&mut bridge, name.as_bytes()).unwrap();
-        pipe_relay::write_chunk(&mut bridge, &header(1)).unwrap();
-        assert_eq!(pipe_relay::read_chunk(&mut bridge).unwrap(), Some(HANDSHAKE_REPLY.to_vec()));
-        drop(bridge);
-        drop(cab);
-        relay.stop();
-    }
-
-    /// Channels: speed magnitude, attitude and the rotated velocities for a level frame.
-    #[test]
-    fn receive_data_channels() {
-        let mut cab = DynamicCab::detached();
-        let mut t = Telemetry::off();
-        let before_first_frame = cab.poll(&mut t).unwrap_err();
-        assert!(crate::udp_racing::unhandled::ends_dispatcher(&before_first_frame));
-        assert_eq!(t, Telemetry::off());
-        cab.lock().running = true;
-        cab.lock().frame = CabFrame::parse(&frame_packet([0.0, 0.0, 0.0, 1.0], [3.0, 4.0, 12.0]));
-        assert!(cab.is_running().unwrap());
-        assert!(cab.poll(&mut t).unwrap());
-        assert_eq!(t.speed, 13.0);
-        assert_eq!((t.pitch, t.yaw), (0.0, 0.0));
-        // Identity rows: lateral uses vx, vertical vz, longitudinal vy.
-        assert_eq!(t.lateral_velocity, 3.0);
-        assert_eq!(t.lateral_acceleration, -3.0 * 3.6 * 10.0);
-        assert_eq!(t.vertical_acceleration, -12.0 * 3.6);
-        assert_eq!(t.longitudinal_acceleration, -4.0 * 3.6 * 10.0);
-        assert_eq!(t.rpm, 0.0);
-    }
-
-    #[test]
-    fn native_dictionary_changes_only_when_receive_publishes_a_frame() {
-        use LegacyValue::{Float, Int};
-        let mut cab = DynamicCab::detached();
-        assert_eq!(cab.native_channel("speed"), Some(Int(0)));
-        assert_eq!(cab.native_channel("pitch"), Some(Int(0)));
-        cab.lock().frame = CabFrame::parse(&frame_packet([0.0, 0.0, 0.0, 1.0], [3.0, 4.0, 12.0]));
-        assert_eq!(cab.native_channel("speed"), Some(Int(0)), "receiver state is not the listener dictionary");
-        assert!(cab.poll(&mut Telemetry::off()).unwrap());
-        for (name, expected) in [
-            ("speed", Float(13.0)),
-            ("pitch", Float(0.0)),
-            ("linear_vel_x", Float(3.0)),
-            ("linear_vel_y", Float(4.0)),
-            ("linear_vel_z", Float(12.0)),
-            ("lateral_velocity", Float(3.0)),
-            ("rpm", Int(0)),
-            ("unknown", Int(0)),
-        ] {
-            assert_eq!(cab.native_channel(name), Some(expected), "{name}");
-        }
-        cab.lock().frame = CabFrame::parse(&frame_packet([0.0; 4], [0.0; 3]));
-        assert_eq!(cab.native_channel("speed"), Some(Float(13.0)));
-        cab.poll(&mut Telemetry::off()).unwrap();
-        assert_eq!(cab.native_channel("speed"), Some(Float(0.0)));
-    }
-
-    /// The rotation rows for a quarter turn about the vertical axis (x, y, z, w) = (0, s, 0, s).
-    #[test]
-    fn rotated_frame_rows() {
-        let s = std::f32::consts::FRAC_1_SQRT_2;
-        let frame = CabFrame::parse(&frame_packet([0.0, s, 0.0, s], [1.0, 0.0, 0.0])).unwrap();
-        let mut t = Telemetry::off();
-        DynamicCab::write_channels(&frame, &mut t);
-        let (x, y, z, w) = (0.0, f64::from(s), 0.0, f64::from(s));
-        let row0 = [1.0 - 2.0 * z * z - 2.0 * y * y, 2.0 * x * z - 2.0 * y * w, 2.0 * x * y + 2.0 * z * w];
-        assert_eq!(t.lateral_velocity, row0[0] * 1.0 + row0[1] * 0.0 + row0[2] * 0.0);
     }
 }

@@ -17,8 +17,5 @@ serialport.workspace = true
 rand.workspace = true
 socket2 = "0.6"
 
-[dev-dependencies]
-serde_json = "1"
-
 [lints]
 workspace = true

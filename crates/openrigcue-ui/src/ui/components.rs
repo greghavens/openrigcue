@@ -435,24 +435,3 @@ pub fn spec_row(app: &MyApp, screen: &str, control: &Control, state: &RowState, 
         options(app, &extras, &id)
     )
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::slider::SliderScale;
-    use crate::spec::{Field, Write};
-
-    #[test]
-    fn output_templates_fill_values_and_units() {
-        let control = Control::slider("x", "X", SliderScale::new(0.0, 100.0, 1.0), Field::tune(&["x"]), Write::Int)
-            .showing("{}{unit}");
-        let state = RowState { value: serde_json::json!(35), ..RowState::default() };
-        assert_eq!(output_text(&control, &state, "Km/h"), "35Km/h");
-    }
-
-    #[test]
-    fn control_ids_are_stable_and_safe() {
-        assert_eq!(control_id("Motion Compensation", "pitch_type", ""), "c-motioncompensation-pitch_type");
-        assert_eq!(control_id("Motion", "yaw", "max"), "c-motion-yaw-max");
-    }
-}

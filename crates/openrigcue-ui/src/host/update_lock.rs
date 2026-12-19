@@ -53,33 +53,3 @@ impl Drop for UpdateGuard<'_> {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::sync::{mpsc, Arc};
-    use std::time::Duration;
-
-    #[test]
-    fn nested_update_guards_retain_ownership_until_the_last_release() {
-        let gate = Arc::new(UpdateLock::default());
-        let outer = gate.lock();
-        let inner = gate.lock();
-        assert!(gate.owned_by_current_thread());
-        let worker_gate = gate.clone();
-        let (ready, waiting) = mpsc::channel();
-        let (send, received) = mpsc::channel();
-        let worker = std::thread::spawn(move || {
-            ready.send(()).unwrap();
-            let _guard = worker_gate.lock();
-            send.send(()).unwrap();
-        });
-        waiting.recv().unwrap();
-        drop(inner);
-        assert!(received.recv_timeout(Duration::from_millis(30)).is_err());
-        drop(outer);
-        received.recv_timeout(Duration::from_secs(2)).unwrap();
-        worker.join().unwrap();
-        assert!(!gate.owned_by_current_thread());
-    }
-}

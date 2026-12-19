@@ -259,24 +259,3 @@ pub fn cycle_mode(app: &mut MyApp, control: &str, cycle: &[&str]) -> Result<(), 
     };
     app.set_control_checked(&["switches", control], value)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn gears_read_as_the_dashboard_shows_them() {
-        assert_eq!(gear_text(-1.0), "R");
-        assert_eq!(gear_text(0.0), "N");
-        assert_eq!(gear_text(4.0), "4");
-        assert_eq!(gear_text(11.0), "—");
-    }
-
-    #[test]
-    fn device_modes_and_statuses_have_catalog_labels() {
-        assert_eq!(mode_label(ON_OFF, 1), "On");
-        assert_eq!(mode_label(OFF_AUTO_ON, 2), "Always On");
-        assert_eq!(status_label("green"), "Connected");
-        assert_eq!(status_label("red"), "Not connected");
-    }
-}

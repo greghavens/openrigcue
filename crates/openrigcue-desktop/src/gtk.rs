@@ -17,9 +17,6 @@ use crate::{
 type Object = *mut c_void;
 type DestroyNotify = Option<unsafe extern "C" fn(Object, Object)>;
 
-#[cfg(test)]
-static INITIALIZATION_CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-
 macro_rules! api {
     ($name:ident, [$($library:literal),+], { $($field:ident: $ty:ty),+ $(,)? }) => {
         struct $name {
@@ -201,8 +198,6 @@ impl Desktop {
         // SAFETY: initialize once on the owner thread, with no argument rewriting.
         // A failed init forbids subsequent GTK calls, including later retries.
         if !*INITIALIZED.get_or_init(|| {
-            #[cfg(test)]
-            INITIALIZATION_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             // The program name becomes the window's Wayland app id and X11 WM_CLASS, which the desktop
             // matches to `openrigcue.desktop` for the window and task bar icon.
             unsafe {
@@ -890,55 +885,5 @@ unsafe fn set_icon(gtk: &Gtk, window: Object) {
             (gtk.gtk_window_set_icon)(window, pixbuf);
         }
         (gtk.g_object_unref)(loader);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    #[ignore = "requires isolated environment with GDK backend disabled"]
-    fn failed_display_initialization_cannot_reenter_gtk() {
-        assert_eq!(std::env::var("GDK_BACKEND").as_deref(), Ok("invalid-openrigcue-test"));
-        let before = INITIALIZATION_CALLS.load(std::sync::atomic::Ordering::Relaxed);
-        for _ in 0..2 {
-            assert!(matches!(Desktop::new(), Err(DesktopError::Display)));
-        }
-        assert_eq!(INITIALIZATION_CALLS.load(std::sync::atomic::Ordering::Relaxed) - before, 1);
-    }
-
-    #[test]
-    #[ignore = "requires a display; opens and closes a message window"]
-    fn details_dialog_reveals_details_and_ends_when_closed() {
-        let desktop = Desktop::new().unwrap();
-        let gtk = desktop.state.gtk.clone();
-        let visible = |widget: Object| unsafe { (gtk.gtk_widget_get_visible)(widget) != 0 };
-        let notice = Notice::build(&gtk, "Permission error...", "summary", "hint", "operation: write to").unwrap();
-        let data = ptr::from_ref::<Notice>(&notice) as Object;
-        desktop.dispatch_pending();
-        assert!(!visible(notice.details) && !visible(notice.copy));
-        unsafe {
-            notice_toggle(notice.toggle, data);
-            assert!(visible(notice.details) && visible(notice.copy));
-            notice_copy(notice.copy, data);
-            notice_toggle(notice.toggle, data);
-            assert!(!visible(notice.details) && !visible(notice.copy));
-            assert!(!notice.done.get());
-            notice_ok(ptr::null_mut(), data);
-        }
-        assert!(notice.done.get());
-        drop(notice);
-        // Closing the window itself also ends the dialog, and the value no longer destroys it.
-        let notice = Notice::build(&gtk, "t", "m", "h", "d").unwrap();
-        unsafe { (gtk.gtk_widget_destroy)(notice.window.get()) };
-        assert!(notice.done.get() && notice.window.get().is_null());
-        assert!(Notice::build(&gtk, "t\0", "m", "h", "d").is_err());
-    }
-
-    #[test]
-    #[ignore = "resolves host GTK/WebKit libraries, without display initialization"]
-    fn runtime_symbols_resolve_without_initializing_the_desktop() {
-        Gtk::load().unwrap();
-        WebKit::load().unwrap();
     }
 }

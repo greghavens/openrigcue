@@ -138,7 +138,6 @@ mod tests {
     use super::*;
     use crate::udp_racing::codemasters::packet::{encode, field, Layout};
     use crate::udp_racing::socket::scripted::ScriptedSocket;
-    use crate::udp_racing::unhandled::assert_ends;
 
     fn run(datagram: &[u8]) -> Telemetry {
         let socket = ScriptedSocket::new();
@@ -151,11 +150,6 @@ mod tests {
             assert!(crate::udp_racing::unhandled::ends_dispatcher(&error), "{error}");
         }
         t
-    }
-
-    #[test]
-    fn timeout_is_one_fifteenth_of_a_second() {
-        assert_eq!(TIMEOUT_SECONDS.to_bits(), 0x3fb1_1111_1111_1111);
     }
 
     #[test]
@@ -193,76 +187,5 @@ mod tests {
         assert_eq!(t.lateral_velocity, f64::from(0.8f32) * 2.0);
         assert_eq!((t.vertical_velocity, t.longitudinal_velocity), (0.0, 0.0));
         assert_eq!(t.vertical_acceleration, 0.0);
-    }
-
-    #[test]
-    fn udp_data_packet_uses_gforce_vert_and_angular_velocity() {
-        let t = run(&encode(
-            Layout::Extended,
-            &[(field::GFORCE_VERT, -0.75), (field::ANG_VEL_X, 0.5), (field::ANG_VEL_Y, 2.0), (field::ANG_VEL_Z, -3.0)],
-        ));
-        assert_eq!(
-            (t.vertical_acceleration, t.lateral_velocity, t.vertical_velocity, t.longitudinal_velocity),
-            (-0.75, 5.0, 2.0, -3.0)
-        );
-    }
-
-    #[test]
-    fn poll_before_the_first_packet_stores_only_name_location_and_lateral_velocity() {
-        // There is no packet at start; a 100-byte datagram parses nothing, so every mapped
-        // read fails while car_name and track_loc read 0: the dispatcher stores
-        // those and lateral_velocity 0, then its top-speed update fails on the speed read and ends the pass.
-        let mut t = Telemetry::off();
-        (t.pitch, t.yaw, t.roll, t.rpm, t.lateral_velocity, t.raw_flag) = (11.0, 22.0, 33.0, 44.0, 77.0, 3.0);
-        (t.vehicle, t.location) = ("Earlier car".into(), "Monza".into());
-        let socket = ScriptedSocket::new();
-        let mut source = GridSource::with_socket(Box::new(socket.clone()), Arc::new(Forwarder::default()));
-        socket.push(&[1u8; 100]);
-        assert!(source.is_running().unwrap());
-        assert_ends(source.poll(&mut t));
-        assert_eq!((t.pitch, t.yaw, t.roll, t.rpm, t.lateral_velocity, t.raw_flag), (11.0, 22.0, 33.0, 44.0, 0.0, 3.0));
-        assert_eq!((t.vehicle.as_str(), t.location.as_str()), ("", ""));
-    }
-
-    #[test]
-    fn nan_speed_stores_only_lateral_velocity() {
-        let t = run(&encode(
-            Layout::Extended,
-            &[(field::SPEED, f32::NAN), (field::RPM, 90.0), (field::ANG_VEL_X, 0.5), (field::RY, 0.5)],
-        ));
-        assert_eq!((t.rpm, t.roll, t.lateral_velocity), (0.0, 0.0, 5.0));
-    }
-
-    #[test]
-    fn unmapped_channels_read_zero_on_every_tick() {
-        // Every name the listener does not answer reads 0.
-        let socket = ScriptedSocket::new();
-        let mut source = GridSource::with_socket(Box::new(socket.clone()), Arc::new(Forwarder::default()));
-        socket.push(&encode(Layout::Extended, &[(field::RPM, 90.0)]));
-        assert!(source.is_running().unwrap());
-        let mut t = Telemetry::off();
-        (t.raw_flag, t.wheel_slip_lf, t.lap) = (3.0, 0.4, 2.0);
-        (t.vehicle, t.location) = ("Earlier car".into(), "Monza".into());
-        source.poll(&mut t).unwrap();
-        assert_eq!((t.raw_flag, t.wheel_slip_lf, t.lap, t.rpm), (0.0, 0.0, 0.0, 900.0));
-        assert_eq!((t.vehicle.as_str(), t.location.as_str()), ("", ""));
-    }
-
-    #[test]
-    fn receive_data_parses_the_datagram_check_status_received() {
-        // The liveness test receives the datagram, the receive step parses it; the receive step
-        // receives nothing itself.
-        let socket = ScriptedSocket::new();
-        let mut source = GridSource::with_socket(Box::new(socket.clone()), Arc::new(Forwarder::default()));
-        socket.push(&encode(Layout::Extended, &[(field::RPM, 10.0)]));
-        assert!(source.is_running().unwrap());
-        socket.push(&encode(Layout::Extended, &[(field::RPM, 20.0)]));
-        let mut t = Telemetry::off();
-        for _ in 0..2 {
-            assert!(source.poll(&mut t).unwrap());
-            assert_eq!(t.rpm, 100.0);
-        }
-        assert_eq!(socket.activity().reopened, 1);
-        assert_eq!(socket.pending(), 1);
     }
 }

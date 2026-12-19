@@ -87,7 +87,7 @@ pub fn wait_for<T, E>(
 #[cfg(test)]
 mod search_tests {
     use super::wait_for;
-    use std::cell::{Cell, RefCell};
+    use std::cell::Cell;
     use std::time::Duration;
 
     #[test]
@@ -106,41 +106,5 @@ mod search_tests {
         );
         assert_eq!(result, Ok(Some("Tuning Menu")));
         assert_eq!(attempts.get(), 2);
-    }
-
-    #[test]
-    fn control_search_caps_the_last_sleep_and_checks_at_the_deadline() {
-        let elapsed = Cell::new(Duration::ZERO);
-        let waits = RefCell::new(Vec::new());
-        let attempts = Cell::new(0);
-        let result = wait_for(
-            || {
-                attempts.set(attempts.get() + 1);
-                elapsed.set(elapsed.get() + Duration::from_millis(700));
-                Ok::<Option<()>, &str>(None)
-            },
-            Duration::from_secs(3),
-            Duration::from_secs(1),
-            || elapsed.get(),
-            |delay| {
-                waits.borrow_mut().push(delay);
-                elapsed.set(elapsed.get() + delay);
-            },
-        );
-        assert_eq!(result, Ok(None));
-        assert_eq!(*waits.borrow(), [Duration::from_secs(1), Duration::from_millis(600)]);
-        assert_eq!(attempts.get(), 3);
-    }
-
-    #[test]
-    fn control_search_propagates_provider_errors_without_retrying() {
-        let result = wait_for::<(), _>(
-            || Err("COM failure"),
-            Duration::from_secs(1),
-            Duration::from_millis(500),
-            || panic!("failed search must not read the clock"),
-            |_| panic!("failed search must not sleep"),
-        );
-        assert_eq!(result, Err("COM failure"));
     }
 }

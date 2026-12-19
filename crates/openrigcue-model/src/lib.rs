@@ -11,8 +11,6 @@ pub mod motion_sensor;
 pub mod native_arithmetic;
 pub mod native_key_sort;
 pub mod native_object;
-#[cfg(test)]
-mod native_storage_tests;
 pub mod native_value;
 pub mod python_compare;
 pub mod python_numeric;

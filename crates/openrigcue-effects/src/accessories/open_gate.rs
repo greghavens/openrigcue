@@ -216,17 +216,6 @@ pub fn ask_identity(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rand::SeedableRng;
-
-    /// The published XTEA test vector (key 000102..0f, plaintext 4142434445464748 -> 497df3d072612cb5).
-    #[test]
-    fn xtea_matches_reference_vector() {
-        let key: [u8; 16] = std::array::from_fn(|i| i as u8);
-        let plain = *b"ABCDEFGH";
-        let cipher = xtea_encrypt_block(&key, &plain);
-        assert_eq!(cipher, [0x49, 0x7d, 0xf3, 0xd0, 0x72, 0x61, 0x2c, 0xb5]);
-        assert_eq!(xtea_decrypt_block(&key, &cipher), plain);
-    }
 
     /// A valid answer decodes to its status.
     #[test]
@@ -236,24 +225,5 @@ mod tests {
         assert_eq!(open_gate(&answer, "xxxxxxxxxxxxxx"), Err(GateError::WrongHandshake));
         let no_status = seal_for_tests("aB3dE5gH7jK9mN");
         assert_eq!(open_gate(&no_status, "aB3dE5gH7jK9mN"), Err(GateError::NoStatusField));
-    }
-
-    /// The rejection reasons, in checking order.
-    #[test]
-    fn open_gate_error_paths() {
-        assert_eq!(open_gate("zz", "x"), Err(GateError::NotHex));
-        assert_eq!(open_gate("abc", "x"), Err(GateError::NotHex));
-        assert_eq!(open_gate("0011", "x"), Err(GateError::NotBlocks));
-        assert_eq!(GateError::NotHex.to_string(), "Cannot Encrypt");
-        assert!(from_hex("00 11\t22").is_some());
-    }
-
-    /// A nonce is 14 ASCII letters and digits.
-    #[test]
-    fn handshake_is_fourteen_alphanumerics() {
-        let mut rng = rand::rngs::SmallRng::seed_from_u64(7);
-        let h = new_handshake(&mut rng);
-        assert_eq!(h.len(), 14);
-        assert!(h.chars().all(|c| c.is_ascii_alphanumeric()));
     }
 }

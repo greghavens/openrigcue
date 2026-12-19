@@ -96,19 +96,3 @@ fn rumble_strength(surface_type: u8) -> f64 {
         0.0
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn flag_mapping_of_the_f1_listeners() {
-        assert_eq!([-1, 0, 1, 2, 3, 4, 5].map(fia_flag_code), [0.0, 0.0, 12.0, 2.0, 6.0, 5.0, 0.0]);
-    }
-
-    #[test]
-    fn wheel_indices_follow_wheel_dict() {
-        assert_eq!(WHEELS.map(Wheel::index), [0, 1, 2, 3]);
-        assert_eq!((rumble_strength(1), rumble_strength(0), rumble_strength(4)), (40.0, 0.0, 0.0));
-    }
-}

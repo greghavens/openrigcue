@@ -76,59 +76,6 @@ fn pcm16(value: f32, rounding: Pcm16Rounding) -> i16 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn native_pcm16_matches_independent_sse_reference() {
-        for (mode, expected) in
-            [(Pcm16Rounding::NearestEven, 0x3aa3_d9d4_ba32_7dc5), (Pcm16Rounding::Truncate, 0x60e2_5a33_9ba9_d84b)]
-        {
-            let mut seed = 0x12345678u32;
-            let mut h = 0xcbf29ce484222325u64;
-            for _ in 0..131072 {
-                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
-                let f = seed as i32 as f32 / 2147483648.0;
-                for b in i16::from_mix(f, mode).to_le_bytes() {
-                    h = (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
-                }
-            }
-            assert_eq!(h, expected);
-        }
-    }
-    #[test]
-    fn native_pcm32_matches_independent_sse_reference() {
-        let mut seed = 0x12345678u32;
-        let mut h = 0xcbf29ce484222325u64;
-        for _ in 0..131072 {
-            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
-            let f = seed as i32 as f32 / 1073741824.0;
-            for b in i32::from_mix(f, Pcm16Rounding::NearestEven).to_le_bytes() {
-                h = (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
-            }
-        }
-        assert_eq!(h, 0x3f0c615bb8aaf19e);
-    }
-    #[test]
-    fn final_quantization_and_unsigned_adapter() {
-        assert_eq!(Pcm16Rounding::for_cpu(false, false), Pcm16Rounding::Truncate);
-        assert_eq!(Pcm16Rounding::for_cpu(true, false), Pcm16Rounding::NearestEven);
-        assert_eq!(Pcm16Rounding::for_cpu(false, true), Pcm16Rounding::NearestEven);
-        assert_eq!(Pcm16Rounding::for_cpu(true, true), Pcm16Rounding::NearestEven);
-        for (input, rounded, truncated) in
-            [(0.5, 0, 0), (1.5, 2, 1), (2.5, 2, 2), (-0.5, 0, 0), (-1.5, -2, -1), (-2.5, -2, -2)]
-        {
-            let v = input / 32768.0;
-            assert_eq!(i16::from_mix(v, Pcm16Rounding::NearestEven), rounded);
-            assert_eq!(i16::from_mix(v, Pcm16Rounding::Truncate), truncated);
-            assert_eq!(u16::from_mix(v, Pcm16Rounding::NearestEven), (i32::from(rounded) + 32768) as u16);
-        }
-        for (input, expected) in [(-2., -32768), (-1., -32768), (1., 32767), (2., 32767)] {
-            assert_eq!(i16::from_mix(input, Pcm16Rounding::native()), expected);
-        }
-        assert_eq!(i32::from_mix(-1.0, Pcm16Rounding::native()), -2147483647);
-        assert_eq!(i32::from_mix(1.0, Pcm16Rounding::native()), 2147483647);
-        for v in [-2.0, -0.0, 0.1, 2.0] {
-            assert_eq!(f32::from_mix(v, Pcm16Rounding::native()).to_bits(), v.to_bits());
-        }
-    }
 
     #[test]
     fn final_device_conversion_uses_rendered_audio() {

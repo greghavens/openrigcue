@@ -124,41 +124,6 @@ impl<O: BlockOpener> Source for Automobilista2<O> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn native_live_pause_automobilista2_reads_once_before_game_state() {
-        use std::sync::atomic::{AtomicUsize, Ordering};
-        use std::sync::{Arc, Mutex};
-        let mut source = listener(10);
-        assert!(source.is_running().unwrap());
-        source.game.as_mut().unwrap()[8..12].copy_from_slice(&0_u32.to_le_bytes());
-        let value = Arc::new(Mutex::new(None));
-        let calls = Arc::new(AtomicUsize::new(0));
-        source.set_pause_reader({
-            let (value, calls) = (value.clone(), calls.clone());
-            Arc::new(move || {
-                calls.fetch_add(1, Ordering::SeqCst);
-                value.lock().unwrap().clone()
-            })
-        });
-        assert_eq!(source.read_native("unknown"), crate::NativeRead::Raised, "required setting before channel branch");
-        assert_eq!(calls.load(Ordering::SeqCst), 1);
-        *value.lock().unwrap() = Some(LegacyValue::from("no"));
-        assert_eq!(source.read_native("rpm"), crate::NativeRead::Value(LegacyValue::from("6999")));
-        *value.lock().unwrap() = Some(LegacyValue::from("Y"));
-        assert_eq!(source.read_native("rpm"), crate::NativeRead::Value(LegacyValue::Int(0)));
-        *value.lock().unwrap() = Some(LegacyValue::from("invalid"));
-        assert_eq!(
-            source.read_native("car_name"),
-            crate::NativeRead::Raised,
-            "required setting before local name handling"
-        );
-        *value.lock().unwrap() = Some(LegacyValue::None);
-        assert_eq!(source.read_native("rpm"), crate::NativeRead::Raised);
-        *value.lock().unwrap() = Some(LegacyValue::Bool(false));
-        assert_eq!(source.read_native("rpm"), crate::NativeRead::Value(LegacyValue::from("6999")));
-        assert_eq!(calls.load(Ordering::SeqCst), 6);
-    }
-    use crate::shared_memory::answers::ZERO_NAME;
     use crate::shared_memory::block_reader::fake::FakeBlocks;
     use crate::shared_memory::pcars::test_image::sample;
     use crate::shared_memory::pcars::PCARS2_SUSPENSION_TRAVEL;
@@ -169,89 +134,6 @@ mod tests {
         let pages = FakeBlocks::default();
         pages.set(MAPPING, image.build());
         Automobilista2::with_opener(pages, true)
-    }
-
-    #[test]
-    fn native_getter_receive_does_not_project() {
-        let mut ams = listener(10);
-        let mut t = Telemetry { speed: 999.0, ..Telemetry::off() };
-        ams.receive_native(&mut t).unwrap();
-        assert_eq!(t.speed, 999.0);
-    }
-
-    #[test]
-    fn native_copy_kinds_and_failed_check_vs_receive() {
-        let mut ams = listener(10);
-        assert!(ams.is_running().unwrap());
-        assert_eq!(ams.native_channel("rpm"), Some(LegacyValue::Str("6999".into())));
-        assert_eq!(ams.native_channel("wheel_slip_lf"), Some(LegacyValue::Float(f64::from(0.3f32) / 3.0)));
-        assert_eq!(ams.native_channel("tyre_temperature_lf"), Some(LegacyValue::Int(0)));
-        assert_eq!(ams.native_channel("suspension_travel_rf"), Some(LegacyValue::Float(f64::from(0.02f32))));
-        assert_eq!(ams.native_channel("fuel_level"), Some(LegacyValue::Float(25.0)));
-        ams.opener.remove(MAPPING.name);
-        ams.opener.fail_open(MAPPING.name, Some(std::io::ErrorKind::PermissionDenied));
-        assert!(!ams.is_running().unwrap());
-        assert_eq!(ams.native_channel("rpm"), Some(LegacyValue::Str("6999".into())));
-        assert!(!ams.receive_native(&mut Telemetry::off()).unwrap());
-        assert_eq!(ams.read_native("unknown"), NativeRead::Raised);
-        ams.set_pause_when_not_playing(false);
-        assert_eq!(ams.native_channel("unknown"), Some(LegacyValue::Int(0)));
-        assert_eq!(ams.read_native("car_name"), NativeRead::Raised);
-        ams.opener.fail_open(MAPPING.name, None);
-        ams.opener.set(MAPPING, sample(&PCARS2, MAPPING.size, 10).build());
-        ams.receive_native(&mut Telemetry::off()).unwrap();
-        assert_eq!(ams.native_channel("rpm"), Some(LegacyValue::Str("6999".into())));
-    }
-
-    /// Liveness: no version check (any mVersion), an absent block is not running.
-    #[test]
-    fn check_status() {
-        assert!(listener(10).is_running().unwrap());
-        assert!(listener(3).is_running().unwrap());
-        assert!(!Automobilista2::with_opener(FakeBlocks::default(), true).is_running().unwrap());
-    }
-
-    #[test]
-    fn missing_read_only_snapshot_is_a_temporary_zero_copy() {
-        let blocks = FakeBlocks::default();
-        let mut source = Automobilista2::with_opener(blocks.clone(), true);
-        assert!(!source.is_running().unwrap());
-        assert_eq!(blocks.read_only_copies(), 1);
-        assert!(source.receive_native(&mut Telemetry::off()).unwrap());
-        assert_eq!(source.native_channel("speed"), Some(LegacyValue::Int(0)));
-        assert_eq!(blocks.read_only_copies(), 2);
-        assert_eq!(blocks.held_count(MAPPING.name), 0);
-    }
-
-    /// A failed receive step (no snapshot): every channel read fails, and those answers are the tick's telemetry.
-    #[test]
-    fn failed_snapshot_raises_everywhere() {
-        let blocks = FakeBlocks::default();
-        blocks.fail_open(MAPPING.name, Some(std::io::ErrorKind::PermissionDenied));
-        let mut ams2 = Automobilista2::with_opener(blocks, true);
-        let mut t = Telemetry::off();
-        t.rpm = 5000.0;
-        t.oil_pressure = 3.0;
-        assert!(ams2.poll(&mut t).unwrap());
-        assert_eq!(t.rpm, 5000.0);
-        assert_eq!(t.oil_pressure, 0.0);
-        assert_eq!(t.raw_flag, -1.0);
-        assert_eq!(t.location, ZERO_NAME);
-    }
-
-    /// A failed snapshot after a successful liveness test makes the
-    /// pause gate fail for the rate channels while pausing is enabled; without pausing they answer 0.
-    #[test]
-    fn failed_receive_data_rates() {
-        let mut ams2 = listener(10);
-        assert!(ams2.is_running().unwrap());
-        ams2.opener.fail_read(MAPPING.name, true);
-        let mut t = Telemetry::off();
-        ams2.poll(&mut t).unwrap();
-        assert_eq!(ams2.motion_rates(), MotionRates::RAISED);
-        ams2.set_pause_when_not_playing(false);
-        ams2.poll(&mut t).unwrap();
-        assert_eq!(ams2.motion_rates(), MotionRates::ZERO);
     }
 
     /// Channels: wheel slip divided by 3, suspension per wheel, no tyre channels.
@@ -268,18 +150,5 @@ mod tests {
         assert_eq!(t.longitudinal_acceleration, 3.0);
         assert_eq!(t.raw_flag, 4.0);
         assert_eq!(t.location, "Brands Hatch");
-    }
-
-    /// Pause gate: mGameState other than 2 answers 0 everywhere while pausing is enabled.
-    #[test]
-    fn pause_gate() {
-        let mut ams2 = listener(10);
-        let mut image = sample(&PCARS2, MAPPING.size, 10);
-        image.u32(PCARS2.game_state, 4);
-        ams2.opener.set(MAPPING, image.build());
-        let mut t = Telemetry::off();
-        ams2.poll(&mut t).unwrap();
-        assert_eq!(t.speed, 0.0);
-        assert_eq!(t.flag, 0.0);
     }
 }

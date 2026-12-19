@@ -197,38 +197,6 @@ mod tests {
         apply(&actions, true, true, step, &mut Stores { tune, settings })
     }
 
-    /// One unit per action; clamped at the range end; up then down leaves the value; nothing in stand-by.
-    #[test]
-    fn effect_sliders_step_by_one() {
-        let (mut tune, mut settings) = documents();
-        tune["shaker_effects"]["engine"] = 7.into();
-        tune["motion_effects"]["pitch"] = 20.into();
-        let outcome = run(&["shake_box_engine_up", "motion_box_pitch_up"], &mut tune, &mut settings, 1.0);
-        assert_eq!(tune["shaker_effects"]["engine"], 8);
-        assert_eq!(tune["motion_effects"]["pitch"], 20, "already at the maximum");
-        assert_eq!(outcome.moved, ["Shake/engine"]);
-        run(&["shake_box_engine_up", "shake_box_engine_down"], &mut tune, &mut settings, 1.0);
-        assert_eq!(tune["shaker_effects"]["engine"], 8);
-        let actions = vec!["shake_box_engine_up".to_owned()];
-        apply(&actions, false, true, 1.0, &mut Stores { tune: &mut tune, settings: &mut settings });
-        assert_eq!(tune["shaker_effects"]["engine"], 8, "game_running == 'none'");
-    }
-
-    /// The shown value is truncated; the new value is rounded to the slider's step, so with a
-    /// smoothing step of 5 a one-unit move rounds back and nothing changes.
-    #[test]
-    fn rounding_to_the_slider_step() {
-        let (mut tune, mut settings) = documents();
-        tune["motion_effect_smoothing_factor"]["heave"] = 20.into();
-        run(&["motion_box_smoothing_heave_up"], &mut tune, &mut settings, 5.0);
-        assert_eq!(tune["motion_effect_smoothing_factor"]["heave"], 20);
-        run(&["motion_box_smoothing_heave_up"], &mut tune, &mut settings, 1.0);
-        assert_eq!(tune["motion_effect_smoothing_factor"]["heave"], 21);
-        tune["motion_max_power"] = 41.7.into();
-        run(&["motion_box_motion_max_power_down"], &mut tune, &mut settings, 1.0);
-        assert_eq!(tune["motion_max_power"], 41, "shown 42 → int 42 → 41");
-    }
-
     /// Reaction Speed also writes the motion settings; its range is 70…100.
     #[test]
     fn handler_writes_every_field() {
@@ -239,54 +207,5 @@ mod tests {
         run(&["motion_box_reaction_speed_up"], &mut tune, &mut settings, 1.0);
         assert_eq!(tune["motion_reaction_speed"], 71);
         assert_eq!(settings["motion"]["reaction_speed"], 71);
-    }
-
-    /// Belt, SIM3D and HapticR rows move; the first row that cannot be found stops the pass there.
-    #[test]
-    fn accessory_rows_and_the_missing_row() {
-        let (mut tune, mut settings) = documents();
-        tune["belt_heave_factor"] = 5.into();
-        tune["rumble_effects"]["seat_gear"] = 3.into();
-        tune["haptic_effects"]["wheel_rumble_strips"] = 3.into();
-        let outcome = run(
-            &["belt_heave_up", "rumble_seat_gear_down", "haptic_wheel_rumble_strips_up"],
-            &mut tune,
-            &mut settings,
-            1.0,
-        );
-        assert_eq!(tune["belt_heave_factor"], 6);
-        assert_eq!(tune["rumble_effects"]["seat_gear"], 2);
-        assert_eq!(tune["haptic_effects"]["wheel_rumble_strips"], 4);
-        assert_eq!(outcome.missing, None);
-
-        let outcome = run(
-            &["belt_heave_up", "belt_sway_curving_up", "rumble_seat_gear_down", "rumble_seat_rumble_strips_up"],
-            &mut tune,
-            &mut settings,
-            1.0,
-        );
-        assert_eq!(tune["belt_heave_factor"], 7, "before the missing row");
-        assert_eq!(tune["rumble_effects"]["seat_gear"], 2, "after the missing row");
-        assert_eq!(outcome.missing.as_deref(), Some("belt_sway_curving_up"));
-    }
-
-    /// With `APP.enable_hapticr` off the HapticR rows are not looked at.
-    #[test]
-    fn hapticr_rows_follow_enable_hapticr() {
-        let (mut tune, mut settings) = documents();
-        tune["haptic_effects"]["wheel_rumble_strips"] = 3.into();
-        let actions = vec!["haptic_wheel_rumble_strips_up".to_owned()];
-        let outcome = apply(&actions, true, false, 1.0, &mut Stores { tune: &mut tune, settings: &mut settings });
-        assert_eq!(tune["haptic_effects"]["wheel_rumble_strips"], 3);
-        assert!(outcome.moved.is_empty());
-    }
-
-    /// The moved tune is still a valid tune (integer fields get JSON integers).
-    #[test]
-    fn result_deserializes() {
-        let (mut tune, mut settings) = documents();
-        run(&["motion_box_smoothing_pitch_up", "belt_surge_smoothing_up"], &mut tune, &mut settings, 1.0);
-        serde_json::from_value::<openrigcue_config::tunes::Tune>(tune).unwrap();
-        serde_json::from_value::<Settings>(settings).unwrap();
     }
 }

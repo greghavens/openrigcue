@@ -16,8 +16,6 @@ enum Source {
 pub(crate) struct Session {
     automation: IUIAutomation,
     controls: Vec<Control>,
-    #[cfg(test)]
-    root: Option<IUIAutomationElement>,
     _com: Com,
 }
 impl Session {
@@ -25,19 +23,7 @@ impl Session {
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().map_err(error)? };
         let com = Com;
         let automation = unsafe { CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER).map_err(error)? };
-        Ok(Self {
-            automation,
-            controls: Vec::new(),
-            #[cfg(test)]
-            root: None,
-            _com: com,
-        })
-    }
-    #[cfg(test)]
-    pub(super) fn with_root(root: IUIAutomationElement) -> Result<Self, String> {
-        let mut session = Self::new()?;
-        session.root = Some(root);
-        Ok(session)
+        Ok(Self { automation, controls: Vec::new(), _com: com })
     }
     fn get(&self, id: u64) -> Result<&Control, String> {
         self.controls.get(id as usize).ok_or_else(|| "Unknown routine control".into())
@@ -51,10 +37,6 @@ impl Session {
         Ok(id)
     }
     fn root(&self) -> Result<IUIAutomationElement, String> {
-        #[cfg(test)]
-        if let Some(root) = &self.root {
-            return Ok(root.clone());
-        }
         unsafe { self.automation.GetRootElement().map_err(error) }
     }
     fn search_once(

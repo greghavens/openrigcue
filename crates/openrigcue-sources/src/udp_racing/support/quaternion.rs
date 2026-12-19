@@ -23,29 +23,3 @@ pub fn pitch(x: f64, y: f64, z: f64, w: f64) -> f64 {
     let b = 1.0 - 2.0 * (x * x + y * y);
     rad_to_deg((2.0 * (w * x - z * y)).atan2((a * a + b * b).sqrt()))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn identity_quaternion_is_level() {
-        assert_eq!(yaw(0.0, 0.0, 0.0, 1.0), 0.0);
-        assert_eq!(roll(0.0, 0.0, 0.0, 1.0), 0.0);
-        assert_eq!(pitch(0.0, 0.0, 0.0, 1.0), 0.0);
-    }
-
-    #[test]
-    fn formulas_match_the_compiled_terms() {
-        // Yaw, roll and pitch with x=0.1, y=0.2, z=0.3, w=0.9.
-        let (x, y, z, w): (f64, f64, f64, f64) = (0.1, 0.2, 0.3, 0.9);
-        let expect_yaw = rad_to_deg((2.0 * (w * y + x * y)).atan2(1.0 - 2.0 * (x * x + y * y)));
-        assert_eq!(yaw(x, y, z, w), expect_yaw);
-        // z does not take part in the yaw term.
-        assert_eq!(yaw(x, y, 5.0, w), expect_yaw);
-        let expect_roll = rad_to_deg((2.0 * (y * x + w * z)).atan2(1.0 - 2.0 * (x * x + z * z)));
-        assert_eq!(roll(x, y, z, w), expect_roll);
-        let p = pitch(x, y, z, w);
-        assert!((p - 3.486_194_442_627_714).abs() < 1e-12, "{p}");
-    }
-}

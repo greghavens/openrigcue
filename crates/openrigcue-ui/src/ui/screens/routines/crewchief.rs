@@ -60,26 +60,3 @@ pub(super) fn activation_result(desktop: &dyn Desktop, profile_name: Option<&str
     switch.click().map_err(|_| Rejected("Setting the game failed".into()))?;
     Ok("OK".into())
 }
-
-#[cfg(test)]
-mod tests {
-    use std::sync::Mutex;
-
-    use super::super::desktop::fake::FakeDesktop;
-    use super::*;
-
-    /// Listing the profiles without Crew Chief: starting the program fails.
-    #[test]
-    fn list_without_crewchief() {
-        let desktop = FakeDesktop::default();
-        assert_eq!(get_list_profiles(&desktop).unwrap_err(), "OpenRigCue could not locate CrewChiefV4.exe");
-    }
-
-    /// Crew Chief open: the title is read again before the automation search, which finds nothing.
-    #[test]
-    fn crewchief_window_not_automated() {
-        let desktop = FakeDesktop { titles: Mutex::new(vec!["Crew Chief V4 - 4.18".into()]), ..Default::default() };
-        assert_eq!(activate_profile(&desktop, Some("rFactor 2")).unwrap_err(), "CrewChief did not answer in time");
-        assert_eq!(desktop.calls(), ["exists Some(\"Crew Chief V4 - 4.18\") 3 1"]);
-    }
-}

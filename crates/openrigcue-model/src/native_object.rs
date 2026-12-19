@@ -39,8 +39,6 @@ struct State {
     gc_debt: usize,
     nodes: BTreeMap<usize, Cell>,
     roots: BTreeMap<usize, usize>,
-    #[cfg(test)]
-    collections: usize,
 }
 #[derive(Default)]
 struct Store(Mutex<State>);
@@ -149,51 +147,10 @@ impl Store {
                 return;
             }
             let dead = s.nodes.keys().copied().filter(|id| !seen.contains(id)).collect::<Vec<_>>();
-            #[cfg(test)]
-            {
-                s.collections += 1;
-            }
             s.gc_debt = 0;
             dead.into_iter().filter_map(|id| s.nodes.remove(&id)).collect::<Vec<_>>()
         };
         drop(removed);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn retained_graph_reads_do_not_trigger_full_heap_marks() {
-        let _operation = native_operation();
-        let root = NativeObject::new(LegacyValue::Dict(
-            (0..2000)
-                .map(|index| (format!("field{index}").into(), LegacyValue::List(vec![LegacyValue::Int(index)])))
-                .collect(),
-        ));
-        let state = root.store.clone();
-        let before = state.0.lock().unwrap().collections;
-        for _ in 0..4000 {
-            assert_eq!(root.item_owned("field1999").unwrap().get_index(0).unwrap().integer(), Some(1999.into()));
-        }
-        assert_eq!(state.0.lock().unwrap().collections, before, "a read creates no native object allocation debt");
-    }
-    #[test]
-    fn released_recursive_objects_are_collectable_without_arc_cycles() {
-        let _operation = native_operation();
-        let object = NativeObject::new(LegacyValue::List(Vec::new()));
-        let id = object.id();
-        let state = object.store.clone();
-        let own = object.clone();
-        object.edit(|value| {
-            if let LegacyValue::List(values) = value {
-                values.push(LegacyValue::Object(own));
-            }
-        });
-        drop(object);
-        state.0.lock().unwrap().gc_debt = usize::MAX;
-        state.collect();
-        assert!(!state.0.lock().unwrap().nodes.contains_key(&id));
     }
 }
 

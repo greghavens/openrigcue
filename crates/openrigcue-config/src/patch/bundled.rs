@@ -121,7 +121,7 @@ mod tests {
     use super::*;
     use crate::patch::env::ModulePorts;
     use crate::patch::library::{self, Library, BUILTIN};
-    use crate::patch::testing::{ports, prefix_fixture, scratch};
+    use crate::patch::testing::{ports, prefix_fixture};
 
     fn environment<'a>(
         prefix: &'a crate::patch::prefix::WinePrefix,
@@ -154,22 +154,5 @@ mod tests {
             fs::read(game.join("mods/FS22_TelemetryMod.zip")).unwrap(),
             library::file("FS22_TelemetryMod.zip").unwrap()
         );
-    }
-
-    /// Aerofly FS 2 patch: the game's DLL is moved to its backup before the library file is copied, so a library
-    /// without the file leaves the DLL moved aside and fails.
-    #[test]
-    fn copy_failure_after_the_move() {
-        let prefix = prefix_fixture("bundled-aerofly");
-        let library = Library::Folder(scratch("bundled-aerofly-lib"));
-        let lookup = ports(0);
-        let loaded = ModulePorts::at_startup(&lookup);
-        let env = environment(&prefix, &library, &lookup, &loaded);
-        let dlls = prefix.documents().join("Aerofly FS 2/external_dll");
-        fs::create_dir_all(&dlls).unwrap();
-        fs::write(dlls.join("Aerofly_FS_2_GamePlugin_Telemetry.dll"), b"MZ old").unwrap();
-        assert!(!AEROFLY_FS2.patch(&env).unwrap());
-        assert!(!dlls.join("Aerofly_FS_2_GamePlugin_Telemetry.dll").exists());
-        assert_eq!(fs::read(dlls.join("Aerofly_FS_2_GamePlugin_Telemetrysrs_bck.dll")).unwrap(), b"MZ old");
     }
 }

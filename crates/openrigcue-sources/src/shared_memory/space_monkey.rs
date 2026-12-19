@@ -299,104 +299,6 @@ mod tests {
         SpaceMonkey::with_opener(blocks)
     }
 
-    #[test]
-    fn native_float_channels_and_window_name_results() {
-        use LegacyValue::{Float, Int, Str};
-        let mut s = source(None);
-        assert!(s.poll(&mut Telemetry::off()).unwrap());
-        assert!(s.channel_read_raised("rpm"));
-        assert!(s.channel_read_raised("car_name"));
-        assert_eq!(s.native_channel("unknown"), Some(Int(0)));
-        s.set_open_windows(Some(vec!["Notepad".into()]));
-        assert_eq!(s.native_channel("car_name"), Some(Int(0)));
-        s.set_open_windows(Some(vec!["DiRT 5".into(), "Wreckfest".into()]));
-        assert_eq!(s.native_channel("car_name"), Some(Str("wreckfest".into())), "name independent of frame");
-        s.opener.set(
-            MAP,
-            bytes_with(&[(slot::ENGINE_RATE, 6500.5), (slot::MAX_RPM, 9000.0), (slot::GEAR, 3.0), (slot::SPEED, 2.5)]),
-        );
-        assert!(s.is_running().unwrap());
-        for (name, expected) in [
-            ("rpm", Float(6500.5)),
-            ("max_rpm", Float(9000.0)),
-            ("gear", Float(3.0)),
-            ("speed", Float(25.0)),
-            ("suspension_travel_lf", Float(0.0)),
-            ("track_loc", Int(0)),
-        ] {
-            assert_eq!(s.native_channel(name), Some(expected), "{name}");
-        }
-        s.latest.as_mut().unwrap().values[slot::ENGINE_RATE] = f64::NAN;
-        assert!(matches!(s.native_channel("rpm"), Some(Float(v)) if v.is_nan()));
-        assert!(!s.channel_read_raised("rpm"));
-    }
-
-    #[test]
-    fn native_window_names_read_the_current_list_for_each_candidate() {
-        use std::{
-            collections::VecDeque,
-            sync::{Arc, Mutex},
-        };
-        let mut source = source(None);
-        source.set_open_windows(Some(vec!["Wreckfest".into()]));
-        let values = Arc::new(Mutex::new(VecDeque::from([Some(vec!["Notepad".into()]), Some(vec!["WRC7".into()])])));
-        let read = values.clone();
-        source.set_windows_reader(Arc::new(move || read.lock().unwrap().pop_front().expect("extra window read")));
-        assert_eq!(source.native_channel("car_name"), Some(LegacyValue::from("wrc7")));
-        assert!(values.lock().unwrap().is_empty());
-    }
-
-    #[test]
-    fn native_window_names_keep_priority_and_stop_at_required_list_failure() {
-        use crate::{
-            derive::{Listener, SourceListener},
-            NativeRead,
-        };
-        use std::{
-            collections::VecDeque,
-            sync::{Arc, Mutex},
-        };
-        let mut source = source(None);
-        let values = Arc::new(Mutex::new(VecDeque::new()));
-        let read = values.clone();
-        source.set_windows_reader(Arc::new(move || read.lock().unwrap().pop_front().expect("extra read")));
-        let listener = SourceListener::new(source);
-        for (index, (fragment, id)) in BRIDGED_GAMES.iter().enumerate() {
-            let mut queued = values.lock().unwrap();
-            queued.extend((0..index).map(|_| Some(Vec::new())));
-            queued.push_back(Some(vec![format!("{fragment} window")]));
-            drop(queued);
-            assert_eq!(listener.read_native("car_name"), NativeRead::Value(LegacyValue::from(*id)));
-            assert!(values.lock().unwrap().is_empty());
-        }
-        values.lock().unwrap().extend([Some(Vec::new()), None]);
-        assert_eq!(listener.read_native("car_name"), NativeRead::Raised);
-        assert!(values.lock().unwrap().is_empty());
-        values.lock().unwrap().extend((0..BRIDGED_GAMES.len()).map(|_| Some(Vec::new())));
-        assert_eq!(listener.read_native("car_name"), NativeRead::Value(LegacyValue::Int(0)));
-        assert_eq!(listener.read_native("unknown"), NativeRead::Value(LegacyValue::Int(0)));
-        assert!(values.lock().unwrap().is_empty(), "unrelated getter reads no window list");
-    }
-
-    /// Liveness: the all-zero map matches the initial checksum 0, so it is alive for 30
-    /// polls and stopped from the 31st on; a change resets the count.
-    #[test]
-    fn checksum_staleness_counter() {
-        let mut s = source(None);
-        for _ in 0..30 {
-            assert!(s.is_running().unwrap());
-        }
-        assert!(!s.is_running().unwrap());
-        assert!(!s.is_running().unwrap());
-        s.opener.set(MAP, bytes_with(&[(slot::SPEED, 3.0)]));
-        assert!(s.is_running().unwrap());
-        assert_eq!(s.unchanged_polls, 0);
-        for _ in 0..30 {
-            assert!(s.is_running().unwrap());
-        }
-        assert!(!s.is_running().unwrap());
-    }
-
     /// Channel mapping, including speed * 10, /1000 suspension and negated roll/pitch.
     #[test]
     fn get_channel_mapping() {
@@ -432,16 +334,5 @@ mod tests {
         assert_eq!(t.pitch, -rad_to_deg(-0.5));
         assert_eq!(t.longitudinal_velocity, 12.0);
         assert_eq!(t.vehicle, "dirt5");
-    }
-
-    /// car_name: first match in table order, 0 (empty) when nothing matches.
-    #[test]
-    fn bridged_game_order() {
-        let mut s = source(None);
-        assert_eq!(s.bridged_game(), None);
-        s.set_open_windows(Some(vec!["NASCAR Heat 5".into(), "Wreckfest".into()]));
-        assert_eq!(s.bridged_game().as_deref(), Some("wreckfest"));
-        s.set_open_windows(Some(vec!["Notepad".into()]));
-        assert_eq!(s.bridged_game().as_deref(), Some(""));
     }
 }

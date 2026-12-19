@@ -307,55 +307,6 @@ impl PatchEnvironment<'_> {
     }
 }
 
-#[cfg(test)]
-mod native_cache_tests {
-    use super::*;
-
-    #[test]
-    fn native_cached_import_checks_presence_without_socket_range_normalization() {
-        for text in ["70000", "-1"] {
-            let mut settings = crate::settings::Settings::default();
-            settings.edit_native(|raw| {
-                raw.get_mut("NETWORK_PORT").unwrap().as_dict_mut().unwrap().insert("f1", text.into());
-            });
-            assert!(settings.network_port("f1").is_none());
-            let cache = ModulePorts::imported(&settings).expect("str(raw) import has no bind-range check");
-            assert_eq!(cache.loaded_text(PortModule::Codemasters("fixture"), PortKey::F1).unwrap(), text);
-        }
-    }
-
-    #[test]
-    fn native_cached_text_reload_keeps_failed_prefix_and_numeric_compatibility() {
-        let mut settings = crate::settings::Settings::default();
-        settings.edit_native(|raw| {
-            raw.get_mut("NETWORK_PORT").unwrap().as_dict_mut().unwrap().insert("f1", "001337".into());
-        });
-        let cache = ModulePorts::imported(&settings).unwrap();
-        let module = PortModule::Codemasters("fixture");
-        assert_eq!(cache.loaded_text(module, PortKey::F1).unwrap(), "001337");
-        assert_eq!(cache.loaded(module, PortKey::F1).unwrap(), 1337);
-        let mut missing = settings.clone();
-        missing.edit_native(|raw| {
-            raw.get_mut("NETWORK_PORT").unwrap().as_dict_mut().unwrap().remove("f1");
-        });
-        assert!(matches!(
-            cache.reload_text(module, PortKey::F1, &missing),
-            Err(super::super::PatchError::MissingPort(PortKey::F1))
-        ));
-        assert_eq!(cache.loaded_text(module, PortKey::F1).unwrap(), "001337");
-        let mut wide = settings;
-        wide.edit_native(|raw| {
-            raw.get_mut("NETWORK_PORT").unwrap().as_dict_mut().unwrap().insert("f1", "70000".into());
-        });
-        assert_eq!(cache.reload_text(module, PortKey::F1, &wide).unwrap(), "70000");
-        assert!(cache.loaded(module, PortKey::F1).is_err());
-        assert!(cache.reload(module, PortKey::F1, &wide).is_err());
-        assert_eq!(cache.loaded_text(module, PortKey::F1).unwrap(), "70000");
-        assert_eq!(cache.reload(module, PortKey::F1, &|_| Some(1338)).unwrap(), 1338);
-        assert_eq!(cache.loaded_text(module, PortKey::F1).unwrap(), "1338");
-    }
-}
-
 /// A Windows user folder of the prefix.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UserFolder {

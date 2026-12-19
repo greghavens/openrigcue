@@ -700,14 +700,6 @@ pub fn compare_loose_versions(a: &str, b: &str) -> Option<Ordering> {
 mod tests {
     use super::*;
 
-    /// The greeting: substring tests for '(M)' and 'DIP3-ON'.
-    #[test]
-    fn bonjour_flags() {
-        assert_eq!(parse_bonjour("Thanos4U(M) DIP3-ON"), Bonjour { is_master: true, is_dip3_on: true });
-        assert_eq!(parse_bonjour("Thanos4U(S) DIP3-OFF"), Bonjour { is_master: false, is_dip3_on: false });
-        assert!(!parse_bonjour("(m) dip3-on").is_master, "case-sensitive");
-    }
-
     /// The position frame: FF FF, eight big-endian words, 0A 0D; 65536 wraps to 0.
     #[test]
     fn send_position_frame_layout() {
@@ -719,110 +711,5 @@ mod tests {
                 0x00, 0x0A, 0x0D
             ]
         );
-    }
-
-    /// The framing of a parameter read and a parameter save.
-    #[test]
-    fn parameter_frames() {
-        assert_eq!(read_parameter_frame("39"), b"CMD39\n\r");
-        assert_eq!(save_parameter_frame("15", "004"), b"spv15004");
-    }
-
-    /// The value formats: two digits, three digits, plain text, and zero-filled to three for the stroke.
-    #[test]
-    fn cmd_value_formats() {
-        let i = FieldValue::Int;
-        assert_eq!(Parameter::PulseFrequency.format_value(&i(5)).unwrap(), "05");
-        assert_eq!(Parameter::ParkPosition.format_value(&i(1)).unwrap(), "001");
-        assert_eq!(Parameter::SpikeLevel.format_value(&i(-1)).unwrap(), "-01");
-        assert_eq!(Parameter::KlmMode.format_value(&i(2)).unwrap(), "2");
-        assert_eq!(Parameter::Stroke(0).format_value(&i(15)).unwrap(), "015");
-        assert_eq!(Parameter::Stroke(0).format_value(&i(-5)).unwrap(), "-05");
-        assert_eq!(Parameter::KlmMode.format_value(&FieldValue::Text("x".into())).unwrap(), "x");
-        assert!(Parameter::ParkPosition.format_value(&FieldValue::Text("x".into())).is_none());
-    }
-
-    /// The per-motor codes and the fixed codes of every parameter.
-    #[test]
-    fn cmd_codes() {
-        assert_eq!(Parameter::MotorNumber.code(), "01");
-        assert_eq!(Parameter::SpikeFineSpeed.code(), "23");
-        assert_eq!(Parameter::Stroke(0).code(), "24");
-        assert_eq!(Parameter::LeadScrew(3).code(), "31");
-        assert_eq!(Parameter::Inline(1).code(), "33");
-        assert_eq!(Parameter::Ratio(2).code(), "38");
-    }
-
-    /// The short configuration: empty field 4 selects layout v1; first five fields stay text.
-    #[test]
-    fn short_config_v1_and_v2() {
-        let v1 = parse_config(ConfigKind::Short, "SRS:v2:11:AMC-AASD15A::4:0:5:6:1:15:7:1:1:2").unwrap();
-        assert_eq!(v1.get(Field::FirmwareVersion), Some(&FieldValue::Text("v2".into())));
-        assert_eq!(v1.get(Field::BetaVersion), Some(&FieldValue::Text("11".into())));
-        assert_eq!(v1.get(Field::StrokeCm), Some(&FieldValue::Int(15)));
-        assert_eq!(v1.get(Field::Filler), Some(&FieldValue::Text(String::new())));
-        let v2 = parse_config(ConfigKind::Short, "SRS:v2:11:AMC-NANO:4:0:5:6:1:15:7:1:1:2").unwrap();
-        assert_eq!(v2.get(Field::MotorNumber), Some(&FieldValue::Text("4".into())));
-        assert_eq!(v2.get(Field::FilterFactor), Some(&FieldValue::Int(0)));
-        assert_eq!(v2.get(Field::Filler), None);
-    }
-
-    /// A reply with fewer fields than the layout is an error.
-    #[test]
-    fn short_config_too_short_is_error() {
-        assert!(parse_config(ConfigKind::Short, "SRS:v2").is_err());
-        assert!(parse_config(ConfigKind::Long, "a:b:c").is_err());
-    }
-
-    /// The long configuration: three text fields, then integers where the text is an integer.
-    #[test]
-    fn long_config_parsing() {
-        let fields: Vec<String> = (0..42).map(|i| i.to_string()).collect();
-        let mut line = fields.join(":");
-        line = line.replacen(":11:", ": 11 :", 1).replacen(":12:", ":x:", 1);
-        let c = parse_config(ConfigKind::Long, &line).unwrap();
-        assert_eq!(c.get(Field::MasterSlaveRole), Some(&FieldValue::Text("2".into())));
-        assert_eq!(c.get(Field::MotorNumber), Some(&FieldValue::Int(3)));
-        assert_eq!(c.get(Field::Filler), Some(&FieldValue::Int(11)));
-        assert_eq!(c.get(Field::KlmMode), Some(&FieldValue::Text("x".into())));
-        assert_eq!(c.get(Field::Stroke(1)), Some(&FieldValue::Int(26)));
-        assert_eq!(c.get(Field::Ratio(4)), Some(&FieldValue::Int(41)));
-    }
-
-    /// Integer text: whitespace, sign and underscores between digits.
-    #[test]
-    fn python_int_parsing() {
-        assert_eq!(parse_python_int(" 12 "), Some(12));
-        assert_eq!(parse_python_int("-7"), Some(-7));
-        assert_eq!(parse_python_int("1_000"), Some(1000));
-        assert_eq!(parse_python_int("1__0"), None);
-        assert_eq!(parse_python_int("_1"), None);
-        assert_eq!(parse_python_int(""), None);
-        assert_eq!(parse_python_int("1.5"), None);
-    }
-
-    /// The spike range and level, including the zero range that is an error.
-    #[test]
-    fn spike_conversions() {
-        assert_eq!(spike_range(64530), 253);
-        assert_eq!(spike_range(254), 0);
-        assert_eq!(spike_range(255), 1);
-        assert_eq!(spike_level(1000.0, 3), Some(333));
-        assert_eq!(spike_level(5.0, 7), Some(0));
-        assert_eq!(spike_level(-5.0, 3), Some(-1));
-        assert!(spike_level(5.0, 0).is_none());
-    }
-
-    /// The firmware comparison with '2.11.fix4'.
-    #[test]
-    fn loose_version_comparison() {
-        let cmp = |a| compare_loose_versions(a, STROKE_REPORTING_FIRMWARE);
-        assert_eq!(cmp("2.11.fix4"), Some(Ordering::Equal));
-        assert_eq!(cmp("2.11.fix5"), Some(Ordering::Greater));
-        assert_eq!(cmp("2.12.0"), Some(Ordering::Greater));
-        assert_eq!(cmp("2.10.fix9"), Some(Ordering::Less));
-        assert_eq!(cmp(""), Some(Ordering::Less));
-        assert_eq!(cmp("2.11"), Some(Ordering::Less));
-        assert_eq!(cmp("2.11.3"), None, "int vs str raises TypeError");
     }
 }

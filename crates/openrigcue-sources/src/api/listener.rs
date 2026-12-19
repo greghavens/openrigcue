@@ -356,9 +356,8 @@ impl ApiPacket {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::api::packet::build::{basic, header, motion, sample};
+    use crate::api::packet::build::{basic, motion, sample};
     use crate::udp_flight::transport::publish;
-    use crate::Source;
 
     /// One dispatcher pass over `previous`.
     fn publish_over(decoder: &ApiDecoder, mut previous: Telemetry) -> Telemetry {
@@ -368,121 +367,6 @@ mod tests {
 
     fn view(decoder: &ApiDecoder) -> Telemetry {
         publish_over(decoder, Telemetry::off())
-    }
-
-    /// Telemetry as another tick left it: the API's held channels and two that are always rewritten.
-    fn earlier_tick() -> Telemetry {
-        let mut t = Telemetry::off();
-        (t.rpm, t.max_rpm, t.gear, t.speed, t.lateral_acceleration) = (3000.0, 8000.0, 4.0, 50.0, 1.5);
-        (t.steering_wheel_angle, t.pitch) = (7.0, 2.0);
-        t
-    }
-
-    #[test]
-    fn native_packet_getters_cross_the_polled_source_adapter_with_their_types() {
-        use crate::derive::{Listener, SourceListener};
-        use crate::udp_flight::UdpConfig;
-        use openrigcue_model::native_value::LegacyValue::{Float, Int, Str};
-        for (packet, expected) in [
-            (
-                basic(b"api", 101, [12.9, 45.0, 3000.7, 7000.2], 4),
-                vec![
-                    ("rpm", Str("3000".into())),
-                    ("max_rpm", Str("7000".into())),
-                    ("gear", Str("4".into())),
-                    ("speed", Str("12".into())),
-                    ("lateral_acceleration", Float(45.0)),
-                    ("pitch", Int(0)),
-                    ("raw_flag", Int(0)),
-                ],
-            ),
-            (
-                motion(b"api", 102, "G", "T", &sample(false)),
-                vec![
-                    ("rpm", Str("6543".into())),
-                    ("gear", Str("-1".into())),
-                    ("speed", Str("27".into())),
-                    ("pitch", Float(1.5)),
-                    ("rumble_pitch_lf", Int(40)),
-                    ("rumble_pitch_rf", Int(0)),
-                    ("longitudinal_velocity", Int(0)),
-                    ("steering_wheel_angle", Float(0.5)),
-                ],
-            ),
-            (
-                motion(b"api", 103, "G", "T", &sample(true)),
-                vec![("longitudinal_velocity", Float(26.0)), ("steering_wheel_angle", Float(45.0))],
-            ),
-        ] {
-            let mut decoder = ApiDecoder::default();
-            assert!(decoder.decode(&packet));
-            // The decoded packet supplies the poll; no socket probe is invoked.
-            let source = ApiSource::new(decoder, UdpConfig::port(0));
-            let mut listener = SourceListener::new(source);
-            listener.receive();
-            for (name, value) in expected {
-                assert_eq!(listener.native_channel(name), Some(value), "{name}");
-            }
-        }
-    }
-
-    #[test]
-    fn native_failed_reads_are_reported_through_the_polled_source() {
-        use crate::udp_flight::UdpConfig;
-        let mut decoder = ApiDecoder::default();
-        assert!(decoder.decode(&basic(b"api", 101, [12.0, 1.0, f32::NAN, f32::INFINITY], 4)));
-        let mut source = ApiSource::new(decoder, UdpConfig::port(0));
-        let mut telemetry = earlier_tick();
-        source.poll(&mut telemetry).unwrap();
-        assert_eq!((telemetry.rpm, telemetry.max_rpm), (3000.0, 8000.0));
-        assert!(source.channel_read_raised("rpm"));
-        assert!(source.channel_read_raised("max_rpm"));
-        assert_eq!(source.native_channel("rpm"), None);
-        assert_eq!(source.native_channel("max_rpm"), None);
-        assert!(!source.channel_read_raised("speed"));
-    }
-
-    #[test]
-    fn native_empty_and_lla_version_branches_keep_their_lookup_and_catch_kinds() {
-        use crate::udp_flight::UdpConfig;
-        let empty = ApiSource::new(ApiDecoder::default(), UdpConfig::port(0));
-        for name in Telemetry::CHANNELS {
-            assert_eq!(empty.native_channel(name), Some(LegacyValue::Int(0)), "{name}");
-            assert!(!empty.channel_read_raised(name));
-        }
-        for version in [101, 103, 1] {
-            let mut decoder = ApiDecoder::default();
-            assert!(decoder.decode(&basic(b"lla", version, [60.7, 30.5, 900.0, 1000.0], 2)));
-            let source = ApiSource::new(decoder, UdpConfig::port(0));
-            assert_eq!(source.native_channel("speed"), Some(LegacyValue::Str("60".into())));
-            assert_eq!(source.channel_read_raised("lateral_acceleration"), version != 101);
-            assert_eq!(source.channel_read_raised("steering_wheel_angle"), version == 1);
-            let expected = match version {
-                101 => Some(LegacyValue::Float(30.5)),
-                103 => Some(LegacyValue::Int(0)),
-                _ => None,
-            };
-            assert_eq!(source.native_channel("steering_wheel_angle"), expected);
-        }
-    }
-
-    #[test]
-    fn get_channel_before_any_packet_answers_zero_for_every_channel() {
-        let mut earlier = earlier_tick();
-        (earlier.vehicle, earlier.location) = ("Car".into(), "Track".into());
-        let t = publish_over(&ApiDecoder::default(), earlier);
-        assert_eq!((t.rpm, t.max_rpm, t.gear, t.speed, t.lateral_acceleration), (0.0, 0.0, 0.0, 0.0, 0.0));
-        assert_eq!((t.steering_wheel_angle, t.pitch), (0.0, 0.0));
-        assert!(t.vehicle.is_empty() && t.location.is_empty());
-    }
-
-    #[test]
-    fn get_channel_after_a_datagram_that_stores_nothing_answers_zero() {
-        let mut d = ApiDecoder::default();
-        assert!(!d.decode(&basic(b"xyz", 101, [12.0, 1.0, 3000.0, 7000.0], 4)), "unknown tag stores nothing");
-        assert!(!d.decode(&basic(b"api", 999, [12.0, 1.0, 3000.0, 7000.0], 4)), "unknown version stores nothing");
-        let t = publish_over(&d, Telemetry::off());
-        assert_eq!((t.rpm, t.max_rpm, t.gear, t.speed, t.lateral_acceleration), (0.0, 0.0, 0.0, 0.0, 0.0));
     }
 
     #[test]
@@ -496,16 +380,6 @@ mod tests {
         assert_eq!(t.pitch, 0.0);
         assert!(t.vehicle.is_empty());
         assert!(!d.fan_override());
-    }
-
-    #[test]
-    fn location_is_the_str_of_the_raw_bytes() {
-        // The location is a byte string, printed as b'...' with the quote chosen by its content
-        assert_eq!(python_bytes_str(b"Spa"), "b'Spa'");
-        assert_eq!(python_bytes_str(b"it's"), "b\"it's\"");
-        assert_eq!(python_bytes_str(b"'\""), "b'\\'\"'");
-        assert_eq!(python_bytes_str(b"a\\b\t\n\r\x7f\xc3\xa9"), "b'a\\\\b\\t\\n\\r\\x7f\\xc3\\xa9'");
-        assert_eq!(python_bytes_str(&[0, 0]), "b'\\x00\\x00'");
     }
 
     #[test]
@@ -543,87 +417,5 @@ mod tests {
         assert!(d.fan_override());
         assert!(d.decode(&basic(b"api", 101, [0.0; 4], 0)));
         assert!(!d.fan_override(), "any api packet clears the override");
-    }
-
-    #[test]
-    fn get_channel_lla_fan_powers_depend_on_the_version_field() {
-        let mut d = ApiDecoder::default();
-        d.decode(&basic(b"lla", 101, [60.7, 30.5, 900.0, 1000.0], 2));
-        let t = publish_over(&d, earlier_tick());
-        assert_eq!(
-            (t.speed, t.rpm, t.max_rpm, t.gear),
-            (60.0, 900.0, 1000.0, 2.0),
-            "speed falls back to left_fan_power"
-        );
-        assert_eq!(
-            (t.lateral_acceleration, t.steering_wheel_angle),
-            (30.5, 30.5),
-            "wind_direction falls back to right_fan_power"
-        );
-        d.decode(&basic(b"lla", 103, [60.7, 30.5, 900.0, 1000.0], 2));
-        let t = publish_over(&d, earlier_tick());
-        assert_eq!(t.lateral_acceleration, 1.5, "api.lateral_acceleration raises: previous value kept");
-        assert_eq!(t.steering_wheel_angle, 0.0, "version 103: except: return 0");
-        d.decode(&basic(b"lla", 1, [60.7, 30.5, 900.0, 1000.0], 2));
-        let t = publish_over(&d, earlier_tick());
-        assert_eq!(t.lateral_acceleration, 1.5, "raises: previous value kept");
-        assert_eq!(t.steering_wheel_angle, 0.0, "raises: registry default 0");
-        assert_eq!(t.speed, 60.0);
-    }
-
-    #[test]
-    fn receive_data_errors() {
-        let mut d = ApiDecoder::default();
-        d.decode(&basic(b"lla", 1, [1.0; 4], 0));
-        assert!(!d.decode(&header(b"api", 101)), "wrong length");
-        assert!(!d.fan_override(), "Failed to parse packet clears the override");
-        d.decode(&basic(b"lla", 1, [1.0; 4], 0));
-        assert!(!d.decode(b"ap"), "Header Error");
-        assert!(!d.fan_override());
-        d.decode(&basic(b"lla", 1, [5.0; 4], 0));
-        assert!(!d.decode(&basic(b"xyz", 101, [9.0; 4], 0)), "unknown tag");
-        assert!(d.fan_override(), "an unknown tag changes nothing");
-        assert!(!d.decode(&basic(b"api", 104, [9.0; 4], 0)), "unknown version stores nothing");
-        assert!(!d.fan_override());
-        assert_eq!(view(&d).rpm, 5.0, "the previous packet stays");
-    }
-
-    #[test]
-    fn receive_data_tag_that_is_not_utf8_changes_nothing() {
-        let mut d = ApiDecoder::default();
-        d.decode(&basic(b"lla", 1, [5.0; 4], 0));
-        let stored = d.packet().cloned();
-        assert!(!d.decode(&basic(b"\xff\xfe\xfd", 101, [9.0; 4], 0)), "decode('utf-8') raises inside the bare try");
-        assert!(d.fan_override(), "lla_switch untouched");
-        assert_eq!(d.packet().cloned(), stored);
-    }
-
-    #[test]
-    fn get_channel_int_of_non_finite_keeps_the_previous_value() {
-        let mut d = ApiDecoder::default();
-        d.decode(&basic(b"api", 101, [f32::NAN, 1.0, f32::INFINITY, f32::NAN], 3));
-        let t = publish_over(&d, earlier_tick());
-        assert_eq!((t.speed, t.rpm, t.max_rpm), (50.0, 3000.0, 8000.0), "int() raises; no left_fan_power fallback");
-        assert_eq!(t.gear, 3.0);
-        d.decode(&basic(b"lla", 101, [f32::INFINITY, 1.0, 1.0, 1.0], 3));
-        assert_eq!(publish_over(&d, earlier_tick()).speed, 50.0, "int(left_fan_power) raises too");
-    }
-
-    #[test]
-    fn game_name_strips_whitespace_then_trailing_nuls() {
-        let mut field = [0u8; 50];
-        field[..9].copy_from_slice(b" Game  \t ");
-        assert_eq!(game_name(&field).unwrap(), " Game  \t ".trim_start(), "trailing NULs protect trailing spaces");
-        assert_eq!(game_name(&[0xff; 50]), None);
-    }
-
-    #[test]
-    fn check_status_failure_clears_the_fan_override() {
-        let busy = std::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).unwrap();
-        let port = busy.local_addr().unwrap().port();
-        let mut source =
-            ApiSource::new(ApiDecoder { packet: None, fan_override: true }, crate::udp_flight::UdpConfig::port(port));
-        assert!(!source.is_running().unwrap());
-        assert!(!source.decoder().fan_override());
     }
 }

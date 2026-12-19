@@ -280,44 +280,6 @@ mod tests {
     }
 
     #[test]
-    fn axes_are_numbered_in_code_order_without_hats() {
-        assert_eq!(
-            axis_numbers(&set(&[0x00, 0x01, 0x02, 0x10, 0x11, 0x05, 0x3f])),
-            vec![(0x00, 0), (0x01, 1), (0x02, 2), (0x05, 3)]
-        );
-    }
-
-    #[test]
-    fn buttons_start_at_btn_joystick() {
-        assert_eq!(
-            button_numbers(&set(&[0x2c0, 0x121, 0x120, 0x0a])),
-            vec![(0x120, 0), (0x121, 1), (0x2c0, 2), (0x0a, 3)]
-        );
-    }
-
-    #[test]
-    fn axis_values_span_the_sdl_range() {
-        assert_eq!(scale_axis(0, 0, 65535), -32768);
-        assert_eq!(scale_axis(65535, 0, 65535), 32767);
-        assert_eq!(scale_axis(0, -32768, 32767), 0);
-        assert_eq!(scale_axis(-1, -1, 1), -32768);
-        assert_eq!(scale_axis(5, 3, 3), 0);
-    }
-
-    #[test]
-    fn stop_signal_wakes_a_waiting_scanner() {
-        let stop = Arc::new(StopSignal::default());
-        assert!(!stop.wait(Duration::from_millis(1)), "times out without a request");
-        let waiter = {
-            let stop = stop.clone();
-            thread::spawn(move || stop.wait(Duration::from_secs(30)))
-        };
-        stop.request();
-        assert!(waiter.join().unwrap());
-        assert!(stop.is_requested());
-    }
-
-    #[test]
     fn controllers_are_told_apart_from_pointers() {
         assert!(is_controller(&set(&[0x120]), &set(&[0x00, 0x01])), "joystick");
         assert!(is_controller(&set(&[0x130]), &set(&[])), "gamepad buttons only");

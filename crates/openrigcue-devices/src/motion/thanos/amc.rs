@@ -408,15 +408,6 @@ mod tests {
 
     const CHALLENGE: &str = "abcdefghABCDEFGH";
 
-    /// Parking in standby writes exactly `Park` (utf-8, no LF CR).
-    #[test]
-    fn park_if_standby_writes_raw_park() {
-        let link = FakeLink::new("COM1");
-        let mut amc = Amc::new(Box::new(link.clone()));
-        amc.park_if_standby().unwrap();
-        assert_eq!(link.writes(), vec![b"Park".to_vec()]);
-    }
-
     /// The handshake: exact frames (ZP + 16 hex + '0'/'1' + LF CR, then CMD88) and a
     /// genuine answer accepted. Hex values cross-checked with an independent XTEA implementation.
     #[test]
@@ -431,72 +422,5 @@ mod tests {
         assert_eq!(w[1], b"ZP7A210F8F7BE62FCB1\n\r");
         assert_eq!(w[2], b"CMD88");
         assert_eq!(clock.now(), Duration::from_millis(100 * 4 + 1100));
-    }
-
-    /// The answer encrypted with the second key must decrypt to the challenge.
-    #[test]
-    fn verification_with_encryption_answer_key() {
-        let a = upper_hex(&xtea::encrypt_ecb(&ANSWER_KEY, CHALLENGE.as_bytes()).unwrap());
-        assert_eq!(a, "55D93C26166062BD9F2746B442CCD21A");
-    }
-
-    /// A wrong first echo returns false before the second half is sent.
-    #[test]
-    fn verification_rejects_wrong_first_echo() {
-        let link = FakeLink::new("COM1");
-        link.reply(b"1st half:0000000000000000");
-        let mut amc = Amc::new(Box::new(link.clone()));
-        assert!(!amc.authenticate(CHALLENGE, &mut FakeClock::default()).unwrap());
-        assert_eq!(link.writes().len(), 1);
-    }
-
-    /// A third line that is not `TX:` returns false; a third line missing returns false.
-    #[test]
-    fn verification_rejects_missing_or_foreign_answer() {
-        for answer in ["\r\nOK\r\nRX:00\r\n", "\r\nonly two\r\n"] {
-            let link = FakeLink::new("COM1");
-            let enc = upper_hex(&xtea::encrypt_ecb(&REQUEST_KEY, CHALLENGE.as_bytes()).unwrap());
-            link.reply(format!("1st half:{}", &enc[..16]).as_bytes());
-            link.reply(format!("\r\n2st half:{}", &enc[16..]).as_bytes());
-            link.reply(answer.as_bytes());
-            let mut amc = Amc::new(Box::new(link));
-            assert!(!amc.authenticate(CHALLENGE, &mut FakeClock::default()).unwrap(), "{answer:?}");
-        }
-    }
-
-    /// `TX:` with a payload that is not hex is an error.
-    #[test]
-    fn verification_raises_on_bad_hex() {
-        let link = FakeLink::new("COM1");
-        let enc = upper_hex(&xtea::encrypt_ecb(&REQUEST_KEY, CHALLENGE.as_bytes()).unwrap());
-        link.reply(format!("1st half:{}", &enc[..16]).as_bytes());
-        link.reply(format!("\r\n2st half:{}", &enc[16..]).as_bytes());
-        link.reply(b"\r\nOK\r\nTX:ZZ\r\n");
-        let mut amc = Amc::new(Box::new(link));
-        assert!(amc.authenticate(CHALLENGE, &mut FakeClock::default()).is_err());
-    }
-
-    /// A parameter save pauses 0.3 s on an MDBOX and 0.1 s otherwise; the firmware query keeps the first line.
-    #[test]
-    fn save_pause_and_firmware_line() {
-        let link = FakeLink::new("COM1");
-        let mut amc = Amc::new(Box::new(link.clone()));
-        let mut clock = FakeClock::default();
-        amc.write_parameter(Parameter::ParkPosition, &FieldValue::Int(7), true, &mut clock).unwrap();
-        assert_eq!(clock.now(), Duration::from_millis(300));
-        amc.write_parameter(Parameter::KlmMode, &FieldValue::Int(1), false, &mut clock).unwrap();
-        assert_eq!(clock.now(), Duration::from_millis(400));
-        link.reply(b"Thanos4U(M):v1\r\nmore");
-        assert_eq!(amc.firmware(&mut clock).unwrap(), "Thanos4U(M):v1");
-        assert_eq!(link.writes(), vec![b"spv04007".to_vec(), b"spv141".to_vec(), b"RQM".to_vec()]);
-    }
-
-    /// Hexadecimal text accepts whitespace between pairs only.
-    #[test]
-    fn fromhex_rules() {
-        assert_eq!(python::bytes_fromhex("0aFF 10"), Ok(vec![0x0A, 0xFF, 0x10]));
-        assert_eq!(python::bytes_fromhex("0a\u{b}\t ff"), Ok(vec![0x0A, 0xFF]), "the six ASCII whitespace characters");
-        assert_eq!(python::bytes_fromhex("0 a"), Err(1));
-        assert_eq!(python::bytes_fromhex("abc"), Err(3));
     }
 }

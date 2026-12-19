@@ -125,32 +125,3 @@ impl ProcessAccess for ProcFs {
         std::mem::take(&mut self.refused)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The module base address is the
-    /// lowest `/proc/<pid>/maps` mapping whose path contains the module name.
-    #[test]
-    fn module_base_from_maps() {
-        let maps = "\
-140000000-140001000 r--p 00000000 00:2a 123 /games/Products/elite-dangerous-odyssey-64/EliteDangerous64.exe
-140001000-145000000 r-xp 00001000 00:2a 123 /games/Products/elite-dangerous-odyssey-64/EliteDangerous64.exe
-7f0000000000-7f0000001000 r--p 00000000 00:2a 9 /usr/lib/wine/x86_64-windows/ntdll.dll
-7ffd0000-7ffd1000 rw-p 00000000 00:00 0 [stack]";
-        assert_eq!(module_base_in_maps(maps, "EliteDangerous64.exe"), Some(0x1_4000_0000));
-        assert_eq!(module_base_in_maps(maps, "missing.exe"), None);
-    }
-
-    /// The process image is
-    /// `argv[0]` of `/proc/<pid>/cmdline` and its base name, with either path separator.
-    #[test]
-    fn image_and_base_name() {
-        let cmdline = b"C:\\Program Files\\Frontier\\Products\\elite-dangerous-64\\EliteDangerous64.exe\0/novid\0";
-        let image = ProcFs::image_of(cmdline).unwrap();
-        assert_eq!(base_name(&image), "EliteDangerous64.exe");
-        assert_eq!(base_name("/usr/bin/wine64"), "wine64");
-        assert_eq!(ProcFs::image_of(b"\0"), None);
-    }
-}

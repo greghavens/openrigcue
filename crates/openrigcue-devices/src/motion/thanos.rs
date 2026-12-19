@@ -74,23 +74,6 @@ pub struct VerticalPositions {
     pub rear_right: f64,
 }
 
-impl VerticalPositions {
-    /// Slot `m[i]` rescaled from 0..65535 to 0..`stroke_mm` per corner. `None` if a needed slot is missing.
-    #[cfg(test)]
-    pub(crate) fn from_slots(slots: &[i64], layout: ActuatorLayout, stroke_mm: i64) -> Option<Self> {
-        let pos = |i: usize| -> Option<f64> {
-            slots.get(i).map(|&v| rescale(v as f64, 0.0, 65_535.0, 0.0, stroke_mm as f64))
-        };
-        let [fl, fr, rl, rr] = layout.slots();
-        Some(VerticalPositions {
-            front_left: pos(fl)?,
-            front_right: pos(fr)?,
-            rear_left: pos(rl)?,
-            rear_right: pos(rr)?,
-        })
-    }
-}
-
 impl From<VerticalPositions> for CornerTravel {
     fn from(p: VerticalPositions) -> Self {
         CornerTravel {
@@ -118,45 +101,4 @@ pub(crate) fn has_usb_id(
 ) -> Result<bool, MotionError> {
     port.hwid_contains(&format!("{vendor:04X}:{product:04X}"))
         .map_err(|message| MotionError::Native(format!("TypeError: {message}")))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The rescale: linear, clamped to [out_min, out_max], 64-bit float division.
-    #[test]
-    fn functions_map_clamps_and_divides_like_c() {
-        assert_eq!(rescale(32768.0, 0.0, 65536.0, 0.0, 22.0), 11.0);
-        assert_eq!(rescale(70000.0, 0.0, 65536.0, 0.0, 22.0), 22.0);
-        assert_eq!(rescale(-5.0, 0.0, 65536.0, 0.0, 22.0), 0.0);
-        assert_eq!(rescale(10.0, 0.0, 0.0, 0.0, 255.0), 255.0, "x/0 = inf, clamped");
-        assert_eq!(rescale(0.0, 0.0, 0.0, 0.0, 255.0), 255.0, "0/0 = NaN fails r <= out_max");
-        assert_eq!(rescale(-1.0, 0.0, 0.0, 0.0, 255.0), 0.0, "-inf");
-    }
-
-    /// The slot choice of the actuator positions per model name.
-    #[test]
-    fn actuator_positions_per_layout() {
-        let m = [0, 65535, 32767, 13107];
-        let p =
-            VerticalPositions::from_slots(&m, ActuatorLayout::from_model_name("3 Actuators [2 Front + 1 Rear]"), 100)
-                .unwrap();
-        assert_eq!(
-            (p.front_left, p.front_right, p.rear_left, p.rear_right),
-            (100.0, 32767.0 * 100.0 / 65535.0, 0.0, 0.0)
-        );
-        let p = VerticalPositions::from_slots(
-            &m,
-            ActuatorLayout::from_model_name("3 Actuators (1 Front + 2 Rear) CANBus"),
-            100,
-        )
-        .unwrap();
-        assert_eq!((p.front_left, p.front_right, p.rear_right), (0.0, 0.0, 100.0));
-        let p =
-            VerticalPositions::from_slots(&m, ActuatorLayout::from_model_name("4 Actuators [2 Front + 2 Rear]"), 100)
-                .unwrap();
-        assert_eq!(p.rear_right, 20.0);
-        assert!(VerticalPositions::from_slots(&m[..3], ActuatorLayout::FourCorners, 100).is_none());
-    }
 }

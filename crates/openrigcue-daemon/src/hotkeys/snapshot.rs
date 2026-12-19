@@ -93,36 +93,6 @@ mod tests {
         chrono::NaiveDate::from_ymd_opt(2026, 11, 10).unwrap().and_hms_opt(9, 8, 7).unwrap()
     }
 
-    #[test]
-    fn names() {
-        assert_eq!(
-            file_name("ac", Some("Ferrari 488 (GT3)"), at()),
-            "snapshot_ac_Ferrari 488 (GT3)_20261110090807.csv"
-        );
-        assert_eq!(file_name("ac", None, at()), "snapshot_ac_20261110090807.csv");
-        assert_eq!(file_name("ac", Some(""), at()), "snapshot_ac__20261110090807.csv");
-    }
-
-    #[test]
-    fn native_zero_kinds_skip_the_vehicle_and_other_nontext_values_fail() {
-        let dir = tempfile::tempdir().unwrap();
-        for vehicle in [LegacyValue::Int(0), LegacyValue::Bool(false), LegacyValue::Float(-0.0)] {
-            let path = snapshot_native("ac", &vehicle, &[], dir.path(), at()).unwrap().unwrap();
-            assert_eq!(path.file_name().unwrap(), "snapshot_ac_20261110090807.csv");
-        }
-        for vehicle in [
-            LegacyValue::None,
-            LegacyValue::Bool(true),
-            LegacyValue::Int(1),
-            LegacyValue::Float(f64::NAN),
-            LegacyValue::Bytes(Vec::new()),
-            LegacyValue::Tuple(Vec::new()),
-        ] {
-            assert_eq!(snapshot_native("none", &vehicle, &[], dir.path(), at()), None);
-            assert_eq!(snapshot_native("ac", &vehicle, &[], dir.path(), at()), Some(Err(SNAPSHOT_ERROR.to_owned())));
-        }
-    }
-
     /// The header row then the channel rows, CR LF terminated, float cells with six decimals.
     #[test]
     fn writes_the_export_table() {

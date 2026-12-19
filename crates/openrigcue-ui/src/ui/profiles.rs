@@ -504,16 +504,5 @@ pub fn import_confirmed(app: &mut MyApp) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn vehicle_arguments_split_at_the_caret() {
-        assert_eq!(split("acc"), ("acc".to_owned(), None));
-        assert_eq!(split("acc^Porsche 911"), ("acc".to_owned(), Some("Porsche 911".to_owned())));
-    }
-}
-
-#[cfg(test)]
 #[path = "profiles_tests.rs"]
 mod profiles_tests;

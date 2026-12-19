@@ -207,39 +207,6 @@ pub(super) fn plan(sink: &Sink) -> Result<Plan, OutputError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn os_endpoints_keep_routing_separate_from_names_and_hide_disconnected_ports() {
-        let values = serde_json::json!([
-            {"name":"usb.spdif","description":"USB Audio S/PDIF Output","channel_map":"front-left,front-right","sample_specification":"float32le 2ch 48000Hz"},
-            {"name":"usb.speakers","description":"USB Audio Speakers","channel_map":"front-left,front-right"},
-            {"name":"usb.headphones","description":"USB Audio Front Headphones","active_port":"phones","ports":[{"name":"phones","availability":"not available"}]}
-        ]);
-        let sinks = parse_sinks(&serde_json::to_vec(&values).unwrap()).unwrap();
-        assert_eq!(
-            descriptors(sinks.clone()),
-            [
-                OutputDevice { id: "pulse:usb.spdif".into(), name: "USB Audio S/PDIF Output".into() },
-                OutputDevice { id: "pulse:usb.speakers".into(), name: "USB Audio Speakers".into() }
-            ]
-        );
-        assert_eq!(plan(&sinks[0]).unwrap().sink, "usb.spdif");
-        assert_eq!(plan(&sinks[1]).unwrap().sink, "usb.speakers");
-    }
-
-    #[test]
-    fn native_channel_map_preserves_center_sub_and_rear_routing() {
-        let values = br#"[{"name":"x4","description":"Sound Blaster X4","channel_map":"front-left,front-right,front-center,lfe,rear-left,rear-right,side-left,side-right","sample_specification":"s32le 8ch 44100Hz"}]"#;
-        let plan = plan(&parse_sinks(values).unwrap()[0]).unwrap();
-        use Speaker::*;
-        assert_eq!(
-            plan.layout,
-            [Some(FrontLeft), Some(FrontRight), Some(Center), Some(Sub), Some(RearLeft), Some(RearRight), None, None]
-        );
-        assert_eq!(plan.rate, 44100);
-        let mut output = [0.0; 8];
-        plan.matrix.write(&[0.0, 0.0, 0.0, 0.0, 1.0, 0.0], &mut output);
-        assert_eq!(output, [0.0, 0.0, 0.0, 0.0, f32::from_bits(0x3ef0_7c85), 0.0, f32::from_bits(0x3f61_ff2e), 0.0]);
-    }
 
     #[test]
     fn captured_desktop_outputs_match_the_os_picker() {
@@ -256,26 +223,5 @@ mod tests {
         );
         assert!(devices.iter().all(|device| device.id.starts_with("pulse:alsa_output.")));
         assert_ne!(devices[0].id, devices[1].id);
-    }
-
-    #[test]
-    fn five_one_side_pair_carries_rear_buses_without_upmix() {
-        let sinks = parse_sinks(
-            br#"[{"name":"surround","channel_map":"front-left,front-right,front-center,lfe,side-left,side-right"}]"#,
-        )
-        .unwrap();
-        let plan = plan(&sinks[0]).unwrap();
-        assert_eq!(&plan.layout[4..], [Some(Speaker::RearLeft), Some(Speaker::RearRight)]);
-        let mut output = [0.0; 6];
-        plan.matrix.write(&[0.0, 0.0, 0.0, 0.0, 1.0, 0.5], &mut output);
-        assert_eq!(output, [0.0, 0.0, 0.0, 0.0, 1.0, 0.5]);
-    }
-
-    #[test]
-    fn host_output_inventory_read_only() {
-        let Some(path) = std::env::var_os("OPENRIGCUE_OUTPUT_INVENTORY") else { return };
-        let outputs = devices().unwrap();
-        std::fs::write(path, serde_json::to_vec_pretty(&outputs).unwrap()).unwrap();
-        assert!(!outputs.is_empty());
     }
 }

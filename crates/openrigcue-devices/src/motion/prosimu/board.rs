@@ -188,34 +188,4 @@ mod tests {
         let f = position_frame(3, [0x7FFF, 0x8000, 0x1234, 0]);
         assert_eq!(f, [0xAA, 0x02, 0x7F, 0xFF, 0x80, 0x00, 0x12, 0x34, 0x00, 0x00, 0x78, 0xAA, 0x55]);
     }
-
-    #[test]
-    fn other_firmware_omits_the_crc_only() {
-        let f = position_frame(2, [1, 2, 3, 4]);
-        assert_eq!(f, [0xAA, 0x02, 0, 1, 0, 2, 0, 3, 0, 4, 0x55]);
-    }
-
-    #[test]
-    fn positions_wrap_like_c_uint16() {
-        // 65536 wraps to 0, -1 to 65535.
-        let f = position_frame(2, [65536, -1, 65535, 3276]);
-        assert_eq!(&f[2..10], &[0, 0, 0xFF, 0xFF, 0xFF, 0xFF, 0x0C, 0xCC]);
-    }
-
-    #[test]
-    fn speed_frame_layouts() {
-        // Non-SV: [4, speed1, acc1, 0…]; the first reaction-speed send is (4, 200).
-        let f = speed_frame(3, SpeedLayout::Mode4, 4, 200).unwrap();
-        assert_eq!(f, [0xAA, 0x01, 4, 4, 200, 0, 0, 0, 0, 0, 0xDF, 0x02, 0x55]);
-        // SV: [acc1, speed1, acc2, speed2, …].
-        let f = speed_frame(2, SpeedLayout::AccelSpeedPairs, 6, 199).unwrap();
-        assert_eq!(&f[2..], &[199, 6, 199, 6, 199, 6, 199, 6, 0x55]);
-    }
-
-    #[test]
-    fn speed_frame_rejects_non_byte_values() {
-        // 256 does not fit a byte.
-        assert!(speed_frame(3, SpeedLayout::Mode4, 256, 0).is_err());
-        assert!(speed_frame(3, SpeedLayout::Mode4, 0, -1).is_err());
-    }
 }

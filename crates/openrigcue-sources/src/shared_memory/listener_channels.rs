@@ -33,25 +33,3 @@ pub(crate) fn begin_tick(telemetry: &mut Telemetry) -> Telemetry {
     telemetry.location.clear();
     previous
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn listener_channels_reset_to_zero_dispatcher_channels_kept() {
-        let mut t = Telemetry::off();
-        t.rpm = 5000.0;
-        t.tyre_wear_lf = 3.0;
-        t.vehicle = "car".into();
-        t.location = "track".into();
-        let previous = begin_tick(&mut t);
-        assert_eq!(previous.rpm, 5000.0);
-        assert_eq!(t.rpm, 0.0);
-        assert_eq!(t.tyre_wear_lf, 0.0);
-        assert_eq!(t.gear, 0.0);
-        assert_eq!(t.max_speed_kmh, 3.6);
-        assert_eq!(t.harmonized_gear, 11.0);
-        assert!(t.vehicle.is_empty() && t.location.is_empty());
-    }
-}

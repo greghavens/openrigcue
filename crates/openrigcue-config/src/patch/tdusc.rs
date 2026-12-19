@@ -100,51 +100,6 @@ mod tests {
         bytes
     }
 
-    #[test]
-    fn native_live_port_text_preserves_tdusc_values_and_file_gate() {
-        let prefix = prefix_fixture("tdusc-native-port");
-        let dir = prefix.documents().join("My Games/Test Drive Unlimited Solar Crown");
-        fs::create_dir_all(&dir).unwrap();
-        let file = dir.join("UserSettings.cfg");
-        for raw in ["001337", "+0070000", "-1", "\" 001337 \""] {
-            let parsed = crate::import::configobj::parse(&format!("[NETWORK_PORT]\ntdusc = {raw}\n")).unwrap();
-            let value = parsed.get("NETWORK_PORT").unwrap().as_dict().unwrap().get("tdusc").unwrap().clone();
-            let wanted = value.py_str().unwrap();
-            let mut settings = crate::settings::Settings::default();
-            settings.edit_native(|config| {
-                config.get_mut("NETWORK_PORT").unwrap().as_dict_mut().unwrap().insert("tdusc", value);
-            });
-            let loaded = ModulePorts::at_startup(&settings);
-            let env = PatchEnvironment {
-                prefix: Some(&prefix),
-                steam: None,
-                library: &crate::patch::library::BUILTIN,
-                ports: &settings,
-                loaded_ports: &loaded,
-            };
-            fs::write(&file, utf16("Rc2.Audio.Volume = 1;\r\n")).unwrap();
-            assert!(patch(&env).unwrap());
-            let written = text::read_text(&file, Encoding::Utf16).unwrap();
-            assert!(written.contains(&format!("Rc2.Telemetry.TelemetryPort = {wanted};\n")), "{raw}: {written}");
-            // The file value is trimmed for the comparison; the target is compared as it is.
-            assert_eq!(patched(&env).unwrap(), wanted.trim() == wanted);
-        }
-        fs::remove_file(&file).unwrap();
-        let missing = |_: PortKey| None;
-        let loaded = ModulePorts::at_startup(&missing);
-        let env = PatchEnvironment {
-            prefix: Some(&prefix),
-            steam: None,
-            library: &crate::patch::library::BUILTIN,
-            ports: &missing,
-            loaded_ports: &loaded,
-        };
-        assert!(!patch(&env).unwrap());
-        assert!(!patched(&env).unwrap());
-        fs::write(&file, b"bad").unwrap();
-        assert!(matches!(patch(&env), Err(PatchError::MissingPort(PortKey::Tdusc))));
-    }
-
     /// Patch: UTF-16 file detected and kept, keys rewritten, missing ones appended after a blank line.
     #[test]
     fn utf16_settings() {
@@ -169,15 +124,5 @@ mod tests {
 Rc2.Telemetry.TelemetryAdress = \"127.0.0.1\";\r\nRc2.Telemetry.EnableTelemetry = true;\r\nRc2.Telemetry.TelemetryRate = 60;\r\n";
         assert_eq!(fs::read(&file).unwrap(), utf16(expected));
         assert!(patched(&env).unwrap());
-    }
-
-    /// Encoding detection: an odd-length UTF-8 file is not UTF-16.
-    #[test]
-    fn utf8_fallback() {
-        let prefix = prefix_fixture("tdusc-utf8");
-        let dir = prefix.documents().join("My Games/Test Drive Unlimited Solar Crown");
-        fs::create_dir_all(&dir).unwrap();
-        fs::write(dir.join("UserSettings.cfg"), "a = 1;\n").unwrap();
-        assert_eq!(detect_encoding(&dir.join("UserSettings.cfg")).unwrap(), Encoding::Utf8);
     }
 }

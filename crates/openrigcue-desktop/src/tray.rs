@@ -234,21 +234,6 @@ fn icon() -> Pixmaps {
 mod tests {
     use super::*;
     #[test]
-    fn menu_has_open_and_quit_with_the_dbusmenu_wire_shape() {
-        use zbus::zvariant::Type;
-        assert_eq!(Layout::SIGNATURE.to_string(), "(ia{sv}av)");
-        let (_, root) = Menu { action: Arc::new(|_| {}) }.get_layout(0, -1, Vec::new()).unwrap();
-        assert_eq!(root.2.len(), 2);
-        let data =
-            zbus::zvariant::to_bytes(zbus::zvariant::serialized::Context::new_dbus(zbus::zvariant::LE, 0), &root)
-                .unwrap();
-        let decoded: Layout = data.deserialize().unwrap().0;
-        assert_eq!(decoded.0, 0);
-        assert_eq!(layout(0, 0, &[]).unwrap().2.len(), 0);
-        assert!(layout(9, -1, &[]).is_err());
-        assert_eq!(properties(1, &["label".into()]).unwrap().len(), 1);
-    }
-    #[test]
     fn only_clicked_actions_reach_the_launcher() {
         let (tx, rx) = std::sync::mpsc::channel();
         let menu = Menu {

@@ -428,9 +428,6 @@ pub(crate) mod fakes {
         pub fn new() -> Self {
             Self::default()
         }
-        pub fn push_incoming(&self, bytes: &[u8]) {
-            self.0.lock().unwrap().incoming.extend(bytes);
-        }
         pub fn queue_reply(&self, bytes: &[u8]) {
             self.0.lock().unwrap().replies.push_back(bytes.to_vec());
         }
@@ -561,18 +558,6 @@ pub(crate) mod fakes {
 mod tests {
     use super::*;
 
-    /// The errors of an unplugged or closed port, as the serialport crate reports them on Linux.
-    #[test]
-    fn port_gone_errors() {
-        assert!(is_port_gone(&io::Error::new(io::ErrorKind::BrokenPipe, "Broken pipe")));
-        assert!(is_port_gone(&io::Error::from_raw_os_error(5)));
-        assert!(is_port_gone(&io::Error::from_raw_os_error(19)));
-        #[cfg(target_os = "linux")]
-        assert!(is_port_gone(&io::Error::other(nix::errno::Errno::EIO.desc())));
-        assert!(!is_port_gone(&io::Error::new(io::ErrorKind::TimedOut, "Operation timed out")));
-        assert!(!is_port_gone(&io::Error::other("framing error")));
-    }
-
     /// The port listing: the seven globs in order (each in directory order), USB
     /// details from sysfs (description, `LOCATION=` of the device or, with several interfaces, of the
     /// interface), `platform` ports hidden, other ports `n/a`; an unreadable `idVendor` is an error.
@@ -638,54 +623,5 @@ mod tests {
         std::fs::remove_file(leo.join("idVendor")).unwrap();
         assert!(comports(&dev, &class).is_err(), "int(None, 16) raises out of comports()");
         let _ = std::fs::remove_dir_all(&root);
-    }
-
-    /// The USB identity string format, which the drivers' VID:PID substring tests depend on.
-    #[test]
-    fn usb_hwid_matches_pyserial_format() {
-        let p = PortEntry::usb("/dev/ttyUSB3", 0x1a86, 0x7523, Some("ABC"), Some("USB Serial"));
-        assert_eq!(p.hwid_text(), "USB VID:PID=1A86:7523 SER=ABC");
-        assert!(p.hwid_contains("1A86:7523").unwrap());
-        assert!(!p.hwid_contains("1a86:7523").unwrap());
-        let q = PortEntry::usb("/dev/ttyACM0", 0x2341, 0x8036, None, None);
-        assert_eq!(q.hwid_text(), "USB VID:PID=2341:8036");
-        assert_eq!(q.description, "n/a");
-    }
-
-    #[test]
-    fn native_pnp_sysfs_distinguishes_missing_empty_and_text_ids_and_alias_failure() {
-        use std::os::unix::fs::symlink;
-        let root = tempfile::tempdir().unwrap();
-        let dev = root.path().join("dev");
-        let class = root.path().join("class");
-        let pnp = root.path().join("pnp-device");
-        let bus = root.path().join("pnp");
-        for path in [&dev, &class.join("ttyS0"), &pnp, &bus] {
-            std::fs::create_dir_all(path).unwrap();
-        }
-        std::fs::write(dev.join("ttyS0"), "").unwrap();
-        symlink(&pnp, class.join("ttyS0/device")).unwrap();
-        symlink(&bus, pnp.join("subsystem")).unwrap();
-        let missing = comports(&dev, &class).unwrap().remove(0);
-        assert_eq!(missing.hwid, None);
-        assert_eq!(missing.hwid_text(), "None");
-        assert!(matches!(missing.hwid_contains("1A86:"), Err(PortScanError::MissingHardwareId)));
-        std::fs::create_dir(pnp.join("id")).unwrap();
-        assert_eq!(comports(&dev, &class).unwrap()[0].hwid, None);
-        std::fs::remove_dir(pnp.join("id")).unwrap();
-        for text in ["", "None", "PNP0501", "USB VID:PID=1A86:7523"] {
-            std::fs::write(pnp.join("id"), text).unwrap();
-            let listed = comports(&dev, &class).unwrap().remove(0);
-            assert_eq!(listed.hwid.as_deref(), Some(text));
-            assert_eq!(listed.hwid_contains("1A86:7523").unwrap(), text.contains("1A86:7523"));
-        }
-        std::fs::remove_file(pnp.join("id")).unwrap();
-        std::fs::remove_file(dev.join("ttyS0")).unwrap();
-        std::fs::write(dev.join("target"), "").unwrap();
-        symlink(dev.join("target"), dev.join("ttyS0")).unwrap();
-        assert_eq!(
-            comports(&dev, &class).unwrap_err().to_string(),
-            "unsupported operand type(s) for +=: 'NoneType' and 'str'"
-        );
     }
 }

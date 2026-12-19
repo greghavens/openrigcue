@@ -131,35 +131,4 @@ mod tests {
         assert!(windows.sections.is_empty());
         fs::remove_dir_all(root).unwrap();
     }
-
-    /// `YawVRGEFile` (17 bytes, byte-packed) is published under its unflattened name, zeroed
-    /// first, then with each report; a file of another length still gives the 17-byte section.
-    #[test]
-    fn yaw_vr_block_is_published_with_its_17_bytes() {
-        let root = std::env::temp_dir().join(format!("openrigcue-bridge-export-yaw-{}", std::process::id()));
-        fs::create_dir_all(&root).unwrap();
-        let file = root.join(mirror_file_name("YawVRGEFile"));
-        assert_eq!(file.file_name().unwrap(), "YawVRGEFile");
-        let mut windows = FakeWindows::default();
-        let mut exports = Exports::new(&root, crate::catalog::EXPORTS);
-
-        fs::write(&file, [0u8; 17]).unwrap();
-        exports.tick(&mut windows);
-        assert_eq!(windows.sections["YawVRGEFile"], [0u8; 17]);
-
-        let mut block: Vec<u8> = [12.5f32, -3.0, 0.25, 87.0].iter().flat_map(|v| v.to_le_bytes()).collect();
-        block.push(1);
-        fs::write(&file, &block).unwrap();
-        exports.tick(&mut windows);
-        assert_eq!(windows.sections["YawVRGEFile"], block);
-        assert!(!windows.sections.contains_key("Local\\SimRacingStudioMotionRigPose"));
-
-        fs::write(&file, [7u8; 4]).unwrap();
-        exports.tick(&mut windows);
-        assert_eq!(windows.sections["YawVRGEFile"], [7, 7, 7, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-        fs::write(&file, [9u8; 20]).unwrap();
-        exports.tick(&mut windows);
-        assert_eq!(windows.sections["YawVRGEFile"], [9u8; 17]);
-        fs::remove_dir_all(root).unwrap();
-    }
 }

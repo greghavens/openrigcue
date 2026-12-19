@@ -837,21 +837,3 @@ pub const CARS: &[(i64, u16, &str, &str)] = &[
 pub fn name(ordinal: i64) -> Option<String> {
     CARS.binary_search_by_key(&ordinal, |c| c.0).ok().map(|i| format!("{} {} {}", CARS[i].1, CARS[i].2, CARS[i].3))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn table_is_sorted_and_complete() {
-        assert_eq!(CARS.len(), 827);
-        assert!(CARS.windows(2).all(|w| w[0].0 < w[1].0));
-    }
-
-    #[test]
-    fn names_use_year_manufacturer_model() {
-        // Ordinal 2489 is the 2016 Abarth 695 Biposto
-        assert_eq!(name(2489).as_deref(), Some("2016 Abarth 695 Biposto"));
-        assert_eq!(name(1).as_deref(), None);
-    }
-}

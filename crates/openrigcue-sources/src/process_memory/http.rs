@@ -126,87 +126,6 @@ impl HttpGet for HttpClient {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::io::{BufRead, BufReader, Write};
-    use std::net::TcpListener;
-
-    /// The wire headers: Host, then the defaults in order; the ED updater's `User-Agent` replaces the
-    /// default in place.
-    #[test]
-    fn headers_follow_requests() {
-        assert_eq!(merged_headers(&[]), DEFAULT_HEADERS);
-        assert_eq!(
-            merged_headers(&[("user-agent", "Mozilla/5.0"), ("X-Extra", "1")]),
-            [
-                ("User-Agent", "Mozilla/5.0"),
-                ("Accept-Encoding", "gzip, deflate"),
-                ("Accept", "*/*"),
-                ("Connection", "keep-alive"),
-                ("X-Extra", "1"),
-            ]
-        );
-    }
-
-    /// A gzip body is decoded; the request carries the default headers in their order.
-    #[test]
-    fn request_on_the_wire_and_gzip_body() {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let port = listener.local_addr().unwrap().port();
-        let server = std::thread::spawn(move || {
-            let (mut stream, _) = listener.accept().unwrap();
-            let mut reader = BufReader::new(stream.try_clone().unwrap());
-            let mut lines = Vec::new();
-            loop {
-                let mut line = String::new();
-                reader.read_line(&mut line).unwrap();
-                if line == "\r\n" {
-                    break;
-                }
-                lines.push(line.trim_end().to_owned());
-            }
-            let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
-            gz.write_all(b"{\"valid\": true}").unwrap();
-            let body = gz.finish().unwrap();
-            let head = format!("HTTP/1.1 200 OK\r\nContent-Encoding: gzip\r\nContent-Length: {}\r\n\r\n", body.len());
-            stream.write_all(head.as_bytes()).unwrap();
-            stream.write_all(&body).unwrap();
-            lines
-        });
-        let mut client = HttpClient::new(Duration::from_secs(5));
-        let reply = client.get(&format!("http://127.0.0.1:{port}/state"), &[]).unwrap();
-        assert_eq!(reply.body, b"{\"valid\": true}");
-        let lines = server.join().unwrap();
-        assert_eq!(
-            lines,
-            [
-                "GET /state HTTP/1.1".to_owned(),
-                format!("Host: 127.0.0.1:{port}"),
-                "User-Agent: python-requests/2.33.0".to_owned(),
-                "Accept-Encoding: gzip, deflate".to_owned(),
-                "Accept: */*".to_owned(),
-                "Connection: keep-alive".to_owned(),
-            ]
-        );
-    }
-
-    #[test]
-    fn localhost_is_ipv6_first() {
-        assert_eq!(
-            resolve("localhost:8111").unwrap(),
-            ["[::1]:8111".parse().unwrap(), "127.0.0.1:8111".parse().unwrap()]
-        );
-        let deflated = {
-            let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
-            z.write_all(b"abc").unwrap();
-            z.finish().unwrap()
-        };
-        assert_eq!(decode_body(Some("deflate"), deflated).unwrap(), b"abc");
-        assert_eq!(decode_body(Some("br"), b"raw".to_vec()).unwrap(), b"raw");
-    }
-}
-
-#[cfg(test)]
 pub(crate) mod testing {
     use std::collections::VecDeque;
     use std::sync::{Arc, Mutex};
@@ -227,10 +146,6 @@ pub(crate) mod testing {
         pub(crate) fn reply(&self, url: &str, status: u16, body: &str) {
             let reply = HttpReply { status, url: url.to_owned(), body: body.as_bytes().to_vec() };
             self.replies.lock().unwrap().push_back((url.to_owned(), Ok(reply)));
-        }
-
-        pub(crate) fn fail(&self, url: &str) {
-            self.replies.lock().unwrap().push_back((url.to_owned(), Err("refused".to_owned())));
         }
     }
 

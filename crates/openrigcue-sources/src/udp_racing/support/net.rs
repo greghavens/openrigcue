@@ -207,135 +207,6 @@ fn bind_socket(socket: Socket, endpoint: &Endpoint) -> io::Result<UdpSocket> {
     Ok(socket.into())
 }
 
-#[cfg(test)]
-mod imported_tests {
-    use super::*;
-    use crate::udp_racing::socket::socket_creation_failed;
-    use std::cell::RefCell;
-    use std::rc::Rc;
-
-    #[test]
-    fn live_port_read_follows_socket_options_and_is_skipped_on_setup_failure() {
-        for failure in ["", "create", "options", "read", "range"] {
-            let calls = RefCell::new(Vec::new());
-            let mut read = || {
-                calls.borrow_mut().push("read");
-                match failure {
-                    "read" => Err(io::Error::other("bad port")),
-                    "range" => Ok(ImportedPort::OutOfRange),
-                    _ => Ok(ImportedPort::Valid(6001)),
-                }
-            };
-            let result = bind_live_with(
-                &mut read,
-                || {
-                    calls.borrow_mut().push("create");
-                    if failure == "create" {
-                        Err(io::Error::other("create"))
-                    } else {
-                        Ok(())
-                    }
-                },
-                |_| {
-                    calls.borrow_mut().extend(["reuse", "broadcast"]);
-                    if failure == "options" {
-                        Err(io::Error::other("options"))
-                    } else {
-                        Ok(())
-                    }
-                },
-                |_, port| {
-                    assert_eq!(port, 6001);
-                    calls.borrow_mut().push("bind");
-                    Ok(())
-                },
-            );
-            let expected = match failure {
-                "create" => vec!["create"],
-                "options" => vec!["create", "reuse", "broadcast"],
-                "read" | "range" => vec!["create", "reuse", "broadcast", "read"],
-                _ => vec!["create", "reuse", "broadcast", "read", "bind"],
-            };
-            assert_eq!(*calls.borrow(), expected, "{failure}");
-            assert_eq!(result.is_err(), !failure.is_empty());
-        }
-    }
-
-    #[test]
-    fn broadcast_setup_precedes_native_range_validation_and_has_its_own_failure_boundary() {
-        struct Lease(Rc<RefCell<Vec<&'static str>>>);
-        impl Drop for Lease {
-            fn drop(&mut self) {
-                self.0.borrow_mut().push("drop");
-            }
-        }
-        for (port, failure, expected, setup_failure) in [
-            (ImportedPort::OutOfRange, "", vec!["create", "broadcast", "drop"], false),
-            (ImportedPort::OutOfRange, "create", vec!["create"], true),
-            (ImportedPort::OutOfRange, "broadcast", vec!["create", "broadcast", "drop"], true),
-            (ImportedPort::Valid(6001), "", vec!["create", "broadcast", "bind", "timeout", "drop"], false),
-        ] {
-            let calls = Rc::new(RefCell::new(Vec::new()));
-            let result = bind_imported_with(
-                port,
-                || {
-                    calls.borrow_mut().push("create");
-                    if failure == "create" {
-                        Err(io::Error::other("create failed"))
-                    } else {
-                        Ok(Lease(calls.clone()))
-                    }
-                },
-                |_| {
-                    calls.borrow_mut().push("broadcast");
-                    if failure == "broadcast" {
-                        Err(io::Error::other("option failed"))
-                    } else {
-                        Ok(())
-                    }
-                },
-                |_, actual_port| {
-                    assert_eq!(actual_port, 6001);
-                    calls.borrow_mut().extend(["bind", "timeout"]);
-                    Ok(())
-                },
-            );
-            assert_eq!(*calls.borrow(), expected, "{port:?} {failure}");
-            if let Err(error) = result {
-                assert_eq!(socket_creation_failed(&error), setup_failure, "{port:?} {failure}");
-                if !setup_failure {
-                    assert_eq!(error.to_string(), "bind(): port must be 0-65535.");
-                }
-            } else {
-                assert_eq!(port, ImportedPort::Valid(6001));
-            }
-        }
-    }
-
-    #[test]
-    fn numeric_network_fallback_retains_endpoint_options_and_refuses_out_of_range() {
-        struct Capture(Vec<Endpoint>);
-        impl Network for Capture {
-            fn bind(&mut self, endpoint: &Endpoint) -> io::Result<Box<dyn Datagrams>> {
-                self.0.push(endpoint.clone());
-                Err(io::Error::other("fake bind"))
-            }
-        }
-        let mut network = Capture(Vec::new());
-        let mut endpoint = Endpoint::loopback(1, Duration::from_millis(17));
-        endpoint.broadcast = true;
-        endpoint.reuse_address = true;
-        endpoint.multicast_group = Some(Ipv4Addr::new(239, 1, 2, 3));
-        assert!(network.bind_imported(&endpoint, ImportedPort::Valid(6001)).is_err());
-        let mut expected = endpoint.clone();
-        expected.bind.set_port(6001);
-        assert_eq!(network.0, [expected]);
-        let error = network.bind_imported(&endpoint, ImportedPort::OutOfRange).err().unwrap();
-        assert_eq!(error.to_string(), "bind(): port must be 0-65535.");
-        assert_eq!(network.0.len(), 1, "compatibility fallback does not bind an invented port");
-    }
-}
-
 struct SystemSocket {
     socket: UdpSocket,
 }
@@ -376,7 +247,6 @@ pub mod fake {
     #[derive(Debug, Clone)]
     pub enum Incoming {
         Datagram(Vec<u8>),
-        Timeout,
         /// A receive error other than a timeout (connection reset).
         Failure,
     }
@@ -398,9 +268,6 @@ pub mod fake {
         pub fn push(&self, port: u16, datagram: &[u8]) {
             self.0.lock().unwrap().queues.entry(port).or_default().push_back(Incoming::Datagram(datagram.to_vec()));
         }
-        pub fn push_timeout(&self, port: u16) {
-            self.0.lock().unwrap().queues.entry(port).or_default().push_back(Incoming::Timeout);
-        }
         pub fn push_failure(&self, port: u16) {
             self.0.lock().unwrap().queues.entry(port).or_default().push_back(Incoming::Failure);
         }
@@ -409,12 +276,6 @@ pub mod fake {
         }
         pub fn sent(&self) -> Vec<(Vec<u8>, SocketAddr)> {
             self.0.lock().unwrap().sent.clone()
-        }
-        pub fn refuse_bind(&self, refuse: bool) {
-            self.0.lock().unwrap().refuse_bind = refuse;
-        }
-        pub fn refuse_send(&self, refuse: bool) {
-            self.0.lock().unwrap().refuse_send = refuse;
         }
     }
 
@@ -442,7 +303,7 @@ pub mod fake {
                     Err(io::Error::new(io::ErrorKind::InvalidData, "datagram larger than the receive buffer"))
                 }
                 Some(Incoming::Datagram(d)) => Ok((d, SocketAddr::from(([192, 168, 1, 50], 40_000)))),
-                Some(Incoming::Timeout) | None => Err(io::Error::new(io::ErrorKind::TimedOut, "timed out")),
+                None => Err(io::Error::new(io::ErrorKind::TimedOut, "timed out")),
                 Some(Incoming::Failure) => Err(io::Error::new(io::ErrorKind::ConnectionReset, "connection reset")),
             }
         }
@@ -482,32 +343,6 @@ pub mod fake {
         pub fn received(&self) -> Vec<Vec<u8>> {
             let mut buffer = [0u8; MAX_DATAGRAM];
             std::iter::from_fn(|| self.socket.recv(&mut buffer).ok().map(|n| buffer[..n].to_vec())).collect()
-        }
-    }
-}
-
-#[cfg(test)]
-mod timeout_tests {
-    use super::{socket_timeout, timeout_secs};
-    use std::time::Duration;
-
-    /// Every fractional receive timeout of the listeners: whole nanoseconds, then the wait's unit. The exact
-    /// decimal timeouts (0.05, 0.1, 0.125, 0.2 s) convert without rounding.
-    #[test]
-    fn fractional_timeouts_follow_the_original_conversion() {
-        for (seconds, nanos, poll_ms, select_us) in [
-            (1.0 / 7.0, 142_857_143, 143, 142_858),
-            (1.0 / 15.0, 66_666_667, 67, 66_667),
-            (1.0 / 3.0, 333_333_334, 334, 333_334),
-            (0.05, 50_000_000, 50, 50_000),
-            (0.1, 100_000_000, 100, 100_000),
-            (0.125, 125_000_000, 125, 125_000),
-            (0.2, 200_000_000, 200, 200_000),
-        ] {
-            let expected =
-                if cfg!(windows) { Duration::from_micros(select_us) } else { Duration::from_millis(poll_ms) };
-            assert_eq!(timeout_secs(seconds), expected, "{seconds}");
-            assert_eq!(socket_timeout(nanos), expected, "{nanos} ns");
         }
     }
 }

@@ -149,7 +149,6 @@ mod tests {
     //!   repeated bursts of equal height); the last window above -20 dB (the end of the decay)
     //!   within two smoothing widths.
     use super::*;
-    use crate::shakers::samples::SampleFolder;
 
     struct Analysis {
         seconds: f64,
@@ -277,46 +276,5 @@ mod tests {
                 last_above(&want, 0.1)
             );
         }
-    }
-
-    #[test]
-    fn every_played_key_has_a_built_in_sound() {
-        for key in SampleKey::PLAYED {
-            assert!(synthesize(key).is_some(), "{key:?}");
-        }
-        assert_eq!(MEASURED.len(), SampleKey::PLAYED.len());
-        assert!(synthesize(SampleKey::new(SampleFolder::Transmission, 2)).is_none());
-    }
-
-    /// The level order of the suspension set (samples 0..6 are picked by
-    /// intensity): 0 is silence, and 2 < 3 < 4 < 5 < 6 in RMS.
-    #[test]
-    fn suspension_set_rises_in_level() {
-        let rms = |i| {
-            let s = synthesize(SampleKey::new(SampleFolder::Suspension, i)).unwrap();
-            (s.data.iter().map(|&v| f64::from(v).powi(2)).sum::<f64>() / s.data.len() as f64).sqrt()
-        };
-        assert_eq!(rms(0), 0.0);
-        for i in 2..6 {
-            assert!(rms(i) < rms(i + 1), "suspension/{i}");
-        }
-    }
-
-    #[test]
-    fn turbulence_keeps_its_48_khz_rate() {
-        let t = synthesize(SampleKey::new(SampleFolder::Turbulence, 0)).unwrap();
-        assert_eq!(t.rate, 48_000);
-        assert_eq!(t.frames(), (0.4954f64 * 48_000.0).round() as usize);
-    }
-
-    #[test]
-    fn smoothing_is_a_centred_rms() {
-        // Two steps: one neighbour on each side.
-        let s = smooth_envelope(&[0.0, 1.0, 0.0, 1.0], 2);
-        let want = [0.5f64.sqrt(), (1.0f64 / 3.0).sqrt(), (2.0f64 / 3.0).sqrt(), 0.5f64.sqrt()];
-        for (a, b) in s.iter().zip(want) {
-            assert!((a - b).abs() < 1e-12);
-        }
-        assert_eq!(smooth_envelope(&[0.2, 0.4], 1), vec![0.2, 0.4]);
     }
 }

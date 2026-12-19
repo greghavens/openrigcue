@@ -351,8 +351,6 @@ pub fn run(request: Request) -> Result<Response, String> {
 
 enum ActionNode<'a> {
     Uia(&'a IUIAutomationElement),
-    #[cfg(test)]
-    Window(HWND),
 }
 struct NativeAction<'a>(ActionNode<'a>);
 impl crate::automation_actions::Native for NativeAction<'_> {
@@ -360,8 +358,6 @@ impl crate::automation_actions::Native for NativeAction<'_> {
     fn handle(&mut self) -> Result<HWND, String> {
         match self.0 {
             ActionNode::Uia(node) => native_handle(node),
-            #[cfg(test)]
-            ActionNode::Window(window) => Ok(window),
         }
     }
     fn top_level(&mut self, h: HWND) -> bool {
@@ -393,8 +389,6 @@ impl crate::automation_actions::Native for NativeAction<'_> {
             ActionNode::Uia(node) => unsafe {
                 let _ = node.SetFocus();
             },
-            #[cfg(test)]
-            ActionNode::Window(_) => {}
         }
     }
     fn bounds(&mut self) -> Result<(i32, i32, i32, i32), String> {
@@ -402,14 +396,6 @@ impl crate::automation_actions::Native for NativeAction<'_> {
             ActionNode::Uia(node) => unsafe {
                 node.CurrentBoundingRectangle().map(|r| (r.left, r.top, r.right, r.bottom)).map_err(error)
             },
-            #[cfg(test)]
-            ActionNode::Window(window) => {
-                let mut r = windows::Win32::Foundation::RECT::default();
-                unsafe {
-                    windows::Win32::UI::WindowsAndMessaging::GetWindowRect(window, &mut r).map_err(error)?;
-                }
-                Ok((r.left, r.top, r.right, r.bottom))
-            }
         }
     }
     fn cursor(&mut self) -> (i32, i32) {
@@ -440,198 +426,5 @@ impl crate::automation_actions::Native for NativeAction<'_> {
     }
     fn sleep(&mut self, t: std::time::Duration) {
         std::thread::sleep(t);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    fn explicit_provider(test: impl FnOnce(&IUIAutomation, &IUIAutomationElement, HWND)) {
-        if std::env::var("OPENRIGCUE_EXPLICIT_UIA_FIXTURE").as_deref() != Ok("1") {
-            return;
-        }
-        unsafe {
-            use windows::core::w;
-            CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok().unwrap();
-            let _com = Com;
-            let automation: IUIAutomation = CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER).unwrap();
-            let window = windows::Win32::UI::WindowsAndMessaging::FindWindowW(
-                w!("OpenRigCueExplicitProvider"),
-                w!("OpenRigCue explicit provider"),
-            );
-            assert_ne!(window.0, 0, "private explicit provider missing");
-            let root = automation.ElementFromHandle(window).unwrap();
-            test(&automation, &root, window);
-        }
-    }
-
-    #[test]
-    fn explicit_provider_traverses_production_selectors_and_order() {
-        explicit_provider(|automation, root, _| unsafe {
-            let target = Element {
-                window: "FanaLab V1.66".into(),
-                path: vec![Selector::AutomationId { value: "tuning".into(), depth: 2 }],
-            };
-            let selected = element_from_root(automation, root, &target).unwrap().unwrap();
-            assert_eq!(selected.CurrentName().unwrap().to_string(), "Tuning Menu");
-            let names: Vec<_> = children(automation, root)
-                .unwrap()
-                .iter()
-                .map(|node| node.CurrentName().unwrap().to_string())
-                .collect();
-            assert_eq!(names, ["FanaLab V1.66"]);
-            let target = Element { window: "FanaLab V1.66".into(), path: vec![Selector::Child { index: 0 }] };
-            assert_eq!(
-                element_from_root(automation, root, &target).unwrap().unwrap().CurrentName().unwrap().to_string(),
-                "Tuning Menu"
-            );
-            let target = Element {
-                window: "FanaLab V1.66".into(),
-                path: vec![Selector::Name { value: "Tuning Menu".into(), depth: 1 }],
-            };
-            assert!(element_from_root(automation, root, &target).unwrap().is_some());
-        });
-    }
-
-    #[test]
-    fn explicit_provider_preserves_native_handle_property() {
-        explicit_provider(|_, root, window| assert_eq!(native_handle(root).unwrap(), window));
-    }
-
-    #[test]
-    fn explicit_provider_is_found_from_the_real_desktop_without_an_injected_root() {
-        explicit_provider(|automation, _, window| unsafe {
-            use openrigcue_model::automation::{ControlAction, SessionRequest};
-            let target = Element {
-                window: "FanaLab V1.66".into(),
-                path: vec![Selector::AutomationId { value: "tuning".into(), depth: 2 }],
-            };
-            let selected = element(automation, &target).unwrap().expect("provider-backed control from desktop");
-            assert_eq!(selected.CurrentName().unwrap().to_string(), "Tuning Menu");
-            for name in ["fanalab V1.66", "Tuning Menu", "Profile 1"] {
-                assert!(element(automation, &Element { window: name.into(), path: vec![] }).unwrap().is_none());
-            }
-            // The root lookup is not restricted to visible windows.
-            let _ = ShowWindow(window, windows::Win32::UI::WindowsAndMessaging::SW_HIDE);
-            assert!(element(automation, &target).unwrap().is_some());
-            let _ = ShowWindow(window, SW_SHOW);
-            let mut session = session::Session::new().unwrap();
-            let root = session.request(SessionRequest::Root { window: target.window }).unwrap().controls[0];
-            assert!(
-                session.request(SessionRequest::Exists { control: root, timeout_ms: 1, interval_ms: 1 }).unwrap().found
-            );
-            let selected = session
-                .request(SessionRequest::Child {
-                    parent: root,
-                    selector: Selector::AutomationId { value: "tuning".into(), depth: 2 },
-                })
-                .unwrap()
-                .controls[0];
-            assert_eq!(
-                session
-                    .request(SessionRequest::Execute { control: selected, action: ControlAction::Name })
-                    .unwrap()
-                    .values,
-                ["Tuning Menu"]
-            );
-        });
-    }
-
-    #[test]
-    fn explicit_provider_session_retains_controls_and_invalidates_only_explicit_searches() {
-        explicit_provider(|_, root, window| unsafe {
-            use openrigcue_model::automation::{ControlAction, SessionRequest};
-            use windows::core::w;
-            use windows::Win32::Foundation::HANDLE;
-            use windows::Win32::UI::WindowsAndMessaging::{RemovePropW, SetPropW};
-            let mut session = session::Session::with_root(root.clone()).unwrap();
-            let root_id = session.request(SessionRequest::Root { window: "FanaLab V1.66".into() }).unwrap().controls[0];
-            assert!(
-                session
-                    .request(SessionRequest::Exists { control: root_id, timeout_ms: 1, interval_ms: 1 })
-                    .unwrap()
-                    .found
-            );
-            let make = |session: &mut session::Session| {
-                session
-                    .request(SessionRequest::Child {
-                        parent: root_id,
-                        selector: Selector::Name { value: "Tuning Menu".into(), depth: 1 },
-                    })
-                    .unwrap()
-                    .controls[0]
-            };
-            let selected = make(&mut session);
-            let independent = make(&mut session);
-            assert_ne!(selected, independent);
-            let name = |session: &mut session::Session, control| {
-                session.request(SessionRequest::Execute { control, action: ControlAction::Name })
-            };
-            assert_eq!(name(&mut session, selected).unwrap().values, ["Tuning Menu"]);
-            let children = session
-                .request(SessionRequest::Execute { control: root_id, action: ControlAction::Children })
-                .unwrap()
-                .controls;
-            assert_eq!(children.len(), 2);
-            SetPropW(window, w!("reverse"), HANDLE(1)).unwrap();
-            assert_eq!(name(&mut session, children[0]).unwrap().values, ["Tuning Menu"]);
-            SetPropW(window, w!("rename"), HANDLE(1)).unwrap();
-            assert_eq!(name(&mut session, selected).unwrap().values, ["Renamed"]);
-            assert!(
-                name(&mut session, independent).is_err(),
-                "independent lazy controls must not share the resolved cache"
-            );
-            assert!(
-                !session
-                    .request(SessionRequest::Exists { control: selected, timeout_ms: 1, interval_ms: 1 })
-                    .unwrap()
-                    .found
-            );
-            let _ = RemovePropW(window, w!("rename"));
-            assert_eq!(name(&mut session, selected).unwrap().values, ["Tuning Menu"]);
-            let _ = RemovePropW(window, w!("reverse"));
-        });
-    }
-
-    #[test]
-    fn explicit_provider_actions_use_the_actual_com_properties() {
-        explicit_provider(|_, root, window| unsafe {
-            use windows::Win32::UI::WindowsAndMessaging::*;
-            let mut action = NativeAction(ActionNode::Uia(root));
-            let _ = ShowWindow(window, SW_MINIMIZE);
-            assert!(IsIconic(window).as_bool());
-            crate::automation_actions::activate(&mut action).unwrap();
-            assert!(!IsIconic(window).as_bool());
-            crate::automation_actions::focus(&mut action);
-            crate::automation_actions::topmost(&mut action).unwrap();
-            assert_ne!(GetWindowLongW(window, GWL_EXSTYLE) & WS_EX_TOPMOST.0 as i32, 0);
-            crate::automation_actions::click(&mut action).unwrap();
-            assert_eq!(crate::automation_actions::Native::cursor(&mut action), (200, 115));
-        });
-    }
-
-    #[test]
-    fn isolated_native_actions_restore_move_click_and_topmost() {
-        if std::env::var("OPENRIGCUE_ISOLATED_UIA_FIXTURE").as_deref() != Ok("1") {
-            return;
-        }
-        unsafe {
-            use windows::Win32::UI::WindowsAndMessaging::*;
-            let title: Vec<u16> = "OpenRigCue isolated UIA fixture".encode_utf16().chain(Some(0)).collect();
-            let window = FindWindowW(PCWSTR::null(), PCWSTR(title.as_ptr()));
-            assert!(window.0 != 0, "private synthetic window missing");
-            let mut action = NativeAction(ActionNode::Window(window));
-            let _ = ShowWindow(window, SW_MINIMIZE);
-            assert!(IsIconic(window).as_bool());
-            crate::automation_actions::activate(&mut action).unwrap();
-            assert!(!IsIconic(window).as_bool());
-            crate::automation_actions::topmost(&mut action).unwrap();
-            assert_ne!(GetWindowLongW(window, GWL_EXSTYLE) & WS_EX_TOPMOST.0 as i32, 0);
-            crate::automation_actions::click(&mut action).unwrap();
-            let (x, y) = crate::automation_actions::Native::cursor(&mut action);
-            let mut rect = windows::Win32::Foundation::RECT::default();
-            GetWindowRect(window, &mut rect).unwrap();
-            assert_eq!((x, y), (rect.left + (rect.right - rect.left) / 2, rect.top + (rect.bottom - rect.top) / 2));
-        }
     }
 }

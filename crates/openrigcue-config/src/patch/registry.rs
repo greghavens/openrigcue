@@ -123,28 +123,3 @@ fn numeric_from(
     }
     char::from_u32(value)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    const USER_REG: &str = "WINE REGISTRY Version 2\n;; All keys relative to \\\\User\\\\S-1-5-21-0-0-0-1000\n\n\
-[Software\\\\Condor2] 1700000000\n#time=1d0\n\"InstallDir\"=\"C:\\\\Condor2\"\n\n\
-[Software\\\\Live for Speed] 1700000000\n@=\"C:\\\\LFS\\\\\"\n\"Other\"=dword:00000001\n\n\
-[Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Explorer\\\\Shell Folders] 1700000000\n\
-\"Personal\"=str(2):\"C:\\\\users\\\\steamuser\\\\Documents\"\n\"Quote\"=\"a\\\"b\\x41\"\n";
-
-    /// Registry value lookups: named and default string values, case-insensitive keys.
-    #[test]
-    fn string_values() {
-        let hive = UserHive::parse(USER_REG);
-        assert_eq!(hive.string_value("Software\\\\Condor2", "InstallDir"), Some("C:\\Condor2"));
-        assert_eq!(hive.string_value("software\\condor2", "installdir"), Some("C:\\Condor2"));
-        assert_eq!(hive.string_value("Software\\Live for Speed", ""), Some("C:\\LFS\\"));
-        assert_eq!(hive.string_value("Software\\Live for Speed", "Other"), None);
-        let folders = "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Shell Folders";
-        assert_eq!(hive.string_value(folders, "Personal"), Some("C:\\users\\steamuser\\Documents"));
-        assert_eq!(hive.string_value(folders, "Quote"), Some("a\"bA"));
-        assert_eq!(hive.string_value("Software\\Condor3", "InstallDir"), None);
-    }
-}

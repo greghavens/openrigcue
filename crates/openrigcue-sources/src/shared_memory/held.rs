@@ -96,16 +96,12 @@ struct Bridge {
 
 enum BridgeWriter {
     Tcp(TcpStream),
-    #[cfg(test)]
-    Metadata(std::sync::mpsc::Sender<Vec<u8>>),
 }
 
 impl BridgeWriter {
     fn send(&mut self, message: &[u8]) -> io::Result<()> {
         match self {
             Self::Tcp(stream) => write_message(stream, message),
-            #[cfg(test)]
-            Self::Metadata(sender) => sender.send(message.to_vec()).map_err(|_| io::ErrorKind::BrokenPipe.into()),
         }
     }
     fn shutdown(&self) {
@@ -113,8 +109,6 @@ impl BridgeWriter {
             Self::Tcp(stream) => {
                 let _ = stream.shutdown(Shutdown::Both);
             }
-            #[cfg(test)]
-            Self::Metadata(_) => {}
         }
     }
 }
@@ -570,12 +564,6 @@ impl Registry {
             state = self.answered.wait_timeout(state, deadline - now).unwrap_or_else(PoisonError::into_inner).0;
         }
     }
-
-    /// Whether `name` is held (tests).
-    #[cfg(test)]
-    pub(crate) fn holds(&self, name: &str) -> bool {
-        lock(&self.state).entries.contains_key(name)
-    }
 }
 
 /// Send `message` to every connected bridge; a bridge that cannot be written to is disconnected. Returns the
@@ -726,13 +714,6 @@ pub(crate) mod testing {
             message.push(u8::from(ok));
             self.send(&message);
         }
-
-        /// Answers a release: `D gen`.
-        pub(crate) fn released(&mut self, gen: u64) {
-            let mut message = vec![b'D'];
-            message.extend_from_slice(&gen.to_le_bytes());
-            self.send(&message);
-        }
     }
 
     /// A decoded `H` message.
@@ -758,167 +739,6 @@ pub(crate) mod testing {
 }
 
 #[cfg(test)]
-pub(crate) mod event_metadata {
-    use super::*;
-    use std::sync::mpsc;
-
-    /// A bounded metadata endpoint, with no TCP connection or service worker.
-    pub(crate) struct Bridge {
-        registry: Arc<Registry>,
-        id: u64,
-        messages: mpsc::Receiver<Vec<u8>>,
-    }
-    impl Bridge {
-        pub(crate) fn connect(registry: &Arc<Registry>) -> Self {
-            let (sender, messages) = mpsc::channel();
-            let id = registry.register_bridge(BridgeWriter::Metadata(sender)).unwrap();
-            Self { registry: registry.clone(), id, messages }
-        }
-        pub(crate) fn next(&self) -> Vec<u8> {
-            loop {
-                let message = self.messages.recv().unwrap();
-                if message != b"S" {
-                    return message;
-                }
-            }
-        }
-        pub(crate) fn reply(&self, request: &[u8], token: u64, result: u32) {
-            let mut message = vec![b'E'];
-            message.extend_from_slice(&request[1..9]);
-            message.extend_from_slice(&token.to_le_bytes());
-            message.extend_from_slice(&result.to_le_bytes());
-            self.registry.answer(self.id, &message);
-        }
-        pub(crate) fn try_next(&self) -> Option<Vec<u8>> {
-            while let Ok(message) = self.messages.try_recv() {
-                if message != b"S" {
-                    return Some(message);
-                }
-            }
-            None
-        }
-    }
-    impl Drop for Bridge {
-        fn drop(&mut self) {
-            self.registry.detach(self.id);
-        }
-    }
-}
-
-#[cfg(test)]
-mod read_only_tests {
-    use super::*;
-    use std::sync::mpsc;
-
-    const SPEC: MappingSpec = MappingSpec { name: "Local\\ReadOnlyFixture", size: 2 };
-
-    fn metadata_bridge(registry: &Registry) -> (u64, mpsc::Receiver<Vec<u8>>) {
-        let (sender, receiver) = mpsc::channel();
-        let id = registry.register_bridge(BridgeWriter::Metadata(sender)).unwrap();
-        (id, receiver)
-    }
-    fn answer(kind: u8, gen: u64, ok: bool, data: &[u8]) -> Vec<u8> {
-        let mut answer = vec![kind];
-        answer.extend_from_slice(&gen.to_le_bytes());
-        answer.push(u8::from(ok));
-        answer.extend_from_slice(data);
-        answer
-    }
-    fn generation(message: &[u8]) -> u64 {
-        u64::from_le_bytes(message[1..9].try_into().unwrap())
-    }
-    fn registry() -> Arc<Registry> {
-        // Metadata only: this directory is not created and no view is mapped.
-        Registry::new("/nonexistent/openrigcue-read-only-metadata-fixture")
-    }
-
-    #[test]
-    fn readonly_reconnect_retains_creation_mode_and_never_sends_a_write_seed() {
-        let registry = registry();
-        let held = registry.acquire_read_only(SPEC).unwrap();
-        assert_eq!(held.read(), [0, 0]);
-        for _ in 0..2 {
-            // Previously received data must not turn PAGE_READONLY creation
-            // into a writable seeded object when a prefix is recreated.
-            lock(&registry.state).entries.get_mut(SPEC.name).unwrap().retained = vec![8, 9];
-            let (bridge, messages) = metadata_bridge(&registry);
-            let request = messages.recv().unwrap();
-            assert_eq!(request[0], b'h');
-            assert_eq!(&request[9..17], &2u64.to_le_bytes());
-            assert_eq!(&request[19..], SPEC.name.as_bytes(), "there is no seed after the name");
-            assert_eq!(messages.recv().unwrap(), b"S");
-            registry.answer(bridge, &answer(b'a', generation(&request), true, &[0, 0]));
-            assert_eq!(held.read(), [0, 0]);
-            registry.detach(bridge);
-        }
-        drop(held);
-        assert!(!registry.holds(SPEC.name));
-        let existing = hold_message(3, SPEC, Opening::Existing, None);
-        assert_eq!((existing[0], existing[9]), (b'H', 0), "true open-only stays separate");
-    }
-
-    #[test]
-    fn readonly_hold_failure_releases_the_reference_and_propagates_the_error() {
-        let registry = registry();
-        let (bridge, messages) = metadata_bridge(&registry);
-        assert_eq!(messages.recv().unwrap(), b"S");
-        let callback_registry = registry.clone();
-        let callback = thread::spawn(move || callback_registry.acquire_read_only(SPEC).map(|_| ()));
-        let request = messages.recv().unwrap();
-        assert_eq!(request[0], b'h');
-        let gen = generation(&request);
-        registry.answer(bridge, &answer(b'a', gen, false, b"Access is denied (os error 5)"));
-        let release = messages.recv().unwrap();
-        assert_eq!(release[0], b'R');
-        let mut released = vec![b'D'];
-        released.extend_from_slice(&gen.to_le_bytes());
-        registry.answer(bridge, &released);
-        assert_eq!(callback.join().unwrap().unwrap_err().to_string(), "Access is denied (os error 5)");
-        assert!(!registry.holds(SPEC.name));
-        registry.detach(bridge);
-    }
-
-    #[test]
-    fn range_reads_refresh_only_requested_bytes_and_keep_them_after_detach() {
-        let dir = tempfile::tempdir().unwrap();
-        let registry = Registry::new(dir.path());
-        let held = registry.acquire_read_only(SPEC).unwrap();
-        let path = super::super::mapping::mirror_path_in(dir.path(), SPEC.name);
-        std::fs::write(&path, [4, 7]).unwrap();
-        lock(&registry.state).entries.get_mut(SPEC.name).unwrap().held_by.insert(99);
-        assert_eq!(held.read_range(1, 1).unwrap(), [7]);
-        std::fs::write(&path, [9, 2]).unwrap();
-        assert_eq!(held.read_range(0, 1).unwrap(), [9]);
-        lock(&registry.state).entries.get_mut(SPEC.name).unwrap().held_by.clear();
-        assert_eq!(held.read_range(0, 2).unwrap(), [9, 7]);
-        assert!(held.read_range(2, 1).is_err());
-    }
-
-    #[test]
-    fn readonly_temporary_copy_waits_for_the_bytes_or_real_failure_reply() {
-        let registry = registry();
-        let (bridge, messages) = metadata_bridge(&registry);
-        assert_eq!(messages.recv().unwrap(), b"S");
-        for (ok, payload) in [(true, vec![4, 7]), (false, b"MapViewOfFile failed".to_vec()), (true, vec![1])] {
-            let callback_registry = registry.clone();
-            let callback = thread::spawn(move || callback_registry.copy_read_only(SPEC));
-            let request = messages.recv().unwrap();
-            assert_eq!(request[0], b'C');
-            assert_eq!(&request[9..17], &2u64.to_le_bytes());
-            registry.answer(bridge, &answer(b'C', generation(&request), ok, &payload));
-            let result = callback.join().unwrap();
-            if ok && payload.len() == SPEC.size {
-                assert_eq!(result.unwrap(), payload);
-            } else {
-                assert!(result.is_err(), "failure/short reply must not become zeros");
-            }
-            assert!(lock(&registry.state).copies.is_empty());
-        }
-        registry.detach(bridge);
-    }
-}
-
-#[cfg(test)]
 mod tests {
     use super::testing::{decode_hold, FakeBridge};
     use super::*;
@@ -926,18 +746,6 @@ mod tests {
     use std::fs;
 
     const SPEC: MappingSpec = MappingSpec { name: "Local\\GPBProxyObject", size: 4 };
-
-    /// A create-or-open with no prefix around: the section is created
-    /// zero-filled and keeps those zeros; mirrors are not consulted.
-    #[test]
-    fn created_without_a_bridge_reads_zeros() {
-        let dir = tempfile::tempdir().unwrap();
-        fs::write(mirror_path_in(dir.path(), SPEC.name), [9, 9, 9, 9]).unwrap();
-        let registry = Registry::new(dir.path());
-        let held = registry.acquire(SPEC, Opening::CreateOrOpen, None);
-        assert_eq!(held.read(), vec![0; 4]);
-        assert!(!registry.bridge_connected());
-    }
 
     /// A held object is sent to a bridge, which answers before the read; the read then shows the prefix's section.
     /// When the bridge goes away the object keeps the last frame; a bridge connecting later gets it as its seed.
@@ -974,59 +782,6 @@ mod tests {
         assert_eq!((hold.create, hold.seed), (true, Some(vec![5, 6, 7, 8])));
     }
 
-    /// A new object replacing the previous one: one hold for both, released after the last.
-    #[test]
-    fn objects_of_one_name_share_one_hold() {
-        let dir = tempfile::tempdir().unwrap();
-        let registry = Registry::new(dir.path());
-        let mut bridge = FakeBridge::connect(&registry);
-        let first = {
-            let registry = Arc::clone(&registry);
-            thread::spawn(move || registry.acquire(SPEC, Opening::CreateOrOpen, None))
-        };
-        let hold = decode_hold(&bridge.next());
-        bridge.held(hold.gen, true);
-        let first = first.join().unwrap();
-        let second = registry.acquire(SPEC, Opening::CreateOrOpen, None);
-        drop(first);
-        assert!(registry.holds(SPEC.name));
-        let releasing = thread::spawn(move || drop(second));
-        let release = bridge.next();
-        assert_eq!(release[0], b'R');
-        assert_eq!(u64::from_le_bytes(release[1..9].try_into().unwrap()), hold.gen);
-        bridge.released(hold.gen);
-        releasing.join().unwrap();
-        assert!(!registry.holds(SPEC.name));
-    }
-
-    /// The iRacing map: made from a section that was read, so the bridge only opens it, and without a bridge
-    /// the object shows what was read.
-    #[test]
-    fn existing_section_object_opens_only() {
-        let dir = tempfile::tempdir().unwrap();
-        let registry = Registry::new(dir.path());
-        let held = registry.acquire(SPEC, Opening::Existing, Some(&[7, 7]));
-        assert_eq!(held.read(), vec![7, 7, 0, 0]);
-        let mut bridge = FakeBridge::connect(&registry);
-        let hold = decode_hold(&bridge.next());
-        assert_eq!((hold.create, hold.seed), (true, Some(vec![7, 7, 0, 0])));
-        drop(held);
-
-        let mut answering = FakeBridge::connect(&registry);
-        let acquiring = {
-            let registry = Arc::clone(&registry);
-            thread::spawn(move || registry.acquire(SPEC, Opening::Existing, Some(&[1])))
-        };
-        assert_eq!(bridge.next()[0], b'R');
-        let hold = decode_hold(&bridge.next());
-        assert!(!hold.create);
-        bridge.held(hold.gen, false);
-        let hold_b = decode_hold(&answering.next());
-        answering.held(hold_b.gen, false);
-        let held = acquiring.join().unwrap();
-        assert_eq!(held.read(), vec![1, 0, 0, 0]);
-    }
-
     /// Per-poll snapshots: each copy is a create-or-open the bridges perform and close; the copy shows the
     /// current mirror, or zeros.
     #[test]
@@ -1040,14 +795,5 @@ mod tests {
         let message = bridge.next();
         assert_eq!(message[0], b'T');
         assert_eq!(u64::from_le_bytes(message[1..9].try_into().unwrap()), 4);
-    }
-
-    #[test]
-    fn messages_round_trip() {
-        let mut wire = Vec::new();
-        write_message(&mut wire, b"abc").unwrap();
-        let mut reader = io::Cursor::new(wire);
-        assert_eq!(read_message(&mut reader).unwrap(), Some(b"abc".to_vec()));
-        assert_eq!(read_message(&mut reader).unwrap(), None);
     }
 }

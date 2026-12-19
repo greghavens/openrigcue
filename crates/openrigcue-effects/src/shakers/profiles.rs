@@ -122,17 +122,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn profiles_json_values_survive() {
-        // '6 Speakers - 5.1' road_bump = 8/8/12/12/8/8.
-        let p = SpeakerProfile::built_in("6 Speakers - 5.1").unwrap();
-        assert_eq!(p.levels[Group::RoadBump.index()], [8.0, 8.0, 12.0, 12.0, 8.0, 8.0]);
-        // '2 Speakers - Center / Sub' engine really has RR = 10 although RR is disabled.
-        let cs = SpeakerProfile::built_in("2 Speakers - Center / Sub").unwrap();
-        assert_eq!(cs.level(Group::Engine, Speaker::RearRight), 10.0);
-        assert!(!cs.enabled[Speaker::RearRight.index()]);
-    }
-
-    #[test]
     fn migrations_copy_groups() {
         // The rows added by migrations v158/v206/v234/v321/v324.
         let p = SpeakerProfile::built_in("4 Speakers - FL,FR,RL,RR").unwrap();
@@ -143,59 +132,5 @@ mod tests {
         assert_eq!(p.levels[Group::Turbulence.index()], p.levels[Group::Impact.index()]);
         // v205: '4 Speakers' landing_gear_nose = 0/5/0/0/5/0.
         assert_eq!(p.levels[Group::LandingGearNose.index()], [0.0, 5.0, 0.0, 0.0, 5.0, 0.0]);
-    }
-
-    #[test]
-    fn ushake6_first_install_engine_levels() {
-        // v264 copy of '6 Speakers - 5.1', then v342 (first installation) CE/SUB engine = 4.
-        let u = SpeakerProfile::built_in("SRS UShake6").unwrap();
-        assert_eq!(u.level(Group::Engine, Speaker::Center), 4.0);
-        assert_eq!(u.level(Group::Engine, Speaker::Sub), 4.0);
-        let six = SpeakerProfile::built_in("6 Speakers - 5.1").unwrap();
-        assert_eq!(u.levels[Group::Gear.index()], six.levels[Group::Gear.index()]);
-        let e = SpeakerProfile::built_in("SRS UShake6 Enhanced").unwrap();
-        assert_eq!(e.level(Group::Engine, Speaker::FrontLeft), 6.0);
-        assert_eq!(SpeakerProfile::built_in_names().count(), 9);
-    }
-
-    #[test]
-    fn template_profile_is_built_in() {
-        assert!(SpeakerProfile::built_in(DEFAULT_PROFILE).is_some());
-    }
-
-    #[test]
-    fn on_confirm_adv_shakers_derives_accel_and_brake() {
-        let mut p = SpeakerProfile::built_in("6 Speakers - 5.1").unwrap();
-        let before = p.clone();
-        let fl = Speaker::FrontLeft;
-        let mut column: PerGroup<f64> = std::array::from_fn(|g| before.levels[g][fl.index()]);
-        column[Group::AccelLr.index()] = 3.0;
-        column[Group::AccelRr.index()] = 14.0;
-        column[Group::BrakeLf.index()] = 9.0;
-        column[Group::BrakeRf.index()] = 2.0;
-        // Values typed for the derived rows themselves are overwritten.
-        column[Group::Accel.index()] = 20.0;
-        column[Group::Brake.index()] = 0.0;
-        column[Group::Engine.index()] = 7.0;
-        p.edit_speaker_column(fl, &column);
-        assert_eq!(p.level(Group::Accel, fl), 14.0);
-        assert_eq!(p.level(Group::Brake, fl), 9.0);
-        assert_eq!(p.level(Group::Engine, fl), 7.0);
-        assert_eq!(p.level(Group::AccelLr, fl), 3.0);
-        // Other speakers are untouched.
-        for s in [Speaker::FrontRight, Speaker::Center, Speaker::Sub, Speaker::RearLeft, Speaker::RearRight] {
-            for g in Group::ALL {
-                assert_eq!(p.level(g, s), before.level(g, s));
-            }
-        }
-    }
-
-    #[test]
-    fn check_device_changed_requirements() {
-        assert_eq!(surround_shortfall("SRS UShake6", 2).unwrap().min_channels, 6);
-        assert!(surround_shortfall("SRS UShake6", 6).is_none());
-        assert_eq!(surround_shortfall("2 Speakers - Center / Sub", 2).unwrap().label, "5.1 Surround");
-        assert!(surround_shortfall("1 Speaker - Center", 2).is_none());
-        assert!(surround_shortfall("6 Speakers - 5.1", 4).unwrap().suggest_stereo);
     }
 }

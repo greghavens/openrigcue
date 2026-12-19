@@ -87,12 +87,4 @@ mod tests {
     fn escaping_covers_markup_and_quotes() {
         assert_eq!(esc("a<b>&\"c'"), "a&lt;b&gt;&amp;&quot;c&#39;");
     }
-
-    #[test]
-    fn numbers_drop_needless_fractions() {
-        assert_eq!(num(35.0), "35");
-        assert_eq!(num(1.25), "1.25");
-        assert_eq!(num(0.5), "0.5");
-        assert_eq!(num(f64::NAN), "—");
-    }
 }

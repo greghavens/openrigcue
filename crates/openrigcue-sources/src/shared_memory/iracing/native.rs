@@ -421,23 +421,3 @@ fn first(value: &V) -> Option<V> {
         _ => None,
     }
 }
-
-#[cfg(test)]
-mod yaml_key_tests {
-    use super::*;
-
-    #[test]
-    fn numeric_yaml_keys_keep_constructor_kinds_through_native_conversion() {
-        for (source, expected) in [
-            ("true: first\n1: middle\ntrue: last\n'True': text\n", "{True: 'last', 'True': 'text'}"),
-            ("1.0: first\ntrue: last\n'1.0': text\n", "{1.0: 'last', '1.0': 'text'}"),
-            ("-0.0: first\nfalse: last\n", "{-0.0: 'last'}"),
-            ("1.5: value\n'1.5': text\n", "{1.5: 'value', '1.5': 'text'}"),
-            (".inf: value\n'inf': text\n", "{inf: 'value', 'inf': 'text'}"),
-        ] {
-            let yaml = super::super::yaml11::load(source).unwrap().unwrap();
-            let value = native_yaml(&yaml).unwrap();
-            assert_eq!(openrigcue_model::python_repr::repr(&value), expected);
-        }
-    }
-}

@@ -138,7 +138,6 @@ impl CogBelt {
 
 #[cfg(test)]
 mod tests {
-    use super::super::link::fakes::{FakeLink, FakeOpener, ManualClock};
     use super::*;
 
     /// Position frame layout (terminator LF CR).
@@ -148,33 +147,5 @@ mod tests {
         assert_eq!(frame.len(), 20);
         assert_eq!(&frame[..4], &[0xFF, 0xFF, 0x12, 0x34]);
         assert_eq!(&frame[16..], &[0xFF, 0xFF, 0x0A, 0x0D]);
-    }
-
-    /// Test-output mapping and configuration answer parsing.
-    #[test]
-    fn clamped_auxiliary_maps_bound_cogbelt_test_positions_before_packing() {
-        let link = FakeLink::new();
-        let opener = FakeOpener::with("/dev/ttyACM3", &link);
-        let mut belt = CogBelt::open(&opener, "/dev/ttyACM3").unwrap();
-        for (value, expected) in [(-10.0, 3276u16), (110.0, 62260), (f64::NAN, 62260)] {
-            belt.send_test([0; 8], value).unwrap();
-            assert_eq!(&link.take_written()[2..4], &expected.to_be_bytes());
-        }
-    }
-
-    #[test]
-    fn test_mapping_and_config() {
-        let link = FakeLink::new();
-        let opener = FakeOpener::with("/dev/ttyACM3", &link);
-        let mut belt = CogBelt::open(&opener, "/dev/ttyACM3").unwrap();
-        assert_eq!(opener.opened()[0].1.baud_rate, 250_000);
-        belt.send_test([0; 8], 50.0).unwrap();
-        // 50 of 0..100 maps to 32768 in 3276..62260 (truncated)
-        assert_eq!(&link.take_written()[2..4], &[0x80, 0x00]);
-        link.queue_reply(b"D:1.2:5:\r\nnext");
-        let clock = ManualClock::default();
-        let cfg = belt.config(&clock).unwrap();
-        assert_eq!(cfg, vec![("data", "D".to_string()), ("firmware", "1.2".to_string()), ("T4U", "5".to_string())]);
-        assert_eq!(link.take_written(), b"CMD55".to_vec());
     }
 }

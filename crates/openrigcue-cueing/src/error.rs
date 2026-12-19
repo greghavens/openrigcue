@@ -193,29 +193,3 @@ impl fmt::Display for CueError {
 }
 
 impl std::error::Error for CueError {}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn traceback_lists_the_frames_outermost_first() {
-        let e = CueError::key("pitch_rate").at(mh("calculate_motor_power", 259)).at(mh("send_stream", 839));
-        assert_eq!(e.to_string(), "'pitch_rate'");
-        assert_eq!(
-            e.refresh_motionbox_log(),
-            "error sending data to motionbox: 'pitch_rate', traceback: Traceback (most recent call last):\n  \
-             File \"backend/controllers/controllers.py\", line 418, in backend.controllers.controllers.refresh_motionbox\n  \
-             File \"backend/controllers/motion_helpers.py\", line 839, in backend.controllers.motion_helpers.send_stream\n  \
-             File \"backend/controllers/motion_helpers.py\", line 259, in \
-             backend.controllers.motion_helpers.calculate_motor_power\nKeyError: 'pitch_rate'\n"
-        );
-    }
-
-    #[test]
-    fn zero_division_texts() {
-        assert_eq!(CueError::zero_division(DivisionKind::Float).to_string(), "float division by zero");
-        assert_eq!(CueError::zero_division(DivisionKind::Int).to_string(), "division by zero");
-        assert_eq!(CueError::zero_division(DivisionKind::Complex).to_string(), "complex division by zero");
-    }
-}

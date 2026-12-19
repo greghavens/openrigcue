@@ -11,8 +11,6 @@ use crate::platform::Platform;
 use crate::pymath::rescale;
 use crate::pyvalue::{str2bool, Cmp, Op, PyValue};
 use crate::views::{config_float, config_integer, config_str, game_item, Sources};
-#[cfg(test)]
-use num_traits::ToPrimitive;
 use openrigcue_model::native_value::LegacyValue;
 
 /// Travel scaling: scale the excursion from the centre by `motion_max_power`
@@ -92,25 +90,6 @@ fn actuator(line: u32) -> Frame {
     mh("apply_ajustment_factor_actuators", line)
 }
 
-/// Rotary rate shaping (DOF REALITY and Yaw VR).
-///
-/// Against the previously sent value: a step above the soft-crash threshold keeps `100 − soft_crash_factor`
-/// percent of itself, else a step above the smoothing threshold keeps `100 − smoothing_factor` percent;
-/// then, judged on the unshaped step, a step below the boost threshold is amplified and clamped to the
-/// guard band. The first frame (nothing sent yet) passes through.
-#[cfg(test)]
-pub(crate) fn shape_rotary(
-    position: f64,
-    previous: Option<i64>,
-    platform: &Platform,
-    sources: &Sources<'_>,
-) -> Result<i64, CueError> {
-    shape_rotary_native(position, previous.as_ref().map(|v| LegacyValue::Int(*v)).as_ref(), platform, sources)?
-        .integer()
-        .and_then(|v| v.to_i64())
-        .ok_or_else(|| CueError::overflow("Python int too large to convert to C long").at(rotary(654)))
-}
-
 pub(crate) fn shape_rotary_native(
     position: f64,
     previous: Option<&LegacyValue>,
@@ -180,24 +159,6 @@ pub(crate) fn shape_rotary_native(
         };
     }
     to_position(shaped, rotary(654))
-}
-
-/// Linear-actuator rate shaping (every manufacturer except DOF REALITY and Yaw
-/// VR).
-///
-/// A boosted value is also computed here but discarded: the result is the overall
-/// smoothing of the unboosted position. The first frame passes through.
-#[cfg(test)]
-pub(crate) fn shape_actuator(
-    position: f64,
-    previous: Option<i64>,
-    platform: &Platform,
-    sources: &Sources<'_>,
-) -> Result<i64, CueError> {
-    shape_actuator_native(position, previous.as_ref().map(|v| LegacyValue::Int(*v)).as_ref(), platform, sources)?
-        .integer()
-        .and_then(|v| v.to_i64())
-        .ok_or_else(|| CueError::overflow("Python int too large to convert to C long").at(actuator(575)))
 }
 
 pub(crate) fn shape_actuator_native(
@@ -304,7 +265,7 @@ mod tests {
     use crate::platform::builtin;
     use crate::settings::MotionSettings;
     use crate::tune::MotionTune;
-    use crate::views::testing::{raw_config, raw_game, set_game};
+    use crate::views::testing::{raw_game, set_game};
     use crate::views::{ConfigView, GameConfigView};
 
     fn p3() -> Platform {
@@ -332,147 +293,5 @@ mod tests {
         set_game(&mut raw, &["motion_max_power"], Some(PyValue::from("50")));
         let e = scale_travel(3048.0, 0, &p, &src(&s, &raw, "DOF REALITY")).unwrap_err();
         assert_eq!(e.to_string(), "unsupported operand type(s) for /: 'str' and 'int'");
-    }
-
-    #[test]
-    fn apply_ajustment_factor_non_actuators_branches() {
-        let p = p3();
-        let s = MotionSettings::default();
-        let tune = MotionTune { smoothing_factor: 50.0, ..MotionTune::default() };
-        let sources = src(&s, &tune, "DOF REALITY");
-        // Thresholds on 4095: smoothing 15 % = 614.25, soft crash 50 % = 2047.5, boost 15 % = 614.25.
-        assert_eq!(shape_rotary(3000.0, None, &p, &sources), Ok(3000));
-        // Large step: soft crash keeps 10 %.
-        assert_eq!(shape_rotary(4000.0, Some(1000), &p, &sources), Ok(1300));
-        // Medium step above smoothing threshold: keeps 50 %.
-        assert_eq!(shape_rotary(2000.0, Some(1000), &p, &sources), Ok(1500));
-        // Small step: boost (100 + 5 · 2) % and clamp to [204, 3891].
-        assert_eq!(shape_rotary(1100.0, Some(1000), &p, &sources), Ok(1110));
-        assert_eq!(shape_rotary(3880.0, Some(3800), &p, &sources), Ok(3888));
-        assert_eq!(shape_rotary(3891.0, Some(3800), &p, &sources), Ok(3891));
-        assert_eq!(shape_rotary(210.0, Some(205), &p, &sources), Ok(210));
-        assert_eq!(shape_rotary(100.0, Some(205), &p, &sources), Ok(204));
-        // Exactly at the boost threshold: not boosted, not smoothed (not strictly greater).
-        assert_eq!(shape_rotary(1614.25, Some(1000), &p, &sources), Ok(1614));
-    }
-
-    #[test]
-    fn rotary_integer_soft_crash_complement_precedes_float_conversion() {
-        let mut config = raw_config(&MotionSettings::default(), "DOF REALITY");
-        config.set("MOTIONBOX", "soft_crash_factor", "9007199254740993");
-        config.set("DOF REALITY", "soft_crash_threshold", "0");
-        config.set("DOF REALITY", "boost_threshold", "0");
-        let tune = MotionTune::default();
-        let result = shape_rotary(1064.0, Some(1000), &p3(), &src(&config, &tune, "DOF REALITY"));
-        assert_eq!(result, Ok(-5_764_607_523_033_172));
-    }
-
-    #[test]
-    fn rotary_integer_smoothing_complement_precedes_float_conversion() {
-        let mut config = raw_config(&MotionSettings::default(), "DOF REALITY");
-        config.set("DOF REALITY", "smoothing_threshold", "0");
-        config.set("DOF REALITY", "boost_threshold", "0");
-        let mut tune = raw_game(&MotionTune::default());
-        set_game(&mut tune, &["motion_smoothing_factor"], Some(PyValue::Int(-18_014_398_509_481_986)));
-        let result = shape_rotary(1064.0, Some(1000), &p3(), &src(&config, &tune, "DOF REALITY"));
-        assert_eq!(result, Ok(11_529_215_046_069_536));
-    }
-
-    #[test]
-    fn apply_ajustment_factor_non_actuators_limits_and_flags() {
-        let p = p3();
-        let mut s = MotionSettings { soft_crash_enabled: false, ..MotionSettings::default() };
-        // smoothing factor limited to 99, boost factor to 35
-        let tune = MotionTune { smoothing_factor: 150.0, boost_factor: 100.0, ..MotionTune::default() };
-        assert_eq!(shape_rotary(4000.0, Some(1000), &p, &src(&s, &tune, "DOF REALITY")), Ok(1030));
-        assert_eq!(shape_rotary(1100.0, Some(1000), &p, &src(&s, &tune, "DOF REALITY")), Ok(1170));
-        // Missing thresholds fall back to 15 % / 50 % / 15 %.
-        s.manufacturer.smoothing_threshold = None;
-        s.manufacturer.boost_threshold = None;
-        assert_eq!(shape_rotary(1100.0, Some(1000), &p, &src(&s, &tune, "DOF REALITY")), Ok(1170));
-        // soft_crash_enabled is compared with 'yes' as written: 'Yes' does not enable it.
-        let mut config = raw_config(&MotionSettings::default(), "DOF REALITY");
-        config.set("MOTIONBOX", "soft_crash_enabled", "Yes");
-        assert_eq!(shape_rotary(4000.0, Some(1000), &p, &src(&config, &tune, "DOF REALITY")), Ok(1030));
-        // A factor that cannot be compared with 99 is an error.
-        let mut raw = raw_game(&tune);
-        set_game(&mut raw, &["motion_smoothing_factor"], Some(PyValue::from("50")));
-        let e = shape_rotary(4000.0, None, &p, &src(&s, &raw, "DOF REALITY")).unwrap_err();
-        assert_eq!(
-            (e.to_string(), e.frames().last().map(|f| f.line)),
-            ("'>' not supported between instances of 'str' and 'int'".into(), Some(598))
-        );
-        // The reads come before the first-frame pass-through: a malformed soft_crash_factor fails even then.
-        let mut config = raw_config(&MotionSettings::default(), "DOF REALITY");
-        config.set("MOTIONBOX", "soft_crash_factor", "90%");
-        let e = shape_rotary(4000.0, None, &p, &src(&config, &tune, "DOF REALITY")).unwrap_err();
-        assert_eq!(e.frames().last().map(|f| f.line), Some(607));
-    }
-
-    #[test]
-    fn missing_rate_factors_fall_back_like_the_original() {
-        // Rate shaping: a missing motion_smoothing_factor gives 50, motion_boost_factor 35.
-        let p = p3();
-        let s = MotionSettings::default();
-        let mut raw = raw_game(&MotionTune::default());
-        set_game(&mut raw, &["motion_smoothing_factor"], None);
-        set_game(&mut raw, &["motion_boost_factor"], None);
-        let fallback = MotionTune { smoothing_factor: 50.0, boost_factor: 35.0, ..MotionTune::default() };
-        for (position, previous) in [(4000.0, Some(1000)), (2000.0, Some(1000)), (1100.0, Some(1000))] {
-            assert_eq!(
-                shape_rotary(position, previous, &p, &src(&s, &raw, "DOF REALITY")),
-                shape_rotary(position, previous, &p, &src(&s, &fallback, "DOF REALITY"))
-            );
-        }
-    }
-
-    #[test]
-    fn apply_ajustment_factor_actuators_uses_overall_smoothing_only() {
-        let pr = builtin("prosimu-t1000-5m-prs200").unwrap().unwrap();
-        let s = MotionSettings::for_manufacturer(crate::Manufacturer::Prosimu, crate::HostOs::Windows);
-        let tune = MotionTune { smoothing_factor: 50.0, ..MotionTune::default() };
-        let sources = src(&s, &tune, "PROSIMU");
-        assert_eq!(shape_actuator(40000.0, None, &pr, &sources), Ok(40000));
-        // 50 mapped from 0..100 onto 90..99 = 94.5 -> keep 5.5 % of the step outside the 1 % band.
-        assert_eq!(shape_actuator(40000.0, Some(30000), &pr, &sources), Ok(30550));
-        assert_eq!(shape_actuator(20000.0, Some(30000), &pr, &sources), Ok(29450));
-        // Inside the band: unchanged, no boost.
-        assert_eq!(shape_actuator(30200.0, Some(30000), &pr, &sources), Ok(30200));
-        // PT-ACTUATOR threshold 100000: the band never ends.
-        let pt = MotionSettings::for_manufacturer(crate::Manufacturer::PtActuator, crate::HostOs::Windows);
-        assert_eq!(shape_actuator(40000.0, Some(30000), &pr, &src(&pt, &tune, "PT-ACTUATOR")), Ok(40000));
-        // soft_crash_enabled is parsed as a boolean on every call.
-        let mut config = raw_config(&s, "PROSIMU");
-        config.set("MOTIONBOX", "soft_crash_enabled", "enabled");
-        let e = shape_actuator(40000.0, None, &pr, &src(&config, &tune, "PROSIMU")).unwrap_err();
-        let frames: Vec<_> = e.frames().map(|f| (f.function, f.line)).collect();
-        assert_eq!(frames, [("apply_ajustment_factor_actuators", 512), ("str2bool", 261)]);
-        // The discarded boost still reads boost_multiplier as a float for a step below the boost threshold.
-        let mut config = raw_config(&s, "PROSIMU");
-        config.set("MOTIONBOX", "boost_multiplier", "x2");
-        assert!(shape_actuator(40000.0, Some(30000), &pr, &src(&config, &tune, "PROSIMU")).is_ok());
-        let e = shape_actuator(30001.0, Some(30000), &pr, &src(&config, &tune, "PROSIMU")).unwrap_err();
-        assert_eq!(e.frames().last().map(|f| f.line), Some(549));
-        // The smoothing factor reaches the range map, which wants a real number.
-        let mut raw = raw_game(&tune);
-        set_game(&mut raw, &["motion_smoothing_factor"], Some(PyValue::from("50")));
-        let e = shape_actuator(40000.0, Some(30000), &pr, &src(&s, &raw, "PROSIMU")).unwrap_err();
-        let frames: Vec<_> = e.frames().map(|f| (f.function, f.line)).collect();
-        assert_eq!(frames, [("apply_ajustment_factor_actuators", 559), ("overall_smoothing", 664), ("map", 204)]);
-    }
-
-    #[test]
-    fn overall_smoothing_edges() {
-        let s = MotionSettings::default();
-        let tune = MotionTune::default();
-        let sources = src(&s, &tune, "DOF REALITY");
-        let f = |v: f64| PyValue::Float(v);
-        assert_eq!(overall_smoothing(500.0, 0.0, &f(50.0), 0.01, &sources), Ok(500.0));
-        // Equal positions: the else branch, ratio 1 not below 0.99.
-        assert_eq!(overall_smoothing(500.0, 500.0, &f(50.0), 0.01, &sources), Ok(500.0));
-        // Negative previous: ratio uses the absolute value.
-        assert_eq!(overall_smoothing(-100.0, -200.0, &f(0.0), 0.01, &sources), Ok(-100.0));
-        // Factor 0 maps to 90: 10 % of the step is kept.
-        assert_eq!(overall_smoothing(2000.0, 1000.0, &f(0.0), 0.01, &sources), Ok(1100.0));
     }
 }

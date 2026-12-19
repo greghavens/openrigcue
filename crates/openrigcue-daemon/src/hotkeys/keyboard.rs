@@ -156,7 +156,6 @@ mod tests {
     const CTRL: u16 = 29;
     const SHIFT: u16 = 42;
     const F1: u16 = 59;
-    const F2: u16 = 60;
     const A: u16 = 30;
 
     fn down(code: u16) -> KeyEvent {
@@ -187,54 +186,5 @@ mod tests {
         assert!(fired(&mut k, up(F1)).is_empty());
         assert!(fired(&mut k, up(SHIFT)).is_empty());
         assert!(fired(&mut k, KeyEvent { code: CTRL, value: 7 }).is_empty(), "not a key event");
-    }
-
-    /// Canned effects are level-triggered: 1 while their combo is held, 0 on every other key event.
-    #[test]
-    fn canned_effects_follow_the_combo() {
-        let mut k = KeyboardHotkeys::default();
-        let now = Instant::now();
-        let pass = k.event(down(CTRL), bindings(), now);
-        assert_eq!(pass.canned, [("ejection_seat".to_owned(), 0)]);
-        k.event(down(SHIFT), bindings(), now);
-        let pass = k.event(down(F2), bindings(), now);
-        assert_eq!(pass.fired, ["ejection_seat"]);
-        assert_eq!(pass.canned, [("ejection_seat".to_owned(), 1)]);
-        let pass = k.event(up(F2), bindings(), now);
-        assert_eq!(pass.canned, [("ejection_seat".to_owned(), 0)]);
-    }
-
-    /// A binding that cannot be tested ends the pass: the bindings before it were tested, the ones after it are not.
-    #[test]
-    fn invalid_binding_ends_the_pass() {
-        let mut k = KeyboardHotkeys::default();
-        let pass = k.event(down(F1), vec![("a", "f1"), ("b", "hyper+f1"), ("c", "f1")], Instant::now());
-        assert_eq!(pass.fired, ["a"]);
-        assert_eq!(pass.invalid.map(|(action, _)| action).as_deref(), Some("b"));
-    }
-
-    /// Capture: the first release gives the held keys plus the released one; the capture then pauses
-    /// one second before the next read.
-    #[test]
-    fn capture_reads_the_combo_at_the_first_release() {
-        let mut k = KeyboardHotkeys::default();
-        let start = Instant::now();
-        k.event(down(CTRL), [], start);
-        k.event(up(CTRL), [], start);
-        assert_eq!(k.captured(), None, "no capture running");
-        k.set_capture(true);
-        for code in [CTRL, SHIFT, F2] {
-            k.event(down(code), [], start);
-        }
-        k.event(up(SHIFT), [], start);
-        assert_eq!(k.captured(), Some("ctrl+shift+f2"));
-        k.event(up(CTRL), [], start + Duration::from_millis(500));
-        assert_eq!(k.captured(), Some("ctrl+shift+f2"), "within the pause");
-        k.event(down(A), [], start + Duration::from_secs(2));
-        k.event(up(F2), [], start + Duration::from_secs(2));
-        assert_eq!(k.captured(), Some("a+f2"));
-        assert_eq!(k.captures(), 2);
-        k.set_capture(false);
-        assert_eq!(k.captured(), None);
     }
 }

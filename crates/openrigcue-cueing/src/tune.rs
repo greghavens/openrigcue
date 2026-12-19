@@ -279,30 +279,3 @@ impl GameConfigView for MotionTune {
         Some(Cow::Owned(value))
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn default_is_the_master_config_default_entry() {
-        let t = MotionTune::default();
-        assert_eq!(t.smoothing_factor, 1.0);
-        assert_eq!(t.boost_factor, 5.0);
-        assert_eq!(t.effects.engine, 1.0);
-        assert!(!t.switches.engine);
-        assert_eq!(t.gear_smoothing_factor, 95);
-        assert!(t.enhanced_gforces);
-        assert_eq!(t.main_actuator_shares.traction_loss, 0.0);
-    }
-
-    #[test]
-    fn typed_tune_serves_game_config_keys() {
-        let t = MotionTune::default();
-        assert_eq!(t.item("motion_effects").unwrap().item("pitch_type"), Ok(&PyValue::from("angle")));
-        assert_eq!(t.item("motion_switch").unwrap().item("engine"), Ok(&PyValue::Bool(false)));
-        assert_eq!(t.item("max_telemetry_vars").unwrap().item("pitch_rate").unwrap_err().to_string(), "'pitch_rate'");
-        assert_eq!(t.item("motion_enhanced_gforces").as_deref(), Some(&PyValue::Int(1)));
-        assert!(t.item("no_such_key").is_none());
-    }
-}

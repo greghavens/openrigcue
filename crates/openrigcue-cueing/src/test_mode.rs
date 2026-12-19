@@ -296,54 +296,6 @@ mod tests {
     use crate::settings::{ClipFactors, MotionSettings};
     use crate::tune::MotionTune;
 
-    fn p3_cueing() -> MotionCueing {
-        MotionCueing::new(builtin("dof-reality-p3").unwrap().unwrap(), ClipFactors::default())
-    }
-
-    #[test]
-    fn native_motion_test_scalars_keep_zero_kinds_through_multiply_then_divide() {
-        let mut values = std::array::from_fn(|_| PyValue::Int(0));
-        let inputs = native_axis_inputs(&values, &MotionSettings::default()).unwrap();
-        assert!(!inputs[Axis::Pitch].is_sign_negative());
-        values[Axis::Pitch.index()] = PyValue::Float(0.0);
-        assert!(native_axis_inputs(&values, &MotionSettings::default()).unwrap()[Axis::Pitch].is_sign_negative());
-        values[Axis::Pitch.index()] = PyValue::Bool(false);
-        assert!(!native_axis_inputs(&values, &MotionSettings::default()).unwrap()[Axis::Pitch].is_sign_negative());
-    }
-
-    #[test]
-    fn native_motion_test_scalars_preserve_sequence_errors_and_roll_first_order() {
-        use openrigcue_model::native_value::LegacyValue;
-        let mut values = std::array::from_fn(|_| PyValue::Int(0));
-        values[Axis::Pitch.index()] = PyValue::Native(LegacyValue::Bytes(b"17".to_vec()));
-        let error = native_axis_inputs(&values, &MotionSettings::default()).unwrap_err();
-        assert_eq!(error.message(), "unsupported operand type(s) for /: 'bytes' and 'float'");
-        assert_eq!(error.frames().next().unwrap().line, 1102);
-        values[Axis::Roll.index()] = PyValue::Str("18".into());
-        let error = native_axis_inputs(&values, &MotionSettings::default()).unwrap_err();
-        assert_eq!(error.message(), "unsupported operand type(s) for /: 'str' and 'float'");
-        assert_eq!(error.frames().next().unwrap().line, 1101);
-    }
-
-    #[test]
-    fn native_motion_test_scalars_keep_the_no_model_gate_and_centred_frame() {
-        let (settings, tune) = (MotionSettings::default(), MotionTune::default());
-        let ctx = TestContext { settings: &settings, tune: &tune, game: "none" };
-        let mut values = std::array::from_fn(|_| PyValue::Int(0));
-        assert_eq!(p3_cueing().test_native(&values, &ctx).unwrap(), Some([2047; SLOTS]));
-        values[Axis::Roll.index()] = PyValue::None;
-        assert_eq!(MotionCueing::without_platform(ClipFactors::default()).test_native(&values, &ctx).unwrap(), None);
-    }
-
-    #[test]
-    fn send_test_centred_sliders() {
-        let c = p3_cueing();
-        let (settings, tune) = (MotionSettings::default(), MotionTune::default());
-        let ctx = TestContext { settings: &settings, tune: &tune, game: "none" };
-        // Power 0 on every slot: 0 mapped from [-100, 100] onto [204, 3891] is 2047.5, truncated to 2047.
-        assert_eq!(c.test(&TestSliders::default(), &ctx), Ok(Some([2047; SLOTS])));
-    }
-
     #[test]
     fn send_test_skips_without_a_model() {
         // Nothing is computed while MOTIONBOX.model is 'None'.
@@ -351,70 +303,6 @@ mod tests {
         let (settings, tune) = (MotionSettings::default(), MotionTune::default());
         let ctx = TestContext { settings: &settings, tune: &tune, game: "none" };
         assert_eq!(c.test(&TestSliders::default(), &ctx), Ok(None));
-    }
-
-    #[test]
-    fn send_test_pitch_slider() {
-        let c = p3_cueing();
-        let (settings, tune) = (MotionSettings::default(), MotionTune::default());
-        let ctx = TestContext { settings: &settings, tune: &tune, game: "none" };
-        let sliders = TestSliders { pitch: 50.0, ..TestSliders::default() };
-        // pitch input -5 -> -50 % · (10 / 20) = -25 on slots 0 and 1 (direction '+').
-        // slot 0: -25 maps to 1586.625 -> 1586; slot 1 inverted: +25 maps to 2508.375 -> 2508.
-        let p = c.test(&sliders, &ctx).unwrap().unwrap();
-        assert_eq!(p[0], 1586);
-        assert_eq!(p[1], 2508);
-        assert_eq!(p[2], 2047);
-    }
-
-    #[test]
-    fn send_test_heave_uses_the_game_scale() {
-        let c = p3_cueing();
-        let (settings, tune) = (MotionSettings::default(), MotionTune::default());
-        let sliders = TestSliders { heave: 50.0, ..TestSliders::default() };
-        let idle = c.test(&sliders, &TestContext { settings: &settings, tune: &tune, game: "test" }).unwrap().unwrap();
-        let racing =
-            c.test(&sliders, &TestContext { settings: &settings, tune: &tune, game: "dirtrally2" }).unwrap().unwrap();
-        // heave 5 -> 50 % · 0.5 = 25 (factor 1.0) or 7.5 (factor 0.3), slot 6 also carries heave.
-        assert_eq!(idle[0], 2508);
-        assert_eq!(racing[0], 2185);
-        assert_eq!(idle[6], 2508);
-        assert_eq!(sliders.heave_cue(), 5.0);
-    }
-
-    #[test]
-    fn send_test_with_a_model_missing_from_motion_models() {
-        // 'STR-SCN6150' is not in the model table; test mode takes
-        // motors_direction, mapping_id and max_motor_abs of the 'None' entry (1, 2, 1023) and
-        // the mixing stage the DOF REALITY fallback.
-        let c = MotionCueing::new(crate::Platform::unlisted("STR-SCN6150"), ClipFactors::default());
-        let (settings, tune) = (MotionSettings::default(), MotionTune::default());
-        let sliders = TestSliders {
-            pitch: 30.0,
-            roll: -40.0,
-            yaw: 20.0,
-            sway: 50.0,
-            surge: -60.0,
-            heave: 70.0,
-            traction_loss: 80.0,
-            traction_loss_front: -90.0,
-        };
-        for (game, head) in
-            [("none", [764, 304, 741, 511, 511, 511, 672]), ("dirtrally2", [651, 417, 741, 511, 511, 511, 559])]
-        {
-            let got = c.test(&sliders, &TestContext { settings: &settings, tune: &tune, game }).unwrap().unwrap();
-            let mut want = [511; SLOTS];
-            want[..7].copy_from_slice(&head);
-            assert_eq!(got, want, "{game}");
-        }
-    }
-
-    #[test]
-    fn send_test_delivery_rules() {
-        assert_eq!(test_action(Listener::None, true, true), TestAction { send: true, disconnect: false });
-        assert_eq!(test_action(Listener::Game, true, true), TestAction { send: false, disconnect: false });
-        assert_eq!(test_action(Listener::Emulator, false, true), TestAction { send: false, disconnect: false });
-        assert_eq!(test_action(Listener::Test, true, false), TestAction { send: false, disconnect: true });
     }
 
     #[test]

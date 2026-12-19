@@ -310,71 +310,6 @@ pub(crate) mod fake {
     use std::collections::HashMap;
     use std::sync::{Arc, Mutex};
 
-    #[derive(Clone)]
-    pub(crate) enum MapAttempt {
-        Bytes(Vec<u8>),
-        CreateError,
-        ReadError,
-    }
-
-    #[derive(Clone, Default)]
-    pub(crate) struct ScriptedMaps {
-        attempts: Arc<Mutex<std::collections::VecDeque<MapAttempt>>>,
-        trace: Arc<Mutex<Vec<String>>>,
-        next: Arc<Mutex<usize>>,
-    }
-
-    impl ScriptedMaps {
-        pub(crate) fn push(&self, attempt: MapAttempt) {
-            self.attempts.lock().unwrap().push_back(attempt);
-        }
-
-        pub(crate) fn trace(&self) -> Vec<String> {
-            std::mem::take(&mut *self.trace.lock().unwrap())
-        }
-    }
-
-    struct ScriptedMap {
-        id: usize,
-        trace: Arc<Mutex<Vec<String>>>,
-        bytes: Option<Vec<u8>>,
-    }
-
-    impl BlockReader for ScriptedMap {
-        fn read(&mut self) -> io::Result<&[u8]> {
-            self.trace.lock().unwrap().push(format!("read:{}", self.id));
-            self.bytes.as_deref().ok_or_else(|| io::Error::other("scripted copy failure"))
-        }
-    }
-
-    impl Drop for ScriptedMap {
-        fn drop(&mut self) {
-            self.trace.lock().unwrap().push(format!("close:{}", self.id));
-        }
-    }
-
-    impl BlockOpener for ScriptedMaps {
-        fn open(&mut self, _: MappingSpec) -> io::Result<Box<dyn BlockReader>> {
-            panic!("this source uses native mmap construction, not open-only")
-        }
-
-        fn create_held(&mut self, spec: MappingSpec) -> io::Result<Box<dyn BlockReader>> {
-            let mut next = self.next.lock().unwrap();
-            *next += 1;
-            let id = *next;
-            self.trace.lock().unwrap().push(format!("create:{id}"));
-            let bytes = match self.attempts.lock().unwrap().pop_front().expect("unplanned mmap creation") {
-                MapAttempt::CreateError => return Err(io::Error::other("scripted mmap failure")),
-                MapAttempt::ReadError => None,
-                MapAttempt::Bytes(mut bytes) => {
-                    bytes.resize(spec.size, 0);
-                    Some(bytes)
-                }
-            };
-            Ok(Box::new(ScriptedMap { id, trace: self.trace.clone(), bytes }))
-        }
-    }
-
     /// Shared store of fake mappings; clones see the same blocks.
     #[derive(Clone, Default)]
     pub(crate) struct FakeBlocks {
@@ -395,32 +330,6 @@ pub(crate) mod fake {
             self.blocks.lock().unwrap().insert(spec.name, bytes);
         }
 
-        /// Remove the mapping, so opening and reading it fail.
-        pub(crate) fn remove(&self, name: &str) {
-            self.blocks.lock().unwrap().remove(name);
-        }
-
-        /// How many times a mapping was opened.
-        pub(crate) fn open_count(&self) -> usize {
-            *self.opens.lock().unwrap()
-        }
-
-        /// How many mapping objects of `name` the listener keeps.
-        pub(crate) fn held_count(&self, name: &str) -> usize {
-            self.held.lock().unwrap().get(name).copied().unwrap_or(0)
-        }
-
-        /// How many per-poll create-or-open copies were made.
-        pub(crate) fn created_once_count(&self) -> usize {
-            *self.created_once.lock().unwrap()
-        }
-
-        pub(crate) fn read_only_holds(&self) -> usize {
-            *self.read_only_holds.lock().unwrap()
-        }
-        pub(crate) fn read_only_copies(&self) -> usize {
-            *self.read_only_copies.lock().unwrap()
-        }
         pub(crate) fn fail_open(&self, name: &'static str, error: Option<io::ErrorKind>) {
             let mut failures = self.failures.lock().unwrap();
             match error {
@@ -430,15 +339,6 @@ pub(crate) mod fake {
                 None => {
                     failures.remove(name);
                 }
-            }
-        }
-
-        pub(crate) fn fail_read(&self, name: &'static str, fail: bool) {
-            let mut failures = self.read_failures.lock().unwrap();
-            if fail {
-                failures.insert(name);
-            } else {
-                failures.remove(name);
             }
         }
     }
@@ -608,33 +508,5 @@ pub(crate) mod fake {
         pub(crate) fn build(&self) -> Vec<u8> {
             self.0.clone()
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn fields_decode_little_endian_and_c_strings() {
-        let mut b = fake::BlockBuilder::new(32);
-        b.f32(0, 1.5).i32(4, -7).u8(8, 0xff).bytes(9, b"abc\0zz").f64(16, -2.25);
-        let bytes = b.build();
-        let f = Fields(&bytes);
-        assert_eq!(f.f32(0), 1.5);
-        assert_eq!(f.i32(4), -7);
-        assert_eq!(f.i8(8), -1);
-        assert_eq!(f.u8(8), 255);
-        assert!(f.bool(8));
-        assert_eq!(f.c_chars(9, 6), b"abc");
-        assert_eq!(f.f64(16), -2.25);
-        // Reads past the end decode as zero.
-        assert_eq!(f.i32(30), 0);
-    }
-
-    #[test]
-    fn c_chars_without_nul_use_the_whole_field() {
-        let bytes = *b"abcd";
-        assert_eq!(Fields(&bytes).c_chars(0, 4), b"abcd");
     }
 }

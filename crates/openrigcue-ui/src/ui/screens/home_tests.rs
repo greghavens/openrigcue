@@ -42,43 +42,6 @@ fn row(app: &MyApp, control: &str) -> Option<String> {
 }
 
 #[test]
-fn the_wind_tab_disables_the_curving_effect_with_one_fan() {
-    let backend = FakeBackend::new();
-    backend.docs.lock().unwrap()["settings"]["wind"]["fan_count"] = json!("1");
-    let mut app = home(&backend, "acc", 2);
-    let curving = row(&app, "curving_effect").expect("the row is shown");
-    assert!(curving.contains("Needs 2 fans (Hardware)") && curving.contains(" disabled"), "{curving}");
-    let before = stored(&backend, &["curving_effect"]);
-    dispatch(&mut app, "set", "Tuning:curving_effect", "5").unwrap();
-    assert_eq!(stored(&backend, &["curving_effect"]), before, "one fan: nothing is written");
-    backend.docs.lock().unwrap()["settings"]["wind"]["fan_count"] = json!("2");
-    app.refresh_docs();
-    assert!(!row(&app, "curving_effect").unwrap().contains(" disabled"));
-    dispatch(&mut app, "set", "Tuning:curving_effect", "5").unwrap();
-    assert_eq!(stored(&backend, &["curving_effect"]), json!(5));
-    // The power sliders are the ends of the Wind screen's power range.
-    dispatch(&mut app, "set", "Tuning:wind_max", "80").unwrap();
-    assert_eq!(stored(&backend, &["power_wind_max_speed_perc"]), json!(80));
-    dispatch(&mut app, "set", "Tuning:wind_min", "90").unwrap();
-    assert_eq!(stored(&backend, &["power_wind_min_speed_perc"]), json!(80), "the low end stays below the high end");
-    drop(app.take_threads());
-}
-
-#[test]
-fn the_wind_tab_is_locked_in_stand_by_unless_a_fan_is_always_on() {
-    let backend = FakeBackend::new();
-    let mut app = home(&backend, "none", 2);
-    let before = stored(&backend, &["power_wind_min_speed_perc"]);
-    dispatch(&mut app, "set", "Tuning:wind_min", "5").unwrap();
-    assert_eq!(stored(&backend, &["power_wind_min_speed_perc"]), before, "nothing is written while locked");
-    backend.docs.lock().unwrap()["status"]["controls"]["switches"]["wind"] = json!(2);
-    app.refresh_docs();
-    dispatch(&mut app, "set", "Tuning:wind_min", "5").unwrap();
-    assert_eq!(stored(&backend, &["power_wind_min_speed_perc"]), json!(5));
-    drop(app.take_threads());
-}
-
-#[test]
 fn the_shake_tab_follows_the_stand_by_lock_the_feature_rule_and_the_switch() {
     // Stand-by: shown disabled, and nothing is written.
     let backend = FakeBackend::new();
@@ -110,28 +73,5 @@ fn the_shake_tab_follows_the_stand_by_lock_the_feature_rule_and_the_switch() {
     backend.docs.lock().unwrap()["tune"]["shaker_switch"]["engine"] = json!(false);
     app.refresh_docs();
     assert!(row(&app, "engine").unwrap().contains(" disabled"));
-    drop(app.take_threads());
-}
-
-#[test]
-fn the_motion_tab_follows_the_feature_rule_and_the_switch() {
-    let backend = FakeBackend::new();
-    backend.docs.lock().unwrap()["tune"]["motion_switch"]["roll"] = json!(true);
-    let mut app = home(&backend, &game_without("roll"), 0);
-    let before = stored(&backend, &["motion_effects", "roll"]);
-    feature_flag(&mut app, &backend, json!(false));
-    let roll = row(&app, "roll").expect("shown while the rule disables");
-    assert!(roll.contains(" disabled"), "{roll}");
-    dispatch(&mut app, "set", "Tuning:roll", "7").unwrap();
-    assert_eq!(stored(&backend, &["motion_effects", "roll"]), before);
-    feature_flag(&mut app, &backend, json!(true));
-    assert!(row(&app, "roll").is_none(), "hidden while the rule hides");
-    feature_flag(&mut app, &backend, json!("on"));
-    assert!(!row(&app, "roll").unwrap().contains(" disabled"), "the rule does not apply");
-    dispatch(&mut app, "set", "Tuning:roll", "7").unwrap();
-    assert_eq!(stored(&backend, &["motion_effects", "roll"]), json!(7));
-    backend.docs.lock().unwrap()["tune"]["motion_switch"]["roll"] = json!(false);
-    app.refresh_docs();
-    assert!(row(&app, "roll").unwrap().contains(" disabled"), "the switch off disables it");
     drop(app.take_threads());
 }

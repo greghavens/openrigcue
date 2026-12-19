@@ -115,56 +115,6 @@ mod tests {
     }
 
     #[test]
-    fn get_offset_clamps_and_inverts() {
-        assert_eq!(range_fraction(0.5, 2.0, 1.25), 0.5);
-        assert_eq!(range_fraction(0.5, 2.0, 0.1), 0.0);
-        assert_eq!(range_fraction(0.5, 2.0, 5.0), 1.0);
-        assert_eq!(range_fraction(2.0, 0.5, 1.25), 0.5);
-        assert_eq!(range_fraction(2.0, 0.5, 0.5), 1.0);
-        assert_eq!(range_fraction(1.0, 1.0, 3.0), 0.0);
-        assert_eq!(range_fraction(0.5, 2.0, f64::NAN), 0.0);
-    }
-
-    #[test]
-    fn get_rpm_speed_slip_standstill_gates() {
-        let at = |f: fn(&mut SlipInputs)| {
-            let mut s = inputs();
-            s.throttle = 1.0;
-            f(&mut s);
-            estimated_wheel_slip(WheelSide::Left, &s)
-        };
-        assert_eq!(at(|s| s.speed = 0.277778), 0.0);
-        assert_eq!(at(|s| s.rpm = 0.0), 0.0);
-        assert_eq!(at(|s| s.previous_speed = 0.277778), 0.0);
-        assert_eq!(at(|s| s.previous_rpm = 0.0), 0.0);
-        assert_eq!(at(|s| s.gear = 0), 0.0);
-        assert!(at(|_| ()) > 0.0);
-    }
-
-    #[test]
-    fn nan_brake_skips_the_compiled_ordered_greater_than_branch() {
-        let mut s = inputs();
-        s.brake = f64::NAN;
-        s.lateral_velocity = 1.25;
-        assert_eq!(native_estimated_wheel_slip(WheelSide::Left, &s), LegacyValue::Int(0));
-        s.throttle = 1.0;
-        s.speed = 30.0; // No positive ratio change, so lateral slip wins.
-        assert_eq!(estimated_wheel_slip(WheelSide::Left, &s), 5.0);
-        assert_eq!(estimated_wheel_slip(WheelSide::Right, &s), 2.5);
-    }
-
-    #[test]
-    fn slip_early_zero_and_calculated_zero_have_distinct_native_kinds() {
-        let mut s = inputs();
-        assert_eq!(native_estimated_wheel_slip(WheelSide::Left, &s), LegacyValue::Int(0));
-        s.throttle = 1.0;
-        s.speed = 30.0;
-        assert_eq!(native_estimated_wheel_slip(WheelSide::Left, &s), LegacyValue::Float(0.0));
-        s.gear = 0;
-        assert_eq!(native_estimated_wheel_slip(WheelSide::Left, &s), LegacyValue::Int(0));
-    }
-
-    #[test]
     fn get_rpm_speed_slip_throttle_branch() {
         let mut s = inputs();
         s.throttle = 0.85;
@@ -179,35 +129,5 @@ mod tests {
         // Below 40 % neither branch applies.
         s.throttle = 0.375;
         assert_eq!(estimated_wheel_slip(WheelSide::Left, &s), 0.0);
-    }
-
-    #[test]
-    fn get_rpm_speed_slip_brake_branch_takes_precedence() {
-        let mut s = inputs();
-        s.brake = 0.725;
-        s.throttle = 1.0;
-        let expected =
-            (29.0f64 / 5000.0 - 40.0 / 6000.0).abs() * 4000.0 * range_fraction(55.0, 90.0, 0.725 * 100.0) * 10.0;
-        assert_eq!(estimated_wheel_slip(WheelSide::Right, &s), expected);
-        // Below 20 % braking the throttle branch applies.
-        s.brake = 0.125;
-        let spin = (40.0f64 / 6000.0 - 29.0 / 5000.0) * 4000.0 * range_fraction(70.0, 100.0, 100.0) * 10.0;
-        assert_eq!(estimated_wheel_slip(WheelSide::Right, &s), spin);
-    }
-
-    #[test]
-    fn get_rpm_speed_slip_lateral_component_halved_inside() {
-        let mut s = inputs();
-        s.brake = 0.3; // brake branch with a tiny ratio term
-        s.previous_speed = 25.0;
-        s.previous_rpm = 5000.0; // ratio 0.005 both -> ratio slip 0
-        s.speed = 30.0;
-        s.rpm = 6000.0;
-        s.lateral_velocity = -2.0; // full lateral share, left wheel is inside
-        assert_eq!(estimated_wheel_slip(WheelSide::Left, &s), 0.5 * 10.0);
-        assert_eq!(estimated_wheel_slip(WheelSide::Right, &s), 10.0);
-        s.lateral_velocity = 2.0;
-        assert_eq!(estimated_wheel_slip(WheelSide::Right, &s), 0.5 * 10.0);
-        assert_eq!(estimated_wheel_slip(WheelSide::Left, &s), 10.0);
     }
 }

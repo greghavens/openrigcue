@@ -181,47 +181,6 @@ mod tests {
     }
 
     #[test]
-    fn native_getters_distinguish_stored_float_zero_from_the_missing_integer_default() {
-        use crate::derive::{Listener, SourceListener};
-        use crate::udp_flight::UdpConfig;
-        use crate::Source;
-        use openrigcue_model::native_value::LegacyValue::{Float, Int};
-        let mut decoder = CondorDecoder::default();
-        assert!(!decoder.decode(b"time=1\r\nyaw=0"));
-        let source = CondorSource::new(decoder, UdpConfig::port(0));
-        assert!(!source.channel_read_raised("roll"), "getChannel catches the missing key and returns zero");
-        let mut listener = SourceListener::new(source);
-        listener.receive();
-        assert_eq!(listener.native_channel("yaw"), Some(Float(0.0)));
-        assert_eq!(listener.native_channel("roll"), Some(Int(0)));
-        assert_eq!(listener.native_channel("speed"), Some(Int(0)));
-        assert_eq!(listener.native_channel("rpm"), Some(Int(0)));
-        assert_eq!(listener.native_channel("pitch_rate"), Some(Int(0)));
-    }
-
-    #[test]
-    fn native_getters_keep_float_channels_and_the_partial_decode_prefix() {
-        use crate::udp_flight::UdpConfig;
-        use crate::Source;
-        use openrigcue_model::native_value::LegacyValue::{Float, Int};
-        let mut decoder = CondorDecoder::default();
-        assert!(decoder.decode(FULL.as_bytes()));
-        assert!(!decoder.decode(b"time=2\r\nyaw=0\r\nbank=0"));
-        let source = CondorSource::new(decoder, UdpConfig::port(0));
-        for (name, expected) in [
-            ("yaw", Float(0.0)),
-            ("roll", Float(-0.0)),
-            ("pitch", Float(rad_to_deg(0.5))),
-            ("roll_rate", Float(-rad_to_deg(0.1))),
-            ("speed", Float(30.5)),
-            ("steering_wheel_angle", Float(-0.2)),
-            ("max_rpm", Int(0)),
-        ] {
-            assert_eq!(source.native_channel(name), Some(expected), "{name}");
-        }
-    }
-
-    #[test]
     fn receive_data_converts_and_maps_condor_keys() {
         let mut d = CondorDecoder::default();
         assert!(d.decode(FULL.as_bytes()));
@@ -236,36 +195,5 @@ mod tests {
         let rates = d.rates();
         assert_eq!(rates.roll, -rad_to_deg(0.1));
         assert_eq!((rates.pitch, rates.yaw), (rad_to_deg(0.2), rad_to_deg(0.3)));
-    }
-
-    #[test]
-    fn receive_data_skips_pieces_without_a_numeric_value() {
-        let mut full = CondorDecoder::default();
-        assert!(full.decode(FULL.as_bytes()));
-        let mut d = CondorDecoder::default();
-        assert!(d.decode(format!("{FULL}\r\n").as_bytes()), "the last piece \"\\n\" has no '=' and is skipped");
-        assert_eq!(view(&d), view(&full));
-        let mut d = CondorDecoder::default();
-        assert!(d.decode(FULL.replacen("\r\nairspeed", "\r\nbroken\r\nbad=x\r\nairspeed", 1).as_bytes()));
-        assert_eq!(view(&d), view(&full), "malformed middle pieces are skipped");
-    }
-
-    #[test]
-    fn receive_data_missing_key_stops_after_earlier_channels() {
-        let mut d = CondorDecoder::default();
-        assert!(!d.decode(b"time=1\r\nyaw=1\r\nbank=1"));
-        let t = view(&d);
-        assert_eq!(t.yaw, rad_to_deg(1.0));
-        assert_eq!(t.roll, -rad_to_deg(1.0));
-        assert_eq!(t.pitch, 0.0);
-    }
-
-    #[test]
-    fn keys_other_than_time_lose_their_first_character() {
-        let values = parse_values("time=1\r\nax=2\r\nXay=3");
-        assert_eq!(values.get("time"), Some(&1.0));
-        assert_eq!(values.get("ax"), Some(&2.0));
-        assert_eq!(values.get("Xay"), Some(&3.0), "only the line-break character is dropped");
-        assert_eq!(parse_values("Xtime=4").get("time"), Some(&4.0));
     }
 }

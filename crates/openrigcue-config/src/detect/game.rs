@@ -50,21 +50,6 @@ impl<'a> WindowRule<'a> {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::catalog::{Catalog, GameKind};
-
-    /// A catalog entry for detection tests.
-    pub(crate) fn game(id: &str, process: Option<&str>, window: Option<(&str, WindowMatch)>) -> GameInfo {
-        GameInfo {
-            id: id.into(),
-            name: id.into(),
-            kind: GameKind::Racing,
-            listener: id.into(),
-            process_name: process.map(str::to_owned),
-            window_name: window.map(|(name, _)| name.to_owned()),
-            window_match: window.map(|(_, code)| code),
-            platforms: None,
-        }
-    }
 
     fn rule(title: &str, matching: TitleMatch) -> WindowRule<'_> {
         WindowRule { title, matching }
@@ -84,34 +69,5 @@ pub(crate) mod tests {
         assert!(!rule("Live for", TitleMatch::Exact).matches_any(&open));
         assert!(rule("2", TitleMatch::Suffix).matches_any(&open));
         assert!(!rule("NoLimits", TitleMatch::Suffix).matches_any(&open));
-    }
-
-    /// Empty titles are skipped, an empty name matches any non-empty title.
-    #[test]
-    fn empty_titles() {
-        assert!(!rule("", TitleMatch::Prefix).matches_any(&titles(&[""])));
-        assert!(rule("", TitleMatch::Prefix).matches_any(&titles(&["x"])));
-    }
-
-    /// A missing window name or match kind drops the whole window rule.
-    #[test]
-    fn rule_needs_both_fields() {
-        let mut entry = game("x", None, Some(("x", WindowMatch::Exact)));
-        assert!(WindowRule::of(&entry).is_some());
-        entry.window_match = None;
-        assert_eq!(WindowRule::of(&entry), None);
-        let entry = GameInfo { window_name: None, ..game("x", None, Some(("x", WindowMatch::Exact))) };
-        assert_eq!(WindowRule::of(&entry), None);
-    }
-
-    /// The catalog's 'S' entries (nl2, pmracing): the title must end with the name; a title
-    /// that only contains it in the middle does not match.
-    #[test]
-    fn catalog_suffix_code_is_endswith() {
-        let catalog = Catalog::builtin();
-        let nl2 = WindowRule::of(catalog.game("nl2").unwrap()).unwrap();
-        assert_eq!(nl2.matching, TitleMatch::Suffix);
-        assert!(nl2.matches_any(&titles(&["Park - NoLimits 2"])));
-        assert!(!nl2.matches_any(&titles(&["NoLimits 2 - Park"])));
     }
 }

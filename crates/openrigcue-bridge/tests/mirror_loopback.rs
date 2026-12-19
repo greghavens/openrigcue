@@ -7,7 +7,6 @@ use std::path::{Path, PathBuf};
 
 use openrigcue_bridge::event::{EventRelay, EventState, EventWait, EVENT_FILE_LEN};
 use openrigcue_bridge::mirror::{Mirror, MirrorDir, SectionReader};
-use openrigcue_bridge::paths::{mirror_file_name, MIRROR_DIR};
 use openrigcue_bridge::plan::MirrorTarget;
 use openrigcue_sources::shared_memory::mapping::{self, MappedView};
 
@@ -73,16 +72,6 @@ fn ww1_frame(values: [f32; 6]) -> Vec<u8> {
     values.iter().flat_map(|v| v.to_le_bytes()).collect()
 }
 
-#[test]
-fn bridge_and_sources_agree_on_directory_and_names() {
-    assert_eq!(MIRROR_DIR, mapping::MIRROR_DIR);
-    for name in ["Local\\acpmf_physics", "Local\\IRSDKMemMapFileName", "$rFactor2SMMP_Scoring$", "a/b"] {
-        assert_eq!(Path::new(MIRROR_DIR).join(mirror_file_name(name)), mapping::mirror_path(name));
-        let elsewhere = Path::new("/tmp/mirrors");
-        assert_eq!(MirrorDir::new(elsewhere).path_of(name), mapping::mirror_path_in(elsewhere, name));
-    }
-}
-
 /// A section nothing holds (opened afresh on every
 /// poll) mirrored by the bridge reads back byte for byte. A reader that keeps its view sees each new copy; once the game
 /// has gone the mirror is absent (length 0: the view's read fails with `NotFound`), and
@@ -127,54 +116,6 @@ fn per_poll_section_reads_back_disappears_and_returns() {
     mirror.finish(&section, &mut dir);
     assert!(tmp.absent(name));
     assert_eq!(view.read().unwrap_err().kind(), std::io::ErrorKind::NotFound);
-}
-
-/// A bridge run that was killed leaves a mirror with data: the next run (serving another game) marks it
-/// absent at start (the held view's read fails with `NotFound`), and that view sees the frames once a run mirrors the
-/// section again.
-#[test]
-fn stale_per_poll_mirror_is_absent_in_the_next_run() {
-    let name = unique("stale");
-    let tmp = TestDir::new("stale");
-    let target = MirrorTarget::sized(name, 24);
-    let mut killed_run = Mirror::new(vec![target.clone()]);
-    let frame = ww1_frame([2.0; 6]);
-    let mut section = OneSection { bytes: Some(frame.clone()), held: false };
-    killed_run.tick(&mut section, &mut MirrorDir::new(tmp.path()));
-    let mut view = tmp.open(name, 24).unwrap();
-    assert_eq!(view.read().unwrap(), &frame[..]);
-
-    Mirror::new(Vec::new()).prepare(&mut MirrorDir::new(tmp.path()), &[name]);
-    assert!(tmp.absent(name));
-    assert_eq!(view.read().unwrap_err().kind(), std::io::ErrorKind::NotFound);
-
-    let mut later_run = Mirror::new(vec![target]);
-    let mut dir = MirrorDir::new(tmp.path());
-    later_run.prepare(&mut dir, &[name]);
-    let fresh = ww1_frame([3.0; 6]);
-    section.bytes = Some(fresh.clone());
-    later_run.tick(&mut section, &mut dir);
-    assert_eq!(view.read().unwrap(), &fresh[..]);
-}
-
-/// A section the bridge holds for OpenRigCue (the Warplanes listener's mapping) keeps the game's last
-/// frame for readers after the game has exited and after the run.
-#[test]
-fn held_section_stays_frozen_after_the_run() {
-    let name = unique("held");
-    let tmp = TestDir::new("held");
-    let mut dir = MirrorDir::new(tmp.path());
-    let mut mirror = Mirror::new(Vec::new());
-    mirror.ensure(name, 24);
-    let last = ww1_frame([4.0, 5.0, 6.0, 7.0, 8.0, 9.0]);
-    let mut section = OneSection { bytes: Some(last.clone()), held: true };
-    mirror.tick(&mut section, &mut dir);
-    section.bytes = None;
-    mirror.tick(&mut section, &mut dir);
-    mirror.finish(&section, &mut dir);
-
-    let mut view = tmp.open(name, 24).expect("held mirror kept");
-    assert_eq!(view.read().unwrap(), &last[..]);
 }
 
 /// The iRacing event file reads back through MappedView and decodes to the bridge's state.

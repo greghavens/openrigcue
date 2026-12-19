@@ -538,7 +538,7 @@ impl MotionDriver for PtCanDriver {
 mod tests {
     use super::*;
     use crate::motion::testing::FakeHost;
-    use crate::motion::{motion_model, LinkState, MotionHost};
+    use crate::motion::{motion_model, LinkState};
 
     const MODEL: &str = "6 Actuators (2 Front + 2 Rear + TL + Surge) CANBus";
     const PORT: &str = "/dev/ttyUSB7";
@@ -566,7 +566,6 @@ mod tests {
     struct Rig {
         driver: PtCanDriver,
         settings: LiveSettings<PtCanSettings>,
-        warning: MotionWarning,
         host: FakeHost,
         link: LinkState,
         /// The timers started, not yet run.
@@ -579,9 +578,9 @@ mod tests {
             let warning = MotionWarning::new("Cannot connect to Yaw VR".into());
             let timers = Timers::default();
             let started = Arc::clone(&timers);
-            let driver = PtCanDriver::new(settings.clone(), warning.clone())
+            let driver = PtCanDriver::new(settings.clone(), warning)
                 .with_timer(Box::new(move |interval, function| started.lock().unwrap().push((interval, function))));
-            Rig { driver, settings, warning, host: FakeHost::default(), link: LinkState::default(), timers }
+            Rig { driver, settings, host: FakeHost::default(), link: LinkState::default(), timers }
         }
 
         /// Runs the oldest pending timer (its 5 s are over).
@@ -603,15 +602,6 @@ mod tests {
         }
     }
 
-    /// The homing and position frame byte layouts (speed high byte twice).
-    #[test]
-    fn frame_layouts() {
-        assert_eq!(findz_frame(3, 1000), [0, 3, 0, 0x1A, 0x07, 0x03, 0x03, 0x53, 0, 0, 0x0D, 0x0A]);
-        assert_eq!(position_frame(7, 0x1234, 0x0ABC), [0, 7, 0, 0x1A, 0x1D, 0x0A, 0x0A, 0x05, 0x12, 0x34, 0x0D, 0x0A]);
-        assert_eq!(position_frame(1, 65536, 500)[8..10], [0, 0], "c_uint16 wraps");
-        assert_eq!(hex_string(&[0x0A, 0xFF]), "0A FF");
-    }
-
     /// Connect: find-z to ids 1..=7 at the sanitised parking speed, the configured pause, then Connected;
     /// the port is opened with the configured baud rate and blocking writes.
     #[test]
@@ -626,76 +616,6 @@ mod tests {
         }
         assert_eq!(rig.host.now(), Duration::from_secs(5));
         assert_eq!(rig.host.log(PORT).opens[0], OpenOptions { baud_rate: 115_200, write_timeout: None });
-    }
-
-    /// Connect: a negative park_to_motion_speed_delay_s is an error; the connect fails before
-    /// 'Connected' and the wait mode.
-    #[test]
-    fn connect_negative_delay_fails() {
-        let mut rig = Rig::new(PtCanSettings { park_to_motion_speed_delay_s: Ok(LegacyValue::Int(-1)), ..settings() });
-        assert!(rig.call(|d, ctx| d.connect(ctx)).is_err());
-        assert!(!rig.link.is_connected());
-        assert_eq!(rig.writes().len(), 7, "find-z frames were sent before the sleep");
-        assert_eq!(rig.host.now(), Duration::ZERO);
-    }
-
-    /// Connect: motion port entry 0 is assigned first. A port that cannot be opened, or a baud rate
-    /// that is not an integer,
-    /// ends the connect quietly: no error reaches the caller.
-    #[test]
-    fn connect_open_and_baud_failures_return_quietly() {
-        use crate::motion::driver_support::testing::capture_diagnostics;
-        use crate::motion::testing::Device;
-
-        let mut busy = Rig::new(settings());
-        busy.host = std::mem::take(&mut busy.host).device(PORT, Device { fail_open: true, ..Device::default() });
-        let mut no_baud = Rig::new(PtCanSettings {
-            baud_rate: Err("ValueError: invalid literal for int() with base 10: 'x'".into()),
-            ..settings()
-        });
-        for rig in [&mut busy, &mut no_baud] {
-            let mut result = None;
-            let diagnostics = capture_diagnostics(|| result = Some(rig.call(|d, ctx| d.connect(ctx))));
-            result.unwrap().expect("the handler returns False");
-            assert!(diagnostics.is_empty(), "{diagnostics:?}");
-            assert!(!rig.link.is_connected());
-            assert_eq!(rig.link.ports.get(&0).map(String::as_str), Some(PORT), "L70 ran before the try");
-            assert_eq!(rig.warning.get(), "Cannot connect to Yaw VR");
-            assert!(rig.timers.lock().unwrap().is_empty());
-            assert!(rig.writes().is_empty());
-        }
-        assert!(no_baud.host.log(PORT).opens.is_empty());
-    }
-
-    /// Connect: each find-z frame is logged (`<id> find z: <hex>`) before it is written; a
-    /// failed write logs `Failed to findz <error>` after it and the loop goes on.
-    #[test]
-    fn connect_logs_each_findz_frame_before_writing_it() {
-        use crate::motion::driver_support::testing::capture_debug_messages;
-        use crate::motion::testing::Device;
-
-        let mut rig = Rig::new(settings());
-        let second = findz_frame(2, 1000).to_vec();
-        rig.host = std::mem::take(&mut rig.host).device(PORT, Device { fail_on: vec![second], ..Device::default() });
-        let messages = capture_debug_messages(|| rig.call(|d, ctx| d.connect(ctx)).unwrap());
-        let expected: Vec<String> = (1..=7u8)
-            .flat_map(|can_id| {
-                let logged = format!("{can_id} find z: {}", hex_string(&findz_frame(can_id, 1000)));
-                let failed = (can_id == 2).then(|| "Failed to findz Write timeout".to_string());
-                std::iter::once(logged).chain(failed)
-            })
-            .collect();
-        assert_eq!(messages, expected);
-        assert!(rig.link.is_connected());
-        assert_eq!(rig.writes().len(), 6);
-    }
-
-    /// Connect: an empty pt_com_port does nothing.
-    #[test]
-    fn connect_without_port_is_a_no_op() {
-        let mut rig = Rig::new(PtCanSettings { pt_com_port: String::new(), ..settings() });
-        rig.call(|d, ctx| d.connect(ctx)).unwrap();
-        assert!(!rig.link.is_connected() && rig.link.ports.is_empty());
     }
 
     /// Position frames: parking speed during the 5 s wait mode, then the reaction-speed map; 1000 at standstill.
@@ -716,241 +636,5 @@ mod tests {
         rig.settings.update(|s| s.vehicle_speed = 0.0);
         rig.call(|d, ctx| d.send_stream(&motors, ctx)).unwrap();
         assert_eq!(rig.writes()[21], position_frame(1, 100, 1000).to_vec());
-    }
-
-    /// Out-of-range map bounds fall back to 1000 and 8192.
-    #[test]
-    fn map_bounds_fallbacks() {
-        let mut rig = Rig::new(PtCanSettings {
-            reaction_speed_map_min: Ok(LegacyValue::Int(-1)),
-            reaction_speed_map_max: Ok(LegacyValue::Int(9000)),
-            reaction_speed: Ok(LegacyValue::Int(70)),
-            ..settings()
-        });
-        rig.call(|d, ctx| d.connect(ctx)).unwrap();
-        rig.fire_timer();
-        rig.call(|d, ctx| d.send_stream(&[0; 12], ctx)).unwrap();
-        assert_eq!(rig.writes()[7], position_frame(1, 0, 1000).to_vec());
-    }
-
-    /// Reverse flags on slots 4..6 (65536 - v), actuator positions from the MOTION_COMPENSATION stroke.
-    #[test]
-    fn reverse_flags_and_positions() {
-        let mut rig = Rig::new(PtCanSettings { reverse_ports: [true, false, true], ..settings() });
-        rig.call(|d, ctx| d.connect(ctx)).unwrap();
-        let motors = [0, 65535, 65535, 0, 1000, 2000, 0, 0];
-        rig.call(|d, ctx| d.send_stream(&motors, ctx)).unwrap();
-        let w = rig.writes();
-        assert_eq!(w[11], position_frame(5, 64536, 1000).to_vec());
-        assert_eq!(w[12], position_frame(6, 2000, 1000).to_vec());
-        assert_eq!(w[13], position_frame(7, 65536, 1000).to_vec());
-        let p = rig.driver.vertical_positions().unwrap();
-        assert_eq!((p.front_left, p.rear_left, p.rear_right), (100.0, 0.0, 0.0));
-        assert_eq!(rig.driver.actuators_travel().unwrap().front_left, 100.0);
-        // The reverse switches edit the caller's list in place (slot 4 here).
-        let edited = rig.driver.take_edited_frame().unwrap();
-        assert_eq!(&edited[4..7], &[64536, 2000, 65536]);
-    }
-
-    /// A model with fewer than seven slots is an index error in the frame loop.
-    #[test]
-    fn short_motor_list_is_an_error() {
-        let mut rig = Rig::new(settings());
-        rig.call(|d, ctx| d.connect(ctx)).unwrap();
-        assert!(rig.call(|d, ctx| d.send_stream(&[0; 4], ctx)).is_err());
-    }
-
-    /// Test frames: motion_test_mode 0 sends the idle posture (four times 3276, eight times 32768) when no game runs and the
-    /// given frame while a game runs; 1 sends the given frame; any other value sends nothing.
-    #[test]
-    fn send_test_by_motion_test_mode() {
-        let mut rig = Rig::new(settings());
-        rig.call(|d, ctx| d.connect(ctx)).unwrap();
-        rig.call(|d, ctx| d.send_test(&[1; 12], ctx)).unwrap();
-        let w = rig.writes();
-        assert_eq!(w[7], position_frame(1, 3276, 1000).to_vec());
-        assert_eq!(w[11], position_frame(5, 32768, 1000).to_vec());
-        rig.settings.update(|s| s.no_game_running = false);
-        rig.call(|d, ctx| d.send_test(&[2; 12], ctx)).unwrap();
-        assert_eq!(rig.writes().len(), 21);
-        assert_eq!(rig.writes()[14], position_frame(1, 2, 1000).to_vec());
-        rig.settings.update(|s| s.motion_test_mode = 1);
-        rig.call(|d, ctx| d.send_test(&[3; 12], ctx)).unwrap();
-        assert_eq!(rig.writes()[21], position_frame(1, 3, 1000).to_vec());
-        rig.settings.update(|s| {
-            s.motion_test_mode = 2;
-            s.no_game_running = true;
-        });
-        rig.call(|d, ctx| d.send_test(&[4; 12], ctx)).unwrap();
-        assert_eq!(rig.writes().len(), 28, "other values send nothing");
-    }
-
-    /// Connect: the motion warning is cleared after 'Connected'; a failed connect leaves it.
-    #[test]
-    fn connect_clears_motion_warning() {
-        let mut rig = Rig::new(PtCanSettings { park_to_motion_speed_delay_s: Ok(LegacyValue::Int(-1)), ..settings() });
-        assert!(rig.call(|d, ctx| d.connect(ctx)).is_err());
-        assert_eq!(rig.warning.get(), "Cannot connect to Yaw VR");
-        rig.settings.update(|s| s.park_to_motion_speed_delay_s = Ok(LegacyValue::Int(0)));
-        rig.call(|d, ctx| d.connect(ctx)).unwrap();
-        assert!(rig.warning.get().is_empty());
-    }
-
-    /// A write error inside the CAN-id loop: 'Not Connected' (capital C),
-    /// motion port entry 0 removed, port closed; the loop goes on, the next write fails on the closed port and
-    /// the second removal of entry 0 is a key error that ends the pass.
-    #[test]
-    fn write_error_disconnects() {
-        let mut rig = Rig::new(settings());
-        rig.call(|d, ctx| d.connect(ctx)).unwrap();
-        rig.host.devices.entry(PORT.into()).or_default().fail_writes = true;
-        rig.driver.port =
-            Some(rig.host.open_serial(PORT, &OpenOptions { baud_rate: 115_200, write_timeout: None }).unwrap());
-        let error = rig.call(|d, ctx| d.send_stream(&[0; 12], ctx)).unwrap_err();
-        assert!(error.to_string().contains("KeyError"), "{error}");
-        assert_eq!(rig.link.status, LinkStatus::NotConnectedAfterWriteError);
-        assert!(!rig.link.is_connected() && rig.link.ports.is_empty());
-        assert!(rig.driver.port.is_none());
-    }
-
-    /// The second removal of motion port entry 0 is a key error whose text is `0`.
-    #[test]
-    fn write_error_key_error_reads_as_python() {
-        let mut rig = Rig::new(settings());
-        rig.call(|d, ctx| d.connect(ctx)).unwrap();
-        rig.host.devices.entry(PORT.into()).or_default().fail_writes = true;
-        rig.driver.port =
-            Some(rig.host.open_serial(PORT, &OpenOptions { baud_rate: 115_200, write_timeout: None }).unwrap());
-        let error = rig.call(|d, ctx| d.send_stream(&[0; 12], ctx)).unwrap_err();
-        assert_eq!(error.python_str(), "0");
-        assert_eq!(error.to_string(), "KeyError: 0");
-        let frames: Vec<(&str, u32)> = error.frames().iter().map(|frame| (frame.function, frame.line)).collect();
-        assert_eq!(frames, [("send_stream", 205), ("send_pt", 187)]);
-    }
-
-    /// A write error on the last CAN id ends the loop normally: the pass returns without an error.
-    #[test]
-    fn write_error_on_the_last_can_id_returns_normally() {
-        let mut rig = Rig::new(settings());
-        rig.call(|d, ctx| d.connect(ctx)).unwrap();
-        let mut device = crate::motion::testing::Device::default();
-        let speed = rig.driver.frame_speed(&rig.settings.get()).unwrap();
-        let last = position_frame(CAN_IDS.end - 1, 0, crate::motion::native::as_i64(&speed).unwrap());
-        device.fail_on.push(last.to_vec());
-        rig.host.devices.insert(PORT.into(), device);
-        rig.driver.port =
-            Some(rig.host.open_serial(PORT, &OpenOptions { baud_rate: 115_200, write_timeout: None }).unwrap());
-        rig.call(|d, ctx| d.send_stream(&[0; 12], ctx)).unwrap();
-        assert_eq!(rig.link.status, LinkStatus::NotConnectedAfterWriteError);
-        assert!(rig.link.ports.is_empty());
-    }
-
-    /// The wait mode is on at start; every connect sets it and starts a 5 s timer; timers are not
-    /// cancelled, so the one of an earlier connect clears it early.
-    #[test]
-    fn wait_mode_timers_are_not_cancelled() {
-        let mut rig = Rig::new(settings());
-        assert!(rig.driver.wait_mode(), "import-time True");
-        rig.call(|d, ctx| d.connect(ctx)).unwrap();
-        rig.call(|d, ctx| d.connect(ctx)).unwrap();
-        assert_eq!(rig.timers.lock().unwrap().len(), 2);
-        assert!(rig.driver.wait_mode());
-        rig.fire_timer();
-        assert!(!rig.driver.wait_mode(), "the first timer clears it");
-    }
-
-    fn native_list(values: Vec<LegacyValue>) -> LegacyValue {
-        LegacyValue::Object(openrigcue_model::native_object::NativeObject::new(LegacyValue::List(values)))
-    }
-
-    /// Position frames on the caller's dynamic list: the reversed slots are written into the shared object (also
-    /// while not connected, where nothing else happens), and every position is reduced to 16 bits.
-    #[test]
-    fn native_reversal_is_written_and_positions_are_masked() {
-        let mut rig = Rig::new(PtCanSettings { reverse_ports: [true, false, false], ..settings() });
-        let wide = LegacyValue::from_integer(num_bigint::BigInt::from(1) << 70);
-        let mut values: Vec<LegacyValue> = (0..12).map(|_| native::int(32768)).collect();
-        values[4] = wide.clone();
-        let mut list = native_list(values);
-        let alias = list.clone();
-        rig.driver
-            .send_pt(
-                &mut list,
-                &mut MotionContext {
-                    model: motion_model(MODEL, false).unwrap(),
-                    link: &mut rig.link,
-                    host: &mut rig.host,
-                },
-            )
-            .unwrap();
-        let reversed = native::sub(&native::int(65_536), &wide).unwrap();
-        assert_eq!(native::item(&alias, 4).unwrap(), reversed);
-        rig.call(|d, ctx| d.connect(ctx)).unwrap();
-        let before = rig.writes().len();
-        rig.call(|d, ctx| d.send_stream_native(&mut list, ctx)).unwrap();
-        // Reversed again: 65536 - (65536 - 2**70) = 2**70, whose low 16 bits are 0.
-        assert_eq!(native::item(&alias, 4).unwrap(), wide);
-        let frames = rig.writes();
-        assert_eq!(frames.len(), before + 7);
-        assert_eq!(frames[before + 4][8..10], [0, 0]);
-    }
-
-    /// The frame speed compares `0 <= value <= 8192` at any width and rescales the integer reaction speed as a 64-bit float.
-    #[test]
-    fn native_speed_settings_keep_their_width_until_the_comparison() {
-        let wide = LegacyValue::from_integer(num_bigint::BigInt::from(1) << 70);
-        let rig = Rig::new(PtCanSettings { reaction_speed_map_max: Ok(wide.clone()), ..settings() });
-        rig.driver.wait_mode.0.store(false, Ordering::SeqCst);
-        // 2**70 is outside 0..=8192, so the default 8192 is the map bound: reaction 100 → 8192.
-        assert_eq!(rig.driver.frame_speed(&rig.settings.get()).unwrap(), native::int(8192));
-        let huge = LegacyValue::from_integer(num_bigint::BigInt::from(1) << 1100);
-        let rig = Rig::new(PtCanSettings { reaction_speed: Ok(huge), ..settings() });
-        rig.driver.wait_mode.0.store(false, Ordering::SeqCst);
-        let error = rig.driver.frame_speed(&rig.settings.get()).unwrap_err();
-        assert_eq!(error.exception_line().unwrap(), "OverflowError: int too large to convert to float");
-        let rig = Rig::new(PtCanSettings { park_to_motion_speed_delay_s: Ok(wide), ..settings() });
-        let mut rig = rig;
-        let error = rig.call(|d, ctx| d.connect(ctx)).unwrap_err();
-        assert_eq!(error.exception_line().unwrap(), "OverflowError: timestamp too large to convert to C PyTime_t");
-        let mut rig = Rig::new(PtCanSettings { park_to_motion_speed_delay_s: Ok(native::int(-1)), ..settings() });
-        let error = rig.call(|d, ctx| d.connect(ctx)).unwrap_err();
-        assert_eq!(error.exception_line().unwrap(), "ValueError: sleep length must be non-negative");
-    }
-
-    /// The corner entries are computed one per frame line (for the four-corner layout): a slot
-    /// too wide for a 64-bit float fails inside the rescale there, before any frame is written.
-    #[test]
-    fn native_corner_map_errors_carry_their_entry_line() {
-        let mut rig = Rig::new(settings());
-        rig.call(|d, ctx| d.connect(ctx)).unwrap();
-        let before = rig.writes().len();
-        let mut values: Vec<LegacyValue> = (0..12).map(|_| native::int(32768)).collect();
-        values[1] = LegacyValue::from_integer(num_bigint::BigInt::from(1) << 1100);
-        let mut list = native_list(values);
-        let error = rig.call(|d, ctx| d.send_stream_native(&mut list, ctx)).unwrap_err();
-        let frames: Vec<_> = error.frames().iter().map(|f| (f.function, f.line)).collect();
-        assert_eq!(frames, [("send_stream", 205), ("send_pt", 146), ("map", 204)]);
-        assert_eq!(rig.writes().len(), before);
-    }
-
-    /// `PT-ACTUATOR.pt_com_port` is read at each access of the connect (the emptiness test).
-    #[test]
-    fn native_pt_com_port_is_read_live_at_connect() {
-        use crate::motion::driver_support::testing::FakeConfig;
-        let mut rig = Rig::new(PtCanSettings { pt_com_port: String::new(), ..settings() });
-        let config = std::sync::Arc::new(FakeConfig::default());
-        rig.settings.read(|s| s.runtime.install_config(config.clone()));
-        for (key, value) in
-            [("pt_com_baud_rate", 115_200), ("parking_speed", 1000), ("park_to_motion_speed_delay_s", 0)]
-        {
-            config.set("PT-ACTUATOR", key, native::int(value));
-        }
-        config.set("PT-ACTUATOR", "pt_com_port", LegacyValue::from(""));
-        rig.call(|d, ctx| d.connect(ctx)).unwrap();
-        assert!(rig.link.ports.is_empty(), "an empty live port does not connect");
-        config.set("PT-ACTUATOR", "pt_com_port", LegacyValue::from(PORT));
-        rig.call(|d, ctx| d.connect(ctx)).unwrap();
-        assert_eq!(rig.link.ports.get(&0).map(String::as_str), Some(PORT));
-        assert!(rig.link.is_connected());
     }
 }

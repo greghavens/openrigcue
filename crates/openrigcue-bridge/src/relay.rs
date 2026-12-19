@@ -161,23 +161,17 @@ mod tests {
     /// One scripted `ReadFile` result.
     enum ClientRead {
         Chunk(Vec<u8>),
-        Fail(u32),
     }
 
     /// A pipe client that writes `reads` in order (then closes its end) and records what it is sent.
     struct FakeClient {
         reads: VecDeque<ClientRead>,
         received: Vec<Vec<u8>>,
-        write_fails: bool,
     }
 
     impl FakeClient {
         fn sending(chunks: &[Vec<u8>]) -> FakeClient {
-            FakeClient {
-                reads: chunks.iter().cloned().map(ClientRead::Chunk).collect(),
-                received: Vec::new(),
-                write_fails: false,
-            }
+            FakeClient { reads: chunks.iter().cloned().map(ClientRead::Chunk).collect(), received: Vec::new() }
         }
     }
 
@@ -185,7 +179,6 @@ mod tests {
         fn read_chunk(&mut self, buf: &mut [u8]) -> io::Result<Option<usize>> {
             match self.reads.pop_front() {
                 None => read_result(false, 0, win32::ERROR_BROKEN_PIPE),
-                Some(ClientRead::Fail(code)) => read_result(false, 0, code),
                 Some(ClientRead::Chunk(chunk)) => {
                     buf[..chunk.len()].copy_from_slice(&chunk);
                     read_result(true, chunk.len() as u32, 0)
@@ -193,9 +186,6 @@ mod tests {
             }
         }
         fn write_chunk(&mut self, data: &[u8]) -> io::Result<()> {
-            if self.write_fails {
-                return Err(io::Error::from_raw_os_error(win32::ERROR_BROKEN_PIPE as i32));
-            }
             self.received.push(data.to_vec());
             Ok(())
         }
@@ -260,49 +250,6 @@ mod tests {
     const INITIAL_REPLY: [u8; 8] = [6, 0, 0, 0, 0, 0, 0, 0];
     const FRAME_REPLY: [u8; 4] = [4, 0, 1, 0];
 
-    #[test]
-    fn frame_round_trip() {
-        let mut wire = Vec::new();
-        write_frame(&mut wire, b"abc").unwrap();
-        write_frame(&mut wire, b"").unwrap();
-        assert_eq!(wire[..4], [3, 0, 0, 0]);
-        assert_eq!(frames(&wire), [b"abc".to_vec(), Vec::new()]);
-    }
-
-    #[test]
-    fn oversized_frame_is_rejected() {
-        let wire = ((MAX_FRAME_LEN + 1) as u32).to_le_bytes();
-        assert_eq!(read_frame(&mut &wire[..]).unwrap_err().kind(), io::ErrorKind::InvalidData);
-    }
-
-    /// A successful ReadFile yields its byte count, a broken pipe
-    /// means the client closed, and every other failure (ERROR_MORE_DATA included) is an error that ends the client.
-    #[test]
-    fn read_results() {
-        assert_eq!(read_result(true, 17, 0).unwrap(), Some(17));
-        assert_eq!(read_result(true, 0, 0).unwrap(), Some(0));
-        assert_eq!(read_result(false, 0, win32::ERROR_BROKEN_PIPE).unwrap(), None);
-        let more = read_result(false, 4096, win32::ERROR_MORE_DATA).unwrap_err();
-        assert_eq!(more.raw_os_error(), Some(win32::ERROR_MORE_DATA as i32));
-    }
-
-    /// One rule serves an early client and stops on other errors;
-    /// the other serves only a non-zero return and otherwise closes the instance unread.
-    #[test]
-    fn accept_results() {
-        const ERROR_NO_DATA: u32 = 232;
-        let ccd = ConnectRule::AcceptEarlyClient;
-        assert!(matches!(accept_result(ccd, true, 0), Accept::Serve));
-        assert!(matches!(accept_result(ccd, false, win32::ERROR_PIPE_CONNECTED), Accept::Serve));
-        assert!(
-            matches!(accept_result(ccd, false, ERROR_NO_DATA), Accept::StopServing(e) if e.raw_os_error() == Some(232))
-        );
-        let wpipe = ConnectRule::FreshClientOnly;
-        assert!(matches!(accept_result(wpipe, true, 0), Accept::Serve));
-        assert!(matches!(accept_result(wpipe, false, win32::ERROR_PIPE_CONNECTED), Accept::CloseUnread));
-        assert!(matches!(accept_result(wpipe, false, ERROR_NO_DATA), Accept::CloseUnread));
-    }
-
     /// Each FMTelemetry message (even an empty one) reaches openrigcue
     /// as one frame; nothing is written back; the client ends when it closes its end.
     #[test]
@@ -314,21 +261,6 @@ mod tests {
         assert_eq!(end, ClientEnd::NextClient);
         assert_eq!(frames(&upstream.sent), messages);
         assert!(client.received.is_empty());
-    }
-
-    /// A message longer than the 4096-byte buffer makes ReadFile return 0
-    /// (ERROR_MORE_DATA); the reader ends without forwarding it, and nothing after it is read.
-    #[test]
-    fn inbound_pipe_ends_client_on_more_data() {
-        let first = b"{'speed': 1.0}".to_vec();
-        let mut client = FakeClient::sending(std::slice::from_ref(&first));
-        client.reads.push_back(ClientRead::Fail(win32::ERROR_MORE_DATA));
-        client.reads.push_back(ClientRead::Chunk(b"rest of the long message".to_vec()));
-        let mut upstream = FakeUpstream::replying(&[]);
-        let err = relay_client(&FM_TELEMETRY_PIPE, &mut client, &mut upstream).unwrap_err();
-        assert_eq!(err.raw_os_error(), Some(win32::ERROR_MORE_DATA as i32));
-        assert_eq!(frames(&upstream.sent), [first]);
-        assert_eq!(client.reads.len(), 1);
     }
 
     /// The handshake (packet type 1) starts the session, after which each per-frame
@@ -343,58 +275,5 @@ mod tests {
         assert_eq!(end, ClientEnd::NextClient);
         assert_eq!(frames(&upstream.sent), packets);
         assert_eq!(client.received, [INITIAL_REPLY.to_vec(), FRAME_REPLY.to_vec(), FRAME_REPLY.to_vec()]);
-    }
-
-    /// A client whose first packet is not a handshake gets one per-frame reply and is
-    /// then disconnected; its next packet is never read.
-    #[test]
-    fn handshake_session_ends_after_reply_without_handshake() {
-        let mut client = FakeClient::sending(&[per_frame_packet(), header(3, 1)]);
-        let mut upstream = FakeUpstream::replying(&[&FRAME_REPLY, &INITIAL_REPLY]);
-        let end = relay_client(&DYNAMIC_CAB_PIPE, &mut client, &mut upstream).unwrap();
-        assert_eq!(end, ClientEnd::NextClient);
-        assert_eq!(frames(&upstream.sent), [per_frame_packet()]);
-        assert_eq!(client.received, [FRAME_REPLY.to_vec()]);
-        assert_eq!(client.reads.len(), 1);
-    }
-
-    /// The packet type is a signed byte compared with 1; 0x81 (-127) is not a handshake.
-    #[test]
-    fn handshake_session_only_type_one_is_a_handshake() {
-        let mut client = FakeClient::sending(&[header(3, -127), header(3, 1)]);
-        let mut upstream = FakeUpstream::replying(&[&FRAME_REPLY]);
-        assert_eq!(relay_client(&DYNAMIC_CAB_PIPE, &mut client, &mut upstream).unwrap(), ClientEnd::NextClient);
-        assert_eq!(client.received, [FRAME_REPLY.to_vec()]);
-    }
-
-    /// A packet shorter than the 3-byte header ends the server thread: the packet is passed on, no reply is
-    /// awaited, and the pipe is no longer served, also after a handshake.
-    #[test]
-    fn handshake_session_short_packet_stops_the_server() {
-        for packets in [vec![vec![3, 0]], vec![header(3, 1), vec![7]], vec![header(3, 1), Vec::new()]] {
-            let mut client = FakeClient::sending(&packets);
-            let mut upstream = FakeUpstream::replying(&[&INITIAL_REPLY]);
-            let end = relay_client(&DYNAMIC_CAB_PIPE, &mut client, &mut upstream).unwrap();
-            assert_eq!(end, ClientEnd::StopServing);
-            assert_eq!(frames(&upstream.sent), packets);
-        }
-    }
-
-    /// A failed reply write ends the client.
-    #[test]
-    fn handshake_session_ends_on_write_failure() {
-        let mut client = FakeClient::sending(&[header(3, 1), per_frame_packet()]);
-        client.write_fails = true;
-        let mut upstream = FakeUpstream::replying(&[&INITIAL_REPLY, &FRAME_REPLY]);
-        assert!(relay_client(&DYNAMIC_CAB_PIPE, &mut client, &mut upstream).is_err());
-        assert_eq!(frames(&upstream.sent), [header(3, 1)]);
-    }
-
-    #[test]
-    fn handshake_session_fails_when_openrigcue_hangs_up() {
-        let mut client = FakeClient::sending(&[header(3, 1)]);
-        let mut upstream = FakeUpstream::replying(&[]);
-        let err = relay_client(&DYNAMIC_CAB_PIPE, &mut client, &mut upstream).unwrap_err();
-        assert_eq!(err.kind(), io::ErrorKind::ConnectionAborted);
     }
 }

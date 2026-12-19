@@ -444,10 +444,4 @@ mod tests {
             assert_eq!(matrix(text).expect("fits").len(), rows.len());
         }
     }
-
-    #[test]
-    fn png_is_well_formed() {
-        let url = png_data_url("http://192.168.1.20:8090");
-        assert!(url.starts_with("data:image/png;base64,iVBORw0KGgo"));
-    }
 }

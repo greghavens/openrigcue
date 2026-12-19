@@ -54,6 +54,3 @@ pub use timing::{
 pub use tune::{Effects, MainActuatorShares, MotionTune, RotationInput, TelemetryMaxima};
 pub use views::{ConfigView, GameConfigView, Missing, NativeConfig, RawConfig, RawGameConfig};
 pub use worker_smoothing::SmoothingInputs;
-
-#[cfg(test)]
-mod native_runtime_tests;

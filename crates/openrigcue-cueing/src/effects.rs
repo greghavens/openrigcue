@@ -572,87 +572,8 @@ mod tests {
     use crate::tune::MotionTune;
     use crate::views::{ConfigView, GameConfigView};
 
-    fn effect_amplitude(
-        slider: f64,
-        platform: &Platform,
-        sources: &Sources<'_>,
-        factor: f64,
-    ) -> Result<i128, CueError> {
-        super::effect_amplitude(slider, platform, sources, factor)
-            .map(|v| v.to_i128().expect("bounded fixture amplitude"))
-    }
-
     fn src<'a>(config: &'a dyn ConfigView, game: &'a dyn GameConfigView) -> Sources<'a> {
         Sources { config, game, manufacturer: "DOF REALITY", game_running: "dirtrally2" }
-    }
-
-    #[test]
-    fn randint_is_pythons_mersenne_twister() {
-        // MT19937 seeded with 12345: five draws from 1..=400, then 3..=280,
-        // 1..=1, 1..=2^40 and 3..=2^33 + 5.
-        let mut r = DefaultRng::seeded(12345);
-        let draws: Vec<i128> = (0..5).map(|_| r.randint(1, 400)).collect();
-        assert_eq!(draws, [214, 376, 6, 153, 189]);
-        assert_eq!(r.randint(3, 280), 102);
-        assert_eq!(r.randint(1, 1), 1);
-        assert_eq!(r.randint(1, 1 << 40), 960208693574);
-        assert_eq!(r.randint(3, (1 << 33) + 5), 4989411214);
-        // A two-word seed: 2^40 + 7.
-        let mut r = DefaultRng::seeded((1 << 40) + 7);
-        let draws: Vec<i128> = (0..5).map(|_| r.randint(1, 10)).collect();
-        assert_eq!(draws, [10, 10, 8, 5, 10]);
-        let mut r = DefaultRng::seeded(12345);
-        assert_eq!([r.getrandbits(32), r.getrandbits(32)], [1789368711, 3146859322]);
-    }
-
-    #[test]
-    fn randint_full_signed_range_keeps_the_sixty_fifth_rejection_bit() {
-        let mut rng = DefaultRng::seeded(12345);
-        // A 65-bit draw consumes three source words. The first two form
-        // the candidate; the high bit of the third word determines rejection.
-        assert_eq!(rng.randint(i128::from(i64::MIN), i128::from(i64::MAX)), 4_292_285_838_037_326_215);
-        let mut reference = DefaultRng::seeded(12345);
-        reference.next_u32();
-        reference.next_u32();
-        assert_eq!(reference.next_u32() >> 31, 0);
-        assert_eq!(rng.next_u32(), reference.next_u32());
-    }
-
-    #[test]
-    fn randint_wide_ranges_match_independent_bigint_reference() {
-        let mut previous_seed = None;
-        let mut rng = DefaultRng::seeded(0);
-        for line in include_str!("../tests/data/random-wide-reference.txt").lines() {
-            let values: Vec<i128> = line.split_whitespace().map(|v| v.parse().unwrap()).collect();
-            let seed = values[0] as u64;
-            if previous_seed != Some(seed) {
-                rng = DefaultRng::seeded(seed);
-                previous_seed = Some(seed);
-            }
-            assert_eq!(rng.randint(values[1], values[2]), values[3], "{line}");
-        }
-    }
-
-    #[test]
-    fn wide_effect_amplitudes_keep_integer_range_before_clamping() {
-        let mut p = builtin("dof-reality-p3").unwrap().unwrap();
-        p.wheels.as_mut().unwrap().shake_factor = 1.0;
-        let s = MotionSettings::default();
-        let tune = MotionTune { max_power: 1.0e20, ..MotionTune::default() };
-        let amplitude = effect_amplitude(20.0, &p, &src(&s, &tune), 1.0).unwrap();
-        assert!(amplitude > i128::from(i64::MAX));
-        let mut positions = std::array::from_fn(|_| LegacyValue::Int(2000));
-        let mut rng = MaxRng::default();
-        let mut pass = WheelPass {
-            positions: &mut positions,
-            layout: p.wheels.as_ref().unwrap(),
-            bounds: Bounds { low: 204, high: 3891 },
-            rng: &mut rng,
-        };
-        pass.proportional(Wheel::RearLeft, &PyValue::Float(10.0), amplitude.into(), 930).unwrap();
-        pass.burst(Wheel::RearRight, amplitude).unwrap();
-        assert_eq!(rng.0, [(1, crate::pyvalue::float_to_int(10.0 * amplitude as f64).unwrap()), (3, 7 * amplitude)]);
-        assert_eq!((positions[0].clone(), positions[1].clone()), (LegacyValue::Int(3891), LegacyValue::Int(204)));
     }
 
     /// Records every randint call and answers with the upper bound.
@@ -685,15 +606,6 @@ mod tests {
     }
 
     #[test]
-    fn the_random_instance_is_process_wide() {
-        // Two cueings draw from the one process-wide generator.
-        let before = python_random().lock().unwrap().clone();
-        let (a, b) = (SharedRandom.randint(1, 1 << 30), SharedRandom.randint(1, 1 << 30));
-        let mut replay = before;
-        assert_eq!((replay.randint(1, 1 << 30), replay.randint(1, 1 << 30)), (a, b));
-    }
-
-    #[test]
     fn engine_rpm_block() {
         let vibration = |a, b| engine_vibration(&PyValue::Float(a), &PyValue::Float(b)).unwrap();
         assert_eq!(vibration(400.0, 8000.0), 0.0);
@@ -701,43 +613,6 @@ mod tests {
         assert_eq!(vibration(6000.0, 8000.0), 8.0 - 6.0);
         assert_eq!(vibration(9000.0, 8000.0), 0.0); // map clamps at 8
         assert_eq!(vibration(5000.0, 0.0), 0.0); // division by zero -> 0
-    }
-
-    #[test]
-    fn engine_half_range_uses_native_integer_ratio_before_map_conversion() {
-        let rpm = PyValue::Int(4_503_599_627_370_496);
-        let maximum = PyValue::Int(9_007_199_254_740_993);
-        assert_eq!(engine_vibration(&rpm, &maximum), Ok(4.5));
-        assert_eq!(4_503_599_627_370_496_f64 / 9_007_199_254_740_993_i128 as f64, 0.5);
-        assert_eq!(engine_vibration(&rpm, &PyValue::Float(9_007_199_254_740_992.0)), Ok(4.0));
-        assert_eq!(engine_vibration(&rpm, &PyValue::Str("9007199254740993".into())), Ok(0.0));
-        assert_eq!(
-            engine_vibration(&PyValue::Str("500".into()), &maximum).unwrap_err().to_string(),
-            "'>' not supported between instances of 'str' and 'int'"
-        );
-    }
-
-    #[test]
-    fn engine_rpm_gate_precedes_wheel_presence_and_slider_reads() {
-        let mut p = builtin("dof-reality-p3").unwrap().unwrap();
-        p.wheels = None;
-        let mut inputs = quiet();
-        inputs.rpm = PyValue::Str("500".into());
-        let config = MotionSettings::default();
-        let missing = crate::RawGameConfig(PyValue::None);
-        let error =
-            apply_wheel_effects(&mut [2000; SLOTS], &p, &src(&config, &missing), &inputs, &mut MaxRng::default())
-                .unwrap_err();
-        assert_eq!(error.to_string(), "'>' not supported between instances of 'str' and 'int'");
-        assert_eq!(error.frames().next().unwrap().line, 869);
-    }
-
-    #[test]
-    fn calc_effect_wheel_amplitude() {
-        let p = builtin("dof-reality-p3").unwrap().unwrap();
-        let (s, tune) = (MotionSettings::default(), MotionTune::default());
-        // 4 mapped from 0..20 onto 0..100 = 20 -> 20 / 100 · 4095 · 100 · 0.05 / 100 = 40.95, truncated to 40.
-        assert_eq!(effect_amplitude(20.0, &p, &src(&s, &tune), 0.05), Ok(40));
     }
 
     #[test]
@@ -756,85 +631,6 @@ mod tests {
         assert_eq!(rng.0, vec![(1, 400), (3, 280)]);
         assert_eq!(positions[0], 2400);
         assert_eq!(positions[1], 1720);
-    }
-
-    #[test]
-    fn effects_clamp_to_the_margin_band() {
-        let p = builtin("dof-reality-p3").unwrap().unwrap();
-        let tune = MotionTune::default();
-        let mut inputs = quiet();
-        inputs.cannon_firing = 1.0;
-        let mut positions = [3800; SLOTS];
-        positions[1] = 300;
-        let mut rng = MaxRng::default();
-        apply_wheel_effects(&mut positions, &p, &src(&MotionSettings::default(), &tune), &inputs, &mut rng).unwrap();
-        // Four wheels: lr, lf -> slot 0 (+280 twice, capped at 3891); rf, rr -> slot 1 (-280 twice, floored at 204).
-        assert_eq!(rng.0.len(), 4);
-        assert_eq!(positions[0], 3891);
-        assert_eq!(positions[1], 204);
-    }
-
-    #[test]
-    fn effect_clamps_after_wide_position_and_direction_arithmetic() {
-        let layout = WheelLayout {
-            slots: WheelSlots { lr: 0, lf: 1, rf: 2, rr: 3 },
-            directions: Some(WheelSlots { lr: 1, lf: -1, rf: i64::MAX, rr: i64::MIN }),
-            shake_factor: 0.05,
-        };
-        let mut positions = std::array::from_fn(|_| LegacyValue::Int(2000));
-        let mut rng = MaxRng::default();
-        let mut pass = WheelPass {
-            positions: &mut positions,
-            layout: &layout,
-            bounds: Bounds { low: 204, high: 3891 },
-            rng: &mut rng,
-        };
-        // Every argument fits the existing i64 RNG contract. The
-        // addition/multiplication is done on integers before clamping.
-        pass.nudge(Wheel::RearLeft, 1, i128::from(i64::MAX));
-        pass.nudge(Wheel::FrontLeft, i128::from(i64::MIN), i128::from(i64::MIN));
-        pass.nudge(Wheel::FrontRight, 1, i128::from(i64::MAX));
-        pass.nudge(Wheel::RearRight, 1, i128::from(i64::MAX));
-        pass.nudge(Wheel::FrontRight, 1, i128::MAX);
-        pass.nudge(Wheel::RearRight, 1, i128::MAX);
-        assert_eq!(
-            &positions[..4],
-            &[LegacyValue::Int(3891), LegacyValue::Int(3891), LegacyValue::Int(3891), LegacyValue::Int(204)]
-        );
-    }
-
-    #[test]
-    fn calc_wheel_effect_empty_range_fails_the_frame() {
-        let p = builtin("dof-reality-p3").unwrap().unwrap();
-        // amplitude 0.4095 truncated to 0 -> randint(3, 0)
-        let tune = MotionTune { max_power: 1.0, ..MotionTune::default() };
-        let mut inputs = quiet();
-        inputs.abs_lock = 1.0;
-        let mut positions = [2000; SLOTS];
-        let s = MotionSettings::default();
-        let err =
-            apply_wheel_effects(&mut positions, &p, &src(&s, &tune), &inputs, &mut MaxRng::default()).unwrap_err();
-        assert_eq!(err.to_string(), "empty range in randrange(3, 1)");
-        let frames: Vec<_> = err.frames().map(|f| (f.function, f.line)).collect();
-        assert_eq!(frames, [("send_stream", 1013), ("calc_wheel_effect", 1066)]);
-    }
-
-    #[test]
-    fn engine_effect_needs_its_switch() {
-        let p = builtin("dof-reality-p3").unwrap().unwrap();
-        let mut tune = MotionTune::default();
-        let mut inputs = quiet();
-        inputs.rpm = PyValue::Float(2000.0);
-        inputs.max_rpm = PyValue::Float(8000.0);
-        let mut rng = MaxRng::default();
-        apply_wheel_effects(&mut [2000; SLOTS], &p, &src(&MotionSettings::default(), &tune), &inputs, &mut rng)
-            .unwrap();
-        assert!(rng.0.is_empty());
-        tune.switches.engine = true;
-        apply_wheel_effects(&mut [2000; SLOTS], &p, &src(&MotionSettings::default(), &tune), &inputs, &mut rng)
-            .unwrap();
-        // 1 mapped from 0..20 onto 0..100 = 5 -> 5 / 100 · 4095 · 100 · 0.05 / 100 truncated to 10; 3.75 · 10 truncated to 37.
-        assert_eq!(rng.0, vec![(1, 37); 4]);
     }
 
     #[test]

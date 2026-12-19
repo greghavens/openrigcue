@@ -127,12 +127,6 @@ impl Hotkeys {
         lock(&self.0.ui_actions).clear();
     }
 
-    /// Takes the queued actions (tests).
-    #[cfg(test)]
-    pub fn take_ui_actions(&self) -> Vec<String> {
-        std::mem::take(&mut *lock(&self.0.ui_actions))
-    }
-
     /// Set when the shortcut editor opens, cleared when it closes.
     /// Every opening starts a new capture session: nothing the previous one read is shown.
     pub fn set_capture(&self, open: bool) {

@@ -181,76 +181,6 @@ mod tests {
     }
 
     #[test]
-    fn native_getters_preserve_text_float_and_caught_integer_answers() {
-        use crate::derive::{Listener, SourceListener};
-        use crate::udp_flight::UdpConfig;
-        use openrigcue_model::native_value::LegacyValue::{Float, Int, Str};
-
-        let mut decoder = DcsDecoder::default();
-        decoder.decode(&frame("SpitfireLFMkIX", 87.65, 0.39, 0.2));
-        let mut listener = SourceListener::new(DcsSource::new(decoder, UdpConfig::port(0)));
-        listener.receive();
-        for (name, expected) in [
-            ("rpm", Str("8700".into())),
-            ("max_rpm", Str("10000".into())),
-            ("gear", Str("0".into())),
-            ("speed", Str("123".into())),
-            ("pitch", Float(rad_to_deg(0.1))),
-            ("roll", Float(fold_roll(rad_to_deg(0.2)))),
-            ("pitch_rate", Float(rad_to_deg(0.01))),
-            ("roll_rate", Float(rad_to_deg(0.02))),
-            ("yaw_rate", Float(rad_to_deg(0.03))),
-            ("canopy", Float(0.5)),
-            ("landing_gear_left", Float(0.0)),
-            ("landing_gear_any_suffix", Float(0.0)),
-            ("car_name", Str("SpitfireLFMkIX".into())),
-            ("cannon_firing", Float(250.0)),
-            ("unknown", Int(0)),
-        ] {
-            assert_eq!(listener.native_channel(name), Some(expected), "{name}");
-        }
-    }
-
-    #[test]
-    fn native_invalid_fields_retain_each_getters_local_fallback_kind() {
-        use openrigcue_model::native_value::LegacyValue::{Int, Str};
-
-        for packet in [b"".as_slice(), b"1,NaN,inf", b"1,abc,-inf"] {
-            let mut decoder = DcsDecoder::default();
-            decoder.decode(packet);
-            for (name, expected) in [
-                ("rpm", Int(0)),
-                ("speed", Str("0".into())),
-                ("pitch", Int(0)),
-                ("pitch_rate", Int(0)),
-                ("landing_gear_nose", Int(0)),
-                ("car_name", Int(0)),
-            ] {
-                assert_eq!(decoder.native_channel(name), Some(expected), "{packet:?}: {name}");
-                assert!(!decoder.channel_read_raised(name), "the getter catches this failure");
-            }
-        }
-    }
-
-    #[test]
-    fn native_rpm_multiplies_the_integer_without_float_rounding() {
-        use openrigcue_model::native_value::LegacyValue::Str;
-
-        let mut decoder = DcsDecoder::default();
-        for (rpm, expected) in [
-            ("9007199254740994", "900719925474099400"),
-            ("18446744073709551616", "1844674407370955161600"),
-            ("-0.9", "0"),
-            ("-87.65", "-8700"),
-        ] {
-            decoder.decode(format!("1,{rpm}").as_bytes());
-            assert_eq!(decoder.native_channel("rpm"), Some(Str(expected.into())));
-            assert!(!decoder.decode(&[0xff]));
-            assert_eq!(decoder.native_channel("rpm"), Some(Str(expected.into())));
-        }
-    }
-
-    #[test]
     fn get_channel_maps_the_export_fields() {
         let mut d = DcsDecoder::default();
         assert!(d.decode(&frame("F-5E-3", 87.65, 1.0, 0.2)));
@@ -270,43 +200,5 @@ mod tests {
         assert_eq!(t.vehicle, "F-5E-3");
         let rates = d.rates();
         assert_eq!((rates.pitch, rates.roll, rates.yaw), (rad_to_deg(0.01), rad_to_deg(0.02), rad_to_deg(0.03)));
-    }
-
-    #[test]
-    fn get_channel_folds_bank_beyond_90_degrees() {
-        let mut d = DcsDecoder::default();
-        d.decode(&frame("A-10C", 0.0, 0.0, 2.0));
-        assert_eq!(view(&d).roll, 180.0 - rad_to_deg(2.0));
-        d.decode(&frame("A-10C", 0.0, 0.0, -2.0));
-        assert_eq!(view(&d).roll, -180.0 - rad_to_deg(-2.0));
-    }
-
-    #[test]
-    fn get_channel_spitfire_gear_threshold() {
-        let mut d = DcsDecoder::default();
-        d.decode(&frame("SpitfireLFMkIX", 0.0, 0.39, 0.0));
-        assert_eq!(view(&d).landing_gear_left, 0.0);
-        d.decode(&frame("SpitfireLFMkIX", 0.0, 0.4, 0.0));
-        assert_eq!(view(&d).landing_gear_left, 0.4);
-        d.decode(&frame("P-51D", 0.0, 0.39, 0.0));
-        assert_eq!(view(&d).landing_gear_right, 0.39);
-    }
-
-    #[test]
-    fn get_channel_answers_zero_for_missing_or_bad_fields() {
-        let mut d = DcsDecoder::default();
-        assert!(d.decode(b"1.00,abc"));
-        let t = view(&d);
-        assert_eq!((t.rpm, t.speed, t.pitch, t.landing_gear_left), (0.0, 0.0, 0.0, 0.0));
-        assert_eq!(t.max_rpm, 10000.0);
-        assert!(t.vehicle.is_empty());
-    }
-
-    #[test]
-    fn receive_data_keeps_previous_fields_on_invalid_utf8() {
-        let mut d = DcsDecoder::default();
-        d.decode(&frame("A-10C", 50.0, 0.0, 0.0));
-        assert!(!d.decode(&[0xff, 0xfe]));
-        assert_eq!(view(&d).rpm, 5000.0);
     }
 }

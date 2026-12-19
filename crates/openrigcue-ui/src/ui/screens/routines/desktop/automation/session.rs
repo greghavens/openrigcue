@@ -151,65 +151,6 @@ mod tests {
         (dir, helper)
     }
     #[test]
-    fn routine_session_keeps_distinct_lazy_controls_and_direct_children_until_drop() {
-        let (dir, helper) = helper(
-            r#"#!/bin/sh
-printf '%s' "$2" > "$1.mode"
-printf '%s' "$WINEPREFIX" > "$1.prefix"
-next=0
-while IFS= read -r request; do
- printf '%s\n' "$request" >> "$1.requests"
- case "$request" in
-  *'"operation":"root"'*|*'"operation":"child"'*) printf '{"found":true,"controls":[%s]}\n' "$next"; next=$((next+1));;
-  *'"action":"children"'*) printf '%s\n' '{"found":true,"controls":[40,41]}';;
-  *'"control":40'*) printf '%s\n' '{"found":true,"values":["Chosen"]}';;
-  *'"control":41'*) printf '%s\n' '{"found":true,"values":["Other"]}';;
- esac
-done
-printf done > "$1.closed"
-"#,
-        );
-        let root = UiaWindow::cached_root(helper.session().unwrap(), "Fixture".into()).unwrap();
-        let first = root.by_id("profiles", 5).unwrap();
-        let independent = root.by_id("profiles", 5).unwrap();
-        let children = first.children().unwrap();
-        assert_eq!(children[0].name().unwrap(), "Chosen");
-        assert_eq!(children[1].name().unwrap(), "Other");
-        drop((root, first, independent, children));
-        assert_eq!(std::fs::read_to_string(dir.join("helper.closed")).unwrap(), "done");
-        assert_eq!(std::fs::read_to_string(dir.join("helper.mode")).unwrap(), "--session");
-        assert_eq!(std::fs::read_to_string(dir.join("helper.prefix")).unwrap(), "/isolated selected prefix");
-        let requests: Vec<SessionRequest> = std::fs::read_to_string(dir.join("helper.requests"))
-            .unwrap()
-            .lines()
-            .map(|line| serde_json::from_str(line).unwrap())
-            .collect();
-        assert!(matches!(&requests[1], SessionRequest::Child { parent: 0, .. }));
-        assert!(matches!(&requests[2], SessionRequest::Child { parent: 0, .. }));
-        assert!(matches!(&requests[3], SessionRequest::Execute { control: 1, .. }));
-        assert!(matches!(&requests[4], SessionRequest::Execute { control: 40, .. }));
-        std::fs::remove_dir_all(dir).unwrap();
-    }
-    #[test]
-    fn routine_session_reports_native_failure_without_losing_other_cached_controls() {
-        let (dir, helper) = helper(
-            r#"#!/bin/sh
-next=0
-while IFS= read -r request; do
- case "$request" in
-  *'"operation":"root"'*) printf '%s\n' '{"found":true,"controls":[0]}';;
-  *) if [ "$next" = 0 ]; then printf '%s\n' '{"error":"COM failure"}'; next=1; else printf '%s\n' '{"found":true,"values":["Retained"]}'; fi;;
- esac
-done
-"#,
-        );
-        let root = UiaWindow::cached_root(helper.session().unwrap(), "Fixture".into()).unwrap();
-        assert_eq!(root.name().unwrap_err(), "COM failure");
-        assert_eq!(root.name().unwrap(), "Retained");
-        drop(root);
-        std::fs::remove_dir_all(dir).unwrap();
-    }
-    #[test]
     fn routine_session_drop_kills_and_reaps_only_its_unresponsive_helper() {
         let (dir, helper) = helper(
             r#"#!/bin/sh

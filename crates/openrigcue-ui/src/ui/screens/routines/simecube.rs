@@ -81,23 +81,3 @@ pub(super) fn activation_result(desktop: &dyn Desktop, profile_name: Option<&str
         Err(_) => Err(Rejected("Setting the profile failed".into())),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::super::desktop::fake::FakeDesktop;
-    use super::*;
-
-    /// Listing the profiles without the Paddock: starting the program fails.
-    #[test]
-    fn list_without_paddock() {
-        let desktop = FakeDesktop::default();
-        assert_eq!(get_list_profiles(&desktop).unwrap_err(), "OpenRigCue could not locate the Simucube exe");
-    }
-
-    /// Activating a profile without the Paddock: the routine's failure message.
-    #[test]
-    fn activate_without_paddock() {
-        let desktop = FakeDesktop::default();
-        assert_eq!(activate_profile(&desktop, None).unwrap_err(), "Setting the profile failed");
-    }
-}

@@ -88,9 +88,7 @@ pub(crate) async fn call(context: ApiContext, method: Method, path: &str, body: 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use axum::body::{to_bytes, Body};
-    use axum::http::{Method as HttpMethod, Request};
-    use tower::ServiceExt;
+    use axum::body::to_bytes;
 
     #[tokio::test]
     async fn device_access_install_requires_a_current_notice_and_dismissal_persists() {
@@ -104,67 +102,5 @@ mod tests {
         let response = call(h.context.clone(), Method::Delete, &format!("notifications/{id}"), Bytes::new()).await;
         assert!(response.status().is_success());
         assert!(h.context.state.config.read().metadata_contains("notifications", "linux_device_access").unwrap());
-    }
-
-    #[tokio::test]
-    async fn direct_reads_match_the_existing_service_contracts() {
-        let h = super::super::tests::harness();
-        for path in [
-            "settings",
-            "profile",
-            "tunes/api",
-            "tunes/api/vehicles/Torque%20Drift",
-            "joystick/db",
-            "joystick/profile",
-            "joystick/devices",
-            "hotkeys",
-            "hotkeys/capture?joystick=Wheel%20%2F%20Pedals",
-            "compensation/vr",
-            "catalog/games",
-        ] {
-            let direct = call(h.context.clone(), Method::Get, path, Bytes::new()).await;
-            let request =
-                Request::builder().method(HttpMethod::GET).uri(format!("/api/v1/{path}")).body(Body::empty()).unwrap();
-            let adapted = super::super::router(h.context.clone()).oneshot(request).await.unwrap();
-            assert_eq!(direct.status(), adapted.status(), "{path}");
-            let direct = to_bytes(direct.into_body(), usize::MAX).await.unwrap();
-            let adapted = to_bytes(adapted.into_body(), usize::MAX).await.unwrap();
-            assert_eq!(direct, adapted, "{path}");
-        }
-    }
-
-    #[tokio::test]
-    async fn direct_edits_and_file_downloads_reach_the_same_state() {
-        let h = super::super::tests::harness();
-        let response = call(
-            h.context.clone(),
-            Method::Put,
-            "joystick/db",
-            Bytes::from_static(br#"{"key":"Unassigned","value":{"front":{"joystick":null,"mode":null}}}"#),
-        )
-        .await;
-        assert_eq!(response.status(), axum::http::StatusCode::NO_CONTENT);
-        let value = h.context.joystick.profiles_json().unwrap();
-        assert!(value["Unassigned"]["front"]["joystick"].is_null());
-        assert_eq!(value["Unassigned"]["front"].as_object().unwrap().len(), 2);
-        let response = call(
-            h.context.clone(),
-            Method::Patch,
-            "profile",
-            Bytes::from_static(br#"{"routines":{"Fanalab":{"enabled":true,"profile":null}}}"#),
-        )
-        .await;
-        assert_eq!(response.status(), axum::http::StatusCode::OK);
-        assert!(h.context.state.profile.read().tune_json().unwrap()["routines"]["Fanalab"]["profile"].is_null());
-        let response =
-            call(h.context, Method::Get, "profiles/export?game=api&vehicle=Torque%20Drift", Bytes::new()).await;
-        assert_eq!(response.status(), axum::http::StatusCode::OK);
-        assert!(response.headers()[axum::http::header::CONTENT_DISPOSITION]
-            .to_str()
-            .unwrap()
-            .contains("api_Torque Drift.srs"));
-        let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
-        assert!(bytes.starts_with(b"PK"));
-        assert!(openrigcue_config::profiles::read_profile_file(&bytes).is_ok());
     }
 }

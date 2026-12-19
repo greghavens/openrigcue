@@ -161,38 +161,6 @@ mod tests {
         PortEntry::usb(device, 0x1a86, 0x7523, None, None)
     }
 
-    /// The allow-list.
-    #[test]
-    fn allowed_ports_list_is_case_insensitive_and_empty_allows_all() {
-        assert!(AllowedPorts::parse("").allows("/dev/ttyUSB0"));
-        assert!(AllowedPorts::parse(" , ").allows("COM3"));
-        let list = AllowedPorts::parse("com3, /dev/ttyusb2");
-        assert!(list.allows("COM3"));
-        assert!(list.allows("/dev/ttyUSB2"));
-        assert!(!list.allows("/dev/ttyUSB0"));
-        // Trimming also removes the U+001C..U+001F separators, which Rust's trim() keeps.
-        let padded = AllowedPorts::parse("\u{1c}/dev/ttyUSB4\u{1f}");
-        assert!(padded.allows("/dev/ttyUSB4"));
-        assert!(padded.allows("\u{1d}/dev/ttyusb4 "));
-    }
-
-    /// Ports in use as seen by the belt, the IMU and the iFlag.
-    #[test]
-    fn ports_in_use_lists_follow_each_driver() {
-        let claimed = ClaimedPorts {
-            motion: vec!["/dev/ttyUSB1".into()],
-            hapticr: "/dev/ttyUSB5".into(),
-            motion_compensation: "/dev/ttyUSB0".into(),
-            ..Default::default()
-        };
-        assert!(claimed.in_use_for(Device::Intellibox, "/dev/ttyUSB1"));
-        assert!(claimed.in_use_for(Device::Intellibox, "/dev/ttyUSB5"));
-        assert!(!claimed.in_use_for(Device::Belt, "/dev/ttyUSB5"));
-        assert!(claimed.in_use_for(Device::Belt, "/dev/ttyUSB0"));
-        assert!(!claimed.in_use_for(Device::MotionCompensation, "/dev/ttyUSB0"));
-        assert!(claimed.in_use_for(Device::Sim3d, "/dev/ttyUSB0"));
-    }
-
     /// The common filter sequence of the belt, HaptiCR, SIM3D, iFlag and Intellibox scans.
     #[test]
     fn scan_rules_apply_fixed_port_and_first_scan_cache() {

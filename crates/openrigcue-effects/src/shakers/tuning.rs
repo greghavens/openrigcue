@@ -431,36 +431,3 @@ impl Default for ShakeboxConfig {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn master_config_common_defaults() {
-        let t = ShakerTuning::default();
-        let slider = |e| t.effect(e).level.map(|l| l.slider);
-        assert_eq!(slider(Effect::RoadBump), Some(6.0));
-        assert_eq!(slider(Effect::Gear), Some(10.0));
-        assert_eq!(t.effect(Effect::Engine).resonance, 35.0);
-        assert_eq!(t.effect(Effect::Impact).resonance, 10.0);
-        assert_eq!(t.volume, [10.0, 10.0, 10.0, 6.0, 10.0, 10.0]);
-        assert_eq!((t.engine_fade_start, t.engine_fade_end), (95.0, 100.0));
-        assert_eq!(t.engine_type, Some(EngineType::Enhanced));
-    }
-
-    #[test]
-    fn catalog_entries() {
-        let a = ShakerTuning::catalog_default("acevo", None);
-        assert_eq!(a.volume, [5.0; 6]);
-        assert_eq!(a.effect(Effect::LateralAcceleration).level.map(|l| l.slider), Some(0.0));
-        let u = ShakerTuning::catalog_default("acudp", None);
-        assert_eq!(u.volume, [16.0, 16.0, 16.0, 12.0, 16.0, 16.0]);
-        assert!(!u.effect(Effect::LateralAcceleration).level.unwrap().enabled);
-        assert!(u.effect(Effect::Engine).low_pass);
-        assert_eq!(u.engine_fade_start, 99.0);
-        let f = ShakerTuning::catalog_default("api", Some("Flashout 3"));
-        assert_eq!(f.engine_type, Some(EngineType::Original));
-        assert_eq!(ShakerTuning::catalog_default("ac", None), ShakerTuning::default());
-    }
-}

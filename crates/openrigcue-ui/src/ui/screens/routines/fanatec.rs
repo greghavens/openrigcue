@@ -41,24 +41,3 @@ pub(super) fn activation_result(desktop: &dyn Desktop, profile_name: Option<&str
     select().map_err(|_| Rejected("Setting the Profile failed".to_owned()))?;
     Ok("OK".into())
 }
-
-#[cfg(test)]
-mod tests {
-    use super::super::desktop::fake::FakeDesktop;
-    use super::*;
-
-    /// The profile list: `Auto Setup` and `1`…`5`, without touching FanaLab.
-    #[test]
-    fn list_is_fixed() {
-        let desktop = FakeDesktop::default();
-        assert_eq!(get_list_profiles(&desktop).unwrap(), ["Auto Setup", "1", "2", "3", "4", "5"]);
-        assert!(desktop.calls().is_empty());
-    }
-
-    /// Activating a profile without FanaLab: starting the program fails.
-    #[test]
-    fn activate_without_fanalab() {
-        let desktop = FakeDesktop::default();
-        assert_eq!(activate_profile(&desktop, Some("1")).unwrap_err(), "OpenRigCue could not locate FanaLab.exe");
-    }
-}

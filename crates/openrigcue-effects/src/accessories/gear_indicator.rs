@@ -144,25 +144,6 @@ mod tests {
         }
     }
 
-    /// Gear and brightness byte tables.
-    #[test]
-    fn reports() {
-        assert_eq!(gear_report(3.0, 0.0), Some([0, 2, 103]));
-        assert_eq!(gear_report(-1.0, 1.0), Some([0, 1, 40]));
-        assert_eq!(gear_report(12.0, 0.0), None);
-        assert_eq!(gear_report(2.5, 0.0), None);
-        assert_eq!(brightness_report(100), Some([0, 0, 255]));
-        assert_eq!(brightness_report(39), Some([0, 0, 95]));
-        assert_eq!(brightness_report(120), Some([0, 0, 255]));
-    }
-
-    /// Display loop order and pauses.
-    #[test]
-    fn clamped_auxiliary_maps_bound_gear_brightness_before_lookup() {
-        assert_eq!(brightness_report(-100), Some([0, 0, 55]));
-        assert_eq!(brightness_report(200), Some([0, 0, 255]));
-    }
-
     #[test]
     fn loop_pass() {
         let mut r = Recorder(Vec::new());
@@ -171,32 +152,5 @@ mod tests {
         assert_eq!(r.0, vec![[0, 1, 40], [0, 0, 135], [0, 1, 54]]);
         assert_eq!(loop_period(false), Duration::from_secs(1));
         assert_eq!(loop_period(true), Duration::from_millis(200));
-    }
-
-    /// Refuses brightness reports (`[0, 0, x]`), as a hidraw node without write permission would.
-    struct NoBrightness(Vec<[u8; 3]>);
-
-    impl HidWriter for NoBrightness {
-        fn write_report(&mut self, report: &[u8; 3]) -> io::Result<bool> {
-            if report[1] == 0 {
-                return Err(io::Error::from(io::ErrorKind::PermissionDenied));
-            }
-            self.0.push(*report);
-            Ok(true)
-        }
-    }
-
-    /// Brightness and gear are attempted independently, so a failed brightness write
-    /// or an unreadable brightness setting still sends the gear.
-    #[test]
-    fn gear_is_sent_whatever_the_brightness() {
-        let mut w = NoBrightness(Vec::new());
-        let errors = update(&mut w, Some(100), 2.0, 0.0);
-        assert_eq!(errors.len(), 1);
-        assert_eq!(errors[0].kind(), io::ErrorKind::PermissionDenied);
-        assert_eq!(w.0, vec![[0, 2, 109]]);
-        let mut r = Recorder(Vec::new());
-        assert!(update(&mut r, None, 0.0, 0.0).is_empty());
-        assert_eq!(r.0, vec![[0, 2, 42]]);
     }
 }

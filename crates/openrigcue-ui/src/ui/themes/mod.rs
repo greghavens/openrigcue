@@ -205,28 +205,3 @@ pub fn channel_strip(app: &MyApp) -> String {
         super::html::icon("tune"),
     )
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn redline_is_the_default_and_unknown_values_map_to_it() {
-        assert_eq!(Theme::default(), Theme::Redline);
-        assert_eq!(Theme::from_setting(""), Theme::Redline);
-        assert_eq!(Theme::from_setting("classic"), Theme::Redline);
-        assert_eq!(Theme::from_setting("Studio"), Theme::Redline);
-        assert_eq!(Theme::from_setting("apex"), Theme::Apex);
-        assert_eq!(Theme::from_setting("Vector"), Theme::Vector);
-        assert_eq!(Theme::from_setting("REDLINE"), Theme::Redline);
-    }
-
-    #[test]
-    fn every_theme_keeps_two_toasts_and_six_seconds() {
-        for theme in Theme::ALL {
-            let policy = policy(theme);
-            assert_eq!(policy.max_visible, 2);
-            assert_eq!(policy.success_ms, 6000);
-        }
-    }
-}

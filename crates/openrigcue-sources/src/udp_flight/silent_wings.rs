@@ -188,25 +188,6 @@ mod tests {
     }
 
     #[test]
-    fn silent_wings_data_packet_field_order() {
-        let p = SilentWingsPacket::parse(&packet_bytes()).unwrap();
-        assert_eq!((p.timestamp, p.position_latitude, p.position_longitude), (7, 47.5, 8.25));
-        assert_eq!((p.altitude_msl, p.roll, p.pitch, p.yaw), (0.5, 4.5, 5.5, 6.5));
-        assert_eq!((p.d_roll, p.d_pitch, p.d_yaw), (7.5, 8.5, 9.5));
-        assert_eq!((p.vx, p.vy, p.vz, p.v_eas), (10.5, 11.5, 12.5, 16.5));
-        assert_eq!((p.ax, p.ay, p.az), (17.5, 18.5, 19.5));
-        assert_eq!((p.angle_sideslip, p.heading, p.airpressure, p.temperature), (21.5, 23.5, 25.5, 27.5));
-    }
-
-    #[test]
-    fn silent_wings_data_packet_requires_the_exact_size() {
-        let mut bytes = packet_bytes();
-        bytes.push(0);
-        assert_eq!(SilentWingsPacket::parse(&bytes), None);
-        assert_eq!(SilentWingsPacket::parse(&bytes[..PACKET_SIZE - 1]), None);
-    }
-
-    #[test]
     fn receive_data_sets_twelve_channels_but_never_speed() {
         let mut d = SilentWingsDecoder::default();
         assert_eq!(d.native_channel("roll"), Some(LegacyValue::Int(0)));

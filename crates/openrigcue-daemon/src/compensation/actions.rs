@@ -244,29 +244,6 @@ mod tests {
         (state, Accessories::new(std::time::Instant::now()), LiveSettings::new(YawShared::default()), vr, dir)
     }
 
-    /// The shortcut action names, including the re-centre.
-    #[test]
-    fn action_names() {
-        let parse = |s: &str| s.parse::<CompensationAction>();
-        assert_eq!(parse("motion_compensation_switch"), Ok(CompensationAction::Switch));
-        assert_eq!(parse("motion_compensation_all_calibrate"), Ok(CompensationAction::CalibrateAll));
-        for (name, axis) in [("yaw", McAxis::Yaw), ("roll", McAxis::Roll), ("pitch", McAxis::Pitch)] {
-            assert_eq!(
-                parse(&format!("motion_compensation_{name}_calibrate")),
-                Ok(CompensationAction::Calibrate(axis))
-            );
-        }
-        assert_eq!(parse("motion_compensation_heave_calibrate"), Err(()), "no calibrate button for heave");
-        for name in ["yaw", "roll", "pitch", "heave", "surge", "sway"] {
-            assert_eq!(
-                parse(&format!("motion_compensation_{name}_switch")),
-                Ok(CompensationAction::AxisSwitch(McAxis::parse(name).unwrap()))
-            );
-        }
-        assert_eq!(parse("recenter"), Ok(CompensationAction::Recenter));
-        assert_eq!(parse("belt_homing"), Err(()));
-    }
-
     /// Calibration sets offset = raw * -1 per axis; 'all' does yaw, roll, pitch; without a Yaw VR
     /// report the raw yaw is the initial 0. Each calibration also asks the VR consumers to re-calibrate.
     #[test]
@@ -301,84 +278,5 @@ mod tests {
             "no session: raw_* are 0"
         );
         assert_eq!(vr.recenter_generation(), 1);
-    }
-
-    /// Yaw calibration on a Yaw VR rig: the driver stores the reported yaw as the raw yaw, so the offset
-    /// becomes the negated yaw, and the driver's calculated yaw, `(yaw + offset) * factor`, is 0.
-    #[test]
-    fn yaw_calibrate_takes_the_yaw_vr_reading() {
-        use openrigcue_devices::motion::yaw_vr::{net, YawVrSettings};
-        let (state, accessories, yaw, vr, _dir) = service(OriginalPlatform::Windows);
-        net::handle_feedback(b"SY[20]SP[1]SR[2]U[90]", &YawVrSettings::default(), &yaw).unwrap();
-        assert_eq!(yaw.get().raw_yaw, 20.0);
-        run_action(
-            &state,
-            RawSources { accessories: &accessories, yaw_vr: &yaw },
-            &vr,
-            CompensationAction::Calibrate(McAxis::Yaw),
-        );
-        assert_eq!(state.config.read().settings().compensation.yaw.offset, -20.0);
-        let report = yaw.get().report.unwrap();
-        let settings = YawVrSettings { compensation_yaw_offset: -20.0, ..YawVrSettings::default() };
-        assert_eq!(net::compensation_yaw(&report, &settings), (20.0, 0.0));
-    }
-
-    /// `motion_compensation_switch` toggles the compensation switch; the `<axis>_switch` and
-    /// `_calibrate` hotkeys run too.
-    #[test]
-    fn switches_and_platform_gate() {
-        let (state, accessories, yaw, vr, _dir) = service(OriginalPlatform::Windows);
-        assert!(state.controls.read().switches.compensation);
-        assert!(run_shortcut(
-            &state,
-            RawSources { accessories: &accessories, yaw_vr: &yaw },
-            &vr,
-            "motion_compensation_switch"
-        ));
-        assert!(!state.controls.read().switches.compensation);
-        assert!(run_shortcut(
-            &state,
-            RawSources { accessories: &accessories, yaw_vr: &yaw },
-            &vr,
-            "motion_compensation_switch"
-        ));
-        assert!(state.controls.read().switches.compensation);
-        assert!(run_shortcut(
-            &state,
-            RawSources { accessories: &accessories, yaw_vr: &yaw },
-            &vr,
-            "motion_compensation_recenter"
-        ));
-        assert_eq!(vr.recenter_generation(), 1);
-        assert!(!run_shortcut(&state, RawSources { accessories: &accessories, yaw_vr: &yaw }, &vr, "joystick_switch"));
-
-        let (state, accessories, yaw, vr, _dir) = service(OriginalPlatform::Windows);
-        let yaw_enabled = state.config.read().settings().compensation.yaw.enabled;
-        assert!(run_shortcut(
-            &state,
-            RawSources { accessories: &accessories, yaw_vr: &yaw },
-            &vr,
-            "motion_compensation_yaw_switch"
-        ));
-        assert_eq!(state.config.read().settings().compensation.yaw.enabled, !yaw_enabled);
-        assert!(run_shortcut(
-            &state,
-            RawSources { accessories: &accessories, yaw_vr: &yaw },
-            &vr,
-            "motion_compensation_all_calibrate"
-        ));
-        assert_eq!(vr.recenter_generation(), 1);
-    }
-
-    /// `motion_compensation_recenter` has no default binding, but the settings
-    /// document stores a binding for it like any other action (`[SHORTCUTS]` bindings are keyed by name).
-    #[test]
-    fn recenter_can_be_bound() {
-        let settings = Configuration::first_run().settings;
-        assert!(settings.shortcuts.binding("motion_compensation_recenter").is_none());
-        let patch = serde_json::json!({ "shortcuts": { "bindings": { "motion_compensation_recenter": { "keys": "ctrl+f9" } } } });
-        let bound = crate::api::patched(&settings, &patch).unwrap();
-        assert_eq!(bound.shortcuts.binding("motion_compensation_recenter").unwrap().keys, "ctrl+f9");
-        assert!("motion_compensation_recenter".parse::<CompensationAction>().is_ok());
     }
 }

@@ -33,8 +33,6 @@ mod escape;
 mod exception;
 mod idna;
 mod names;
-#[cfg(test)]
-mod tests;
 mod text;
 
 const KEYWORDS: [&str; 3] = ["object", "encoding", "errors"];

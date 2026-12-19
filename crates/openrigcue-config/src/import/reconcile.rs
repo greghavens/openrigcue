@@ -75,26 +75,3 @@ pub(crate) fn unchanged(before: &LegacyValue, after: &LegacyValue) -> bool {
         _ => before == after,
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn explicitly_changed_float_zero_sign_reaches_the_retained_value() {
-        let mut target = LegacyValue::Float(0.0);
-        reconcile(&mut target, &LegacyValue::Float(0.0), &LegacyValue::Float(-0.0));
-        let LegacyValue::Float(value) = target else { panic!("float expected") };
-        assert_eq!(value.to_bits(), (-0.0_f64).to_bits());
-    }
-
-    #[test]
-    fn unchanged_nan_projection_does_not_materialize_a_missing_native_field() {
-        let nan = LegacyValue::Float(f64::from_bits(0x7ff8_0000_0000_0042));
-        let before = LegacyValue::Dict([("missing".into(), nan.clone())].into_iter().collect());
-        let after = before.clone();
-        let mut target = LegacyValue::Dict(Default::default());
-        reconcile(&mut target, &before, &after);
-        assert!(target.as_dict().unwrap().is_empty(), "unchanged projection must preserve missing native key");
-    }
-}

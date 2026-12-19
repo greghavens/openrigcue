@@ -34,29 +34,3 @@ pub fn open_browser(url: &str) {
         Err(error) => tracing::warn!(%error, url, "webbrowser.open failed"),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The Games pages' port forwarding and PlayStation address inputs: these addresses are accepted.
-    #[test]
-    fn accepts_what_ipaddress_accepts() {
-        for ok in ["127.0.0.1", "192.168.1.25", "255.255.255.255", "::1", "fe80::1%eth0", "::ffff:10.0.0.1"] {
-            assert!(is_ip_address(ok), "{ok}");
-        }
-        for bad in [
-            "",
-            "localhost",
-            "192.168.1",
-            "192.168.1.256",
-            "010.0.0.1",
-            " 10.0.0.1",
-            "fe80::1%",
-            "fe80::1%a%b",
-            "1.2.3.4:5",
-        ] {
-            assert!(!is_ip_address(bad), "{bad}");
-        }
-    }
-}

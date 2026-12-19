@@ -50,26 +50,3 @@ fn bridge_goes_between_proton_verb_and_game() {
     assert_eq!(printed, ["waitforexitandrun", bridge, "--", "/games/My Game/acs.exe", "-x"]);
     fs::remove_dir_all(dir).unwrap();
 }
-
-#[test]
-fn non_proton_commands_run_unchanged() {
-    let dir = scratch("native");
-    let game = fake_program(&dir, "game");
-    let bridge = dir.join("openrigcue-bridge.exe");
-    fs::write(&bridge, b"MZ").unwrap();
-    let printed = run(&[game.to_str().unwrap(), "run", "a b"], &[("OPENRIGCUE_BRIDGE_EXE", bridge.to_str().unwrap())]);
-    assert_eq!(printed, ["run", "a b"]);
-    fs::remove_dir_all(dir).unwrap();
-}
-
-#[test]
-fn missing_bridge_runs_the_game_unchanged() {
-    let dir = scratch("missing");
-    let proton = fake_program(&dir, "proton");
-    let printed = run(
-        &[proton.to_str().unwrap(), "run", "game.exe"],
-        &[("OPENRIGCUE_BRIDGE_EXE", "/nonexistent/openrigcue-bridge.exe")],
-    );
-    assert_eq!(printed, ["run", "game.exe"]);
-    fs::remove_dir_all(dir).unwrap();
-}

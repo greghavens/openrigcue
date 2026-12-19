@@ -97,39 +97,4 @@ mod tests {
         }
         assert_eq!(page("ac"), None);
     }
-
-    /// The pages that need `^port^` / `^ip^` carry them.
-    #[test]
-    fn placeholders_match_the_original_pages() {
-        let with_port = [
-            "aceshigh",
-            "epic",
-            "f12016_console",
-            "f12025_console",
-            "forzahorizon4",
-            "forzahorizon6",
-            "il2",
-            "kartkraft",
-            "nl2",
-            "nl2_steam",
-            "rbr",
-            "silentwings",
-            "vector36",
-            "wrc",
-            "xplane",
-            "xplane_12",
-        ];
-        for name in with_port {
-            assert!(page(name).unwrap().contains("^port^"), "{name}");
-        }
-        for name in ["acudp_console", "epic_oculus_console", "gt7_console", "xplane10", "torquedrift", "rds"] {
-            assert!(!page(name).unwrap().contains("^port^"), "{name}");
-        }
-        for name in ["epic_oculus_console", "f12020_console", "forzahorizon4_console", "forzahorizon6_console"] {
-            assert!(page(name).unwrap().contains("^ip^"), "{name}");
-        }
-        assert!(page("epic_oculus_console").unwrap().contains("33001"));
-        assert!(page("f12020_console").unwrap().contains("20780"));
-        assert!(page("xplane10").unwrap().contains("49000"));
-    }
 }

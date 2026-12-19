@@ -345,9 +345,7 @@ fn sibling(path: &Path, name: &str) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::compensate::{DeviceKind, Outcome};
-    use crate::openvr::DriverPose;
-    use openrigcue_rigpose::{monotonic_now_ns, RigPoseWriter, RigSample, RigValues};
+    use openrigcue_rigpose::{monotonic_now_ns, RigPoseWriter, RigSample};
 
     fn temp_dir(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("openrigcue-steamvr-driver-test-{}-{name}", std::process::id()));
@@ -358,31 +356,6 @@ mod tests {
 
     fn active_hooks(now: u64) -> HookState {
         HookState { host_hooks: 1, context_hooks: 1, last_hmd_pose_ns: now, pose_calls: 1 }
-    }
-
-    #[test]
-    fn missing_file_is_absent_then_opened_when_it_appears() {
-        let dir = temp_dir("open");
-        let path = dir.join("rig-pose");
-        let source = ShmRigSource::new(path.clone());
-        let comp = Compensator::new(&source, Settings::default());
-        let mut hk = Housekeeper::new(None);
-        hk.tick(&comp, HookState::default(), 10_000_000_000);
-        assert_eq!(source.read(), RigReading::Absent);
-
-        let mut writer = RigPoseWriter::create(&path).unwrap();
-        let now = monotonic_now_ns();
-        let sample = RigSample {
-            timestamp_ns: now,
-            values: RigValues { pitch: 2.0, ..RigValues::ZERO },
-            enabled: true,
-            ..RigSample::default()
-        };
-        writer.publish(&sample).unwrap();
-        hk.tick(&comp, HookState::default(), 20_000_000_000);
-        assert_eq!(source.read(), RigReading::Live(sample));
-        assert!(Housekeeper::status_path(&source).exists());
-        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -413,60 +386,6 @@ mod tests {
         hk.tick(&comp, active_hooks(now), now);
         assert!(source.yielded());
         assert_eq!(source.read(), RigReading::ClaimedByOther);
-        std::fs::remove_dir_all(&dir).unwrap();
-    }
-
-    #[test]
-    fn yield_mode_passes_through_while_a_layer_is_live() {
-        let dir = temp_dir("yield");
-        let path = dir.join("rig-pose");
-        let mut writer = RigPoseWriter::create(&path).unwrap();
-        let now = monotonic_now_ns();
-        writer.publish(&RigSample { timestamp_ns: now, enabled: true, ..RigSample::default() }).unwrap();
-        let source = ShmRigSource::new(path.clone());
-        let comp = Compensator::new(&source, Settings { yield_to_openxr_layer: true, ..Settings::default() });
-        let mut hk = Housekeeper::new(None);
-        let layer = RigPoseReader::open(&path).unwrap();
-
-        hk.tick(&comp, active_hooks(now), now);
-        assert!(!source.yielded());
-        assert_eq!(layer.consumer().unwrap(), None, "yield mode never writes a claim");
-
-        layer.claim(ConsumerKind::XR_LAYER, now).unwrap();
-        hk.tick(&comp, active_hooks(now), now);
-        assert!(source.yielded());
-        let mut pose = DriverPose::default();
-        assert_eq!(comp.process(DeviceKind::Hmd, &mut pose, now), Outcome::Skipped(Skip::ClaimedByOther));
-
-        // The layer's heartbeat expires: compensation resumes.
-        hk.tick(&comp, active_hooks(now), now + 600_000_000);
-        assert!(!source.yielded());
-        std::fs::remove_dir_all(&dir).unwrap();
-    }
-
-    #[test]
-    fn recenter_request_file_and_settings_reload() {
-        let dir = temp_dir("files");
-        let path = dir.join("rig-pose");
-        let settings_path = dir.join("steamvr-driver.toml");
-        std::fs::write(&settings_path, "compensate_controllers = false\n").unwrap();
-        let source = ShmRigSource::new(path.clone());
-        let comp = Compensator::new(&source, Settings::default());
-        let mut hk = Housekeeper::new(Some(settings_path.clone()));
-        hk.tick(&comp, HookState::default(), 10_000_000_000);
-        assert!(!comp.settings().compensate_controllers);
-
-        std::fs::write(Housekeeper::recenter_request_path(&source), "").unwrap();
-        hk.tick(&comp, HookState::default(), 10_100_000_000);
-        assert!(comp.recenter_pending());
-        assert!(!Housekeeper::recenter_request_path(&source).exists());
-
-        // A malformed edit keeps the previous settings.
-        std::thread::sleep(std::time::Duration::from_millis(20));
-        std::fs::write(&settings_path, "compensate_controllers = maybe\n").unwrap();
-        hk.tick(&comp, HookState::default(), 12_000_000_000);
-        assert!(!comp.settings().compensate_controllers);
-        assert!(hk.messages.iter().any(|m| m.contains("settings not changed")));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

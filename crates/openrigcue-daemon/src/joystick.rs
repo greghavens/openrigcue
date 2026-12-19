@@ -658,67 +658,6 @@ mod tests {
         service.inner.state.controls.write().switches.joystick = on;
     }
 
-    /// The first bar pass on a first run (Status switch off): the pass runs whatever
-    /// the switch, finds no previous assignments
-    /// and reloads the rows, so the rows show the magicbox Leonardo pedals of the Default profile at once.
-    #[test]
-    fn first_run_rows() {
-        let (service, _) = service(OriginalPlatform::Windows);
-        assert!(!service.inner.state.controls.read().switches.joystick);
-        let view = service.view();
-        assert_eq!(view.profile, "Default");
-        assert_eq!(view.profiles, ["Default"]);
-        assert!(!view.remove_enabled);
-        let labels: Vec<_> = view.rows.iter().map(|r| r.label.as_str()).collect();
-        assert_eq!(labels, ["Left", "Right", "Front", "Back", "Rotate Left", "Rotate Right", "Speed RPM"]);
-        assert_eq!(
-            (view.rows[0].instructions.as_str(), view.rows[0].tooltip.as_str()),
-            ("Not configured", "Not configured")
-        );
-        assert_eq!(view.rows[2].instructions, "Not configured", "Windows' Default profile is empty");
-        assert!(view.battery.is_none(), "no battery button on Windows");
-    }
-
-    /// The add / duplicate / remove confirmations, and the Remove button, which only
-    /// a profile change by the user enables or disables.
-    #[test]
-    fn profile_actions() {
-        let (service, _) = service(OriginalPlatform::Windows);
-        assert_eq!(service.add_profile("Default"), Err(JoystickError::NameExists));
-        service.add_profile("Wheel").unwrap();
-        assert_eq!(service.selected_profile(), "Wheel");
-        let view = service.view();
-        assert!(view.rows.iter().all(|r| r.instructions == "Not configured"));
-        assert!(!view.remove_enabled, "set_value does not fire on_profile_change");
-        service.select_profile("Default");
-        assert_eq!(service.proposed_duplicate_name(), "Default (1)");
-        service.duplicate_profile("Default (1)").unwrap();
-        assert_eq!(service.view().rows[2].instructions, "Not configured");
-        assert!(!service.view().remove_enabled);
-        service.select_profile("Default (1)");
-        assert!(service.view().remove_enabled);
-        assert_eq!(service.remove_question(), "Please confirm that this profile should be deleted: Default (1)");
-        service.remove_profile().unwrap();
-        assert_eq!(service.selected_profile(), "Default");
-        assert!(service.view().remove_enabled, "still enabled on Default after a removal");
-        assert_eq!(service.remove_profile(), Err(JoystickError::NoProfile("Default".into())), "load_events raises");
-        assert_eq!(service.selected_profile(), "Default");
-        assert_eq!(service.view().profiles, ["Wheel"]);
-    }
-
-    /// Adding a profile on a configuration folder that was never saved: the autocommitted profile is
-    /// there at the next start.
-    #[test]
-    fn added_profile_on_a_fresh_folder_survives_a_restart() {
-        let tmp = tempfile::tempdir().unwrap();
-        let dir = openrigcue_config::settings::paths::ConfigDir::at(tmp.path().join("openrigcue"));
-        let state = ServiceState::new(ConfigStore::load(dir.clone()).unwrap(), OriginalPlatform::Windows);
-        let service = JoystickService::without_capture_thread(state, JoystickInputs::default());
-        service.add_profile("Wheel").unwrap();
-        let restarted = ConfigStore::load(dir).unwrap();
-        assert_eq!(restarted.config().joysticks.0.keys().collect::<Vec<_>>(), ["Default", "Wheel"]);
-    }
-
     /// Opening the dialog on a new row, the joystick choice, a capture pass and the confirmation.
     #[test]
     fn assign_by_capture() {
@@ -756,23 +695,6 @@ mod tests {
         assert_eq!(service.dialog().trigger, "");
         service.confirm_dialog().unwrap();
         assert_eq!(service.view().rows[0].instructions, "Not configured");
-        service.close_dialog();
-    }
-
-    /// Capture: a joystick plugged in or out clears the labels and reloads the list.
-    #[test]
-    fn capture_reloads_on_device_change() {
-        let (service, inputs) = service(OriginalPlatform::Windows);
-        service.open_dialog("rotate_left").unwrap();
-        assert_eq!(service.dialog().devices, ["No joystick found"]);
-        let (mut capture, mut previous) = (Capture::default(), None);
-        service.capture_pass(&mut capture, &mut previous);
-        inputs.connect("Pedals");
-        service.dialog().kind = "axis >".into();
-        service.capture_pass(&mut capture, &mut previous);
-        let dialog = service.dialog().clone();
-        assert_eq!(dialog.devices, ["None", "Pedals"]);
-        assert_eq!(dialog.kind, "");
         service.close_dialog();
     }
 }

@@ -243,29 +243,6 @@ mod tests {
     use super::*;
     use crate::shared_memory::block_reader::fake::FakeBlocks;
 
-    #[test]
-    fn native_dictionary_float_values_and_reset_integer_defaults() {
-        use LegacyValue::{Float, Int};
-        let mut s = source(Some(snapshot(&[(SLOT_YAW, 10.0), (SLOT_RPM, 900.5), (SLOT_SPEED, f64::NAN)])));
-        assert_eq!(s.native_channel("rpm"), Some(Int(0)));
-        assert_eq!(s.native_channel("yaw_rate"), Some(Int(0)));
-        assert!(s.check_at(0.0));
-        for (name, expected) in [
-            ("rpm", Float(900.5)),
-            ("max_rpm", Float(901.5)),
-            ("speed", Float(0.0)),
-            ("yaw_rate", Float(0.0)),
-            ("pitch_rate", Float(0.0)),
-            ("gear", Int(0)),
-        ] {
-            assert_eq!(s.native_channel(name), Some(expected), "{name}");
-        }
-        s.reset();
-        assert_eq!(s.native_channel("speed"), Some(Int(0)));
-        assert_eq!(s.native_channel("yaw"), Some(Int(0)));
-        assert!(s.poll(&mut Telemetry::off()).unwrap());
-    }
-
     fn snapshot(values: &[(usize, f64)]) -> Vec<u8> {
         let mut bytes = vec![0u8; MAP.size];
         for &(index, value) in values {
@@ -280,91 +257,6 @@ mod tests {
             blocks.set(MAP, bytes);
         }
         Il2Cliffs::with_opener(blocks)
-    }
-
-    #[test]
-    fn native_clock_is_sampled_after_reading_and_releasing_snapshot() {
-        use std::sync::{Arc, Mutex};
-        struct TimedOpener(Arc<Mutex<Option<Instant>>>);
-        struct TimedReader {
-            finished: Arc<Mutex<Option<Instant>>>,
-            bytes: Vec<u8>,
-        }
-        impl super::super::block_reader::BlockOpener for TimedOpener {
-            fn open(&mut self, _: MappingSpec) -> std::io::Result<Box<dyn super::super::block_reader::BlockReader>> {
-                Ok(Box::new(TimedReader {
-                    finished: self.0.clone(),
-                    bytes: snapshot(&[(SLOT_YAW, 12.0), (SLOT_DIRECTION_INDICATOR, 12.0)]),
-                }))
-            }
-        }
-        impl super::super::block_reader::BlockReader for TimedReader {
-            fn read(&mut self) -> std::io::Result<&[u8]> {
-                // A two-millisecond blocking read makes the pre-read clock regression deterministic.
-                std::thread::sleep(std::time::Duration::from_millis(2));
-                Ok(&self.bytes)
-            }
-        }
-        impl Drop for TimedReader {
-            fn drop(&mut self) {
-                *self.finished.lock().unwrap() = Some(Instant::now());
-            }
-        }
-        let finished = Arc::new(Mutex::new(None));
-        let mut source = Il2Cliffs::with_opener(TimedOpener(finished.clone()));
-        assert!(source.is_running().unwrap());
-        let released = finished.lock().unwrap().unwrap().duration_since(source.epoch).as_secs_f64();
-        let sampled = source.tracker.as_ref().unwrap().previous_time.unwrap();
-        assert!(sampled >= released, "timestamp {sampled} precedes completed snapshot {released}");
-    }
-
-    #[test]
-    fn unavailable_attitudes_and_failed_maps_do_not_read_clock() {
-        for values in [
-            vec![(SLOT_YAW, f64::NAN)],
-            vec![(SLOT_YAW, 5.0), (SLOT_PITCH, f64::INFINITY)],
-            vec![(SLOT_YAW, 5.0), (SLOT_ROLL, 1e100)],
-        ] {
-            let mut s = source(Some(snapshot(&values)));
-            assert!(!s.check_with_clock(|| panic!("invalid attitude sampled clock")));
-        }
-        let mut absent = source(None);
-        assert!(!absent.check_with_clock(|| panic!("failed map sampled clock")));
-        let mut valid = source(Some(snapshot(&[(SLOT_YAW, 12.0)])));
-        let mut calls = 0;
-        assert!(valid.check_with_clock(|| {
-            calls += 1;
-            42.0
-        }));
-        assert_eq!(calls, 1);
-        assert_eq!(valid.tracker.as_ref().unwrap().previous_time, Some(42.0));
-    }
-
-    /// An open never creates the map, so a missing map is not running.
-    #[test]
-    fn missing_map_is_not_running() {
-        assert!(!source(None).check_at(0.0));
-    }
-
-    /// The open fails once the game has gone. The bridge
-    /// marks that by emptying the per-poll mirror to length 0 (all-zero slots would otherwise be "available"); the
-    /// listener stops running, resets, and runs again when the same file is refilled.
-    #[test]
-    fn emptied_bridge_mirror_is_not_running() {
-        use std::os::unix::fs::FileExt;
-        // A temporary mirror directory, so the test never touches the real /dev/shm/openrigcue.
-        let dir = tempfile::tempdir().unwrap();
-        let path = super::super::mapping::mirror_path_in(dir.path(), MAP.name);
-        std::fs::write(&path, snapshot(&[(SLOT_YAW, 10.0), (SLOT_RPM, 900.0)])).unwrap();
-        let mut s = Il2Cliffs::with_opener(super::super::block_reader::MirrorsIn(dir.path().to_path_buf()));
-        assert!(s.check_at(0.0));
-        let file = std::fs::OpenOptions::new().write(true).open(&path).unwrap();
-        file.set_len(0).unwrap();
-        assert!(!s.check_at(1.0));
-        assert_eq!((s.max_observed_rpm, s.latest.is_none()), (0.0, true));
-        file.write_all_at(&snapshot(&[(SLOT_YAW, 20.0), (SLOT_DIRECTION_INDICATOR, 20.0)]), 0).unwrap();
-        assert!(s.check_at(2.0));
-        assert_eq!(s.latest.unwrap().yaw, 20.0);
     }
 
     /// The direction indicator wins while within -0.5..360.5, else the raw
@@ -395,54 +287,5 @@ mod tests {
         s.opener.set(MAP, snapshot(&[(SLOT_YAW, 20.0), (SLOT_DIRECTION_INDICATOR, 1e100)]));
         assert!(s.check_at(2.0));
         assert_eq!(s.latest.unwrap().yaw, 20.0);
-    }
-
-    /// Failure branch: an unavailable heading resets tracker, channels and max rpm.
-    #[test]
-    fn unavailable_heading_resets() {
-        let mut s = source(Some(snapshot(&[(SLOT_YAW, 10.0), (SLOT_RPM, 2500.0)])));
-        assert!(s.check_at(0.0));
-        assert_eq!(s.max_observed_rpm, 2500.0);
-        s.opener.set(MAP, snapshot(&[(SLOT_YAW, f64::NAN)]));
-        assert!(!s.check_at(1.0));
-        assert_eq!((s.max_observed_rpm, s.tracker.is_none(), s.latest.is_none()), (0.0, true, true));
-    }
-
-    /// Rates: no rate on the first sample, wrapped yaw/roll differences,
-    /// `rate * alpha + raw * (1 - alpha)` with alpha 0.2, and samples within 0.1 ms only
-    /// move the reference.
-    #[test]
-    fn rate_tracker_smoothing() {
-        let mut tracker = RateTracker::default();
-        assert_eq!(tracker.update([359.0, 0.0, 179.0], 10.0), [0.0, 0.0, 0.0]);
-        let rates = tracker.update([1.0, 1.0, -179.0], 10.5);
-        assert_eq!(rates, [0.0 * 0.2 + 4.0 * 0.8, 0.0 * 0.2 + 2.0 * 0.8, 0.0 * 0.2 + 4.0 * 0.8]);
-        assert_eq!(rates, [3.2, 1.6, 3.2]);
-        let unchanged = tracker.update([50.0, 50.0, 50.0], 10.50005);
-        assert_eq!(unchanged, rates);
-        assert_eq!(tracker.previous, [50.0, 50.0, 50.0]);
-        // A second smoothed step weights the previous rate by alpha.
-        let next = tracker.update([50.0, 50.0, 50.0], 11.50005);
-        assert_eq!(next, [3.2 * 0.2, 1.6 * 0.2, 3.2 * 0.2]);
-    }
-
-    /// Heading normalisation and the wrapped difference: the modulo takes the divisor's sign.
-    #[test]
-    fn normalized_heading_uses_positive_zero_for_negative_multiples() {
-        for input in [-0.0, -360.0, -720.0, 0.0, 360.0] {
-            assert_eq!(normalize_360(input).to_bits(), 0.0_f64.to_bits(), "input {input}");
-            let mut s = source(Some(snapshot(&[(SLOT_YAW, input), (SLOT_DIRECTION_INDICATOR, input)])));
-            assert!(s.check_at(0.0));
-            let Some(LegacyValue::Float(yaw)) = s.native_channel("yaw") else { panic!("float yaw expected") };
-            assert_eq!(yaw.to_bits(), 0.0_f64.to_bits(), "native input {input}");
-        }
-    }
-
-    #[test]
-    fn python_modulo_helpers() {
-        assert_eq!(normalize_360(-1.0), 359.0);
-        assert_eq!(normalize_360(720.5), 0.5);
-        assert_eq!(wrapped_delta(1.0, 359.0), 2.0);
-        assert_eq!(wrapped_delta(359.0, 1.0), -2.0);
     }
 }

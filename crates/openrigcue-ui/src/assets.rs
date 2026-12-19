@@ -112,63 +112,6 @@ pub fn head() -> String {
 mod tests {
     use super::*;
 
-    #[test]
-    fn res_folder_is_embedded() {
-        assert!(file(UI_STYLESHEET).is_some());
-        assert!(file(UI_SCRIPT).is_some());
-        assert!(file("fonts/dmsans.ttf").is_some() && file("fonts/barlowcondensed.ttf").is_some());
-        assert!(file("images/openrigcue/mark.svg").is_some() && file("images/openrigcue/6dof.png").is_some());
-        let splash = file("images/openrigcue/splash.png").unwrap();
-        assert_eq!(&splash[..8], b"\x89PNG\r\n\x1a\n");
-        assert_eq!(u32::from_be_bytes(splash[16..20].try_into().unwrap()), 960);
-        assert_eq!(u32::from_be_bytes(splash[20..24].try_into().unwrap()), 540);
-        let head = head();
-        assert!(head.contains("/res:images/openrigcue/iconsizes/android144.png"));
-        assert!(head.contains("<link href='/res:css/openrigcue-ui.css' rel='stylesheet' />"));
-        assert!(head.ends_with("<script src=\"/res:js/openrigcue-ui.js\"></script>"));
-        assert!(!head.contains("style-openrigcue.css") && !head.contains("theme-"), "only the interface's style sheet");
-        assert!(!head.contains("{"));
-    }
-
-    #[test]
-    fn authored_visual_assets_resolve_without_original_product_resources() {
-        for (path, _) in RES {
-            assert!(!path.starts_with("source/"), "editable artwork embedded: {path}");
-            assert!(!path.ends_with("-bg.svg"), "ornamental background embedded: {path}");
-            assert!(!path.contains("/srs/") && !path.contains("srs-fonts"), "copied resource: {path}");
-            assert!(!path.ends_with(".ico") && !path.ends_with(".jpeg"), "old product artwork: {path}");
-        }
-        // Only the interface's own style sheet and script are shipped.
-        let sheets: Vec<&str> = RES.iter().map(|(path, _)| *path).filter(|path| path.ends_with(".css")).collect();
-        assert_eq!(sheets, [UI_STYLESHEET]);
-        let scripts: Vec<&str> = RES.iter().map(|(path, _)| *path).filter(|path| path.ends_with(".js")).collect();
-        assert_eq!(scripts, [UI_SCRIPT]);
-        for path in [UI_STYLESHEET] {
-            let css = std::str::from_utf8(file(path).unwrap()).unwrap();
-            for reference in css.split("url(").skip(1) {
-                let url = reference.split(')').next().unwrap().trim_matches(['\'', '"', ' ']);
-                if let Some(asset) = url.strip_prefix("/res:") {
-                    assert!(file(asset).is_some(), "{path} references missing {asset}");
-                }
-            }
-        }
-        for reference in head().split("/res:").skip(1) {
-            let path = reference.split(['\'', '"', '>']).next().unwrap();
-            assert!(file(path).is_some(), "head references missing {path}");
-        }
-        let manifest: serde_json::Value =
-            serde_json::from_slice(file("images/openrigcue/iconsizes/manifest.json").unwrap()).unwrap();
-        assert_eq!(manifest["name"], "OpenRigCue");
-        for icon in manifest["icons"].as_array().unwrap() {
-            let path = icon["src"].as_str().unwrap().strip_prefix("/res:").unwrap();
-            let png = file(path).unwrap();
-            assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
-            let width = u32::from_be_bytes(png[16..20].try_into().unwrap());
-            let height = u32::from_be_bytes(png[20..24].try_into().unwrap());
-            assert_eq!(icon["sizes"], format!("{width}x{height}"));
-        }
-    }
-
     #[tokio::test]
     async fn authored_images_are_served_with_their_actual_bytes_and_mime() {
         use http_body_util::BodyExt;

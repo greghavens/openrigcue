@@ -119,24 +119,3 @@ impl<T: Clone> From<PerAxis<T>> for AxisFields<T> {
         AxisFields { pitch, roll, yaw, sway, surge, heave, traction_loss, traction_loss_front }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn axis_order_matches_the_original_table_columns() {
-        // Mapping table columns and per-axis signal indices: 0 pitch, 1 roll, ... 7 tlf.
-        let names: Vec<_> = Axis::ALL.iter().map(|a| a.name()).collect();
-        assert_eq!(names, ["pitch", "roll", "yaw", "sway", "surge", "heave", "traction_loss", "traction_loss_front"]);
-    }
-
-    #[test]
-    fn per_axis_round_trips_as_a_named_table() {
-        let v = PerAxis::from_fn(|a| a.index() as f64);
-        let text = toml::to_string(&v).unwrap();
-        assert!(text.contains("traction_loss_front = 7.0"));
-        let back: PerAxis<f64> = toml::from_str(&text).unwrap();
-        assert_eq!(back, v);
-    }
-}

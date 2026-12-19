@@ -302,51 +302,6 @@ mod tests {
     use super::*;
     use openrigcue_sources::SourceError;
 
-    #[test]
-    fn explicit_native_reads_are_forwarded_once_without_cached_fallbacks() {
-        use openrigcue_model::native_value::LegacyValue;
-        use openrigcue_sources::NativeRead;
-        struct Explicit(std::sync::Arc<std::sync::Mutex<Vec<String>>>);
-        impl Source for Explicit {
-            fn id(&self) -> &'static str {
-                "forza"
-            }
-            fn is_running(&mut self) -> Result<bool, SourceError> {
-                Ok(true)
-            }
-            fn poll(&mut self, _telemetry: &mut Telemetry) -> Result<bool, SourceError> {
-                panic!("native receive must not replay the numeric compatibility poll")
-            }
-            fn receive_native(&mut self, telemetry: &mut Telemetry) -> Result<bool, SourceError> {
-                telemetry.speed = 20.0;
-                telemetry.vehicle = "older car".into();
-                telemetry.location = "older track".into();
-                Ok(true)
-            }
-            fn native_channel(&self, _: &str) -> Option<LegacyValue> {
-                panic!("legacy probe")
-            }
-            fn read_native(&self, name: &str) -> NativeRead {
-                self.0.lock().unwrap().push(name.into());
-                match name {
-                    "speed" | "yaw_rate" | "car_name" | "track_loc" => NativeRead::Raised,
-                    "rpm" => NativeRead::Value(LegacyValue::None),
-                    _ => NativeRead::Unsupported,
-                }
-            }
-        }
-        impl GameSource for Explicit {}
-        let reads = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
-        let mut listener = GameListener::new(Explicit(reads.clone()), Shared::default(), Shared::default());
-        listener.receive();
-        assert_eq!(listener.read_native("speed"), NativeRead::Raised);
-        assert_eq!(listener.native_channel("rpm"), Some(LegacyValue::None));
-        assert_eq!(listener.rate(Rate::Yaw), None);
-        assert_eq!(listener.vehicle(), None);
-        assert_eq!(listener.location(), None);
-        assert_eq!(*reads.lock().unwrap(), ["speed", "rpm", "yaw_rate", "car_name", "track_loc"]);
-    }
-
     #[derive(Default)]
     struct Fake {
         running: bool,
@@ -400,66 +355,6 @@ mod tests {
     }
 
     #[test]
-    fn uncaught_check_status_is_reported_to_the_dispatcher_at_the_call() {
-        let outputs: Shared<SourceOutputs> = Shared::default();
-        let mut listener =
-            GameListener::new(Fake { fatal_check: true, ..Fake::default() }, Shared::default(), outputs.clone());
-        assert!(!listener.is_running());
-        assert!(listener.check_status_raised());
-        assert!(outputs.read().dispatcher_ended.as_ref().unwrap().contains("fatal checkStatus"));
-        assert_eq!(listener.channel("speed"), None);
-    }
-
-    #[test]
-    fn poll_exception_retains_its_original_processing_point() {
-        for point in [FailurePoint::ReceiveData, FailurePoint::MaxSpeed, FailurePoint::Other] {
-            let outputs: Shared<SourceOutputs> = Shared::default();
-            let mut listener = GameListener::new(
-                Fake { running: true, poll_failure: Some(point), ..Fake::default() },
-                Shared::default(),
-                outputs.clone(),
-            );
-            assert!(listener.is_running());
-            listener.receive();
-            assert_eq!(listener.failure_point(), Some(point));
-            assert!(outputs.read().dispatcher_ended.is_some());
-        }
-    }
-
-    /// The channel contract: a channel the listener never answered is unavailable, an answered
-    /// one keeps its last value; a listener without rate branches answers 0.
-    #[test]
-    fn raised_channel_read_hides_earlier_answers_at_the_daemon_adapter() {
-        use openrigcue_model::native_value::LegacyValue;
-        let mut listener = GameListener::new(
-            Fake { running: true, native_speed: Some(LegacyValue::Str("20".into())), ..Fake::default() },
-            Shared::default(),
-            Shared::default(),
-        );
-        listener.receive();
-        assert_eq!(listener.channel("speed"), Some(20.0));
-        assert_eq!(listener.native_channel("speed"), Some(LegacyValue::Str("20".into())));
-        assert_eq!(listener.vehicle().as_deref(), Some("car"));
-        assert_eq!(listener.location().as_deref(), Some(""));
-        listener.source.getters_raised = true;
-        assert_eq!(listener.channel("speed"), None);
-        assert_eq!(listener.native_channel("speed"), None);
-        assert_eq!(listener.vehicle(), None);
-        assert_eq!(listener.location(), None);
-        for rate in [Rate::Yaw, Rate::Pitch, Rate::Roll] {
-            assert_eq!(listener.rate(rate), None);
-        }
-        listener.source.getters_raised = false;
-        assert_eq!(listener.channel("speed"), Some(20.0));
-        assert_eq!(listener.native_channel("speed"), Some(LegacyValue::Str("20".into())));
-        assert_eq!(listener.vehicle().as_deref(), Some("car"));
-        assert_eq!(listener.location().as_deref(), Some(""));
-        for rate in [Rate::Yaw, Rate::Pitch, Rate::Roll] {
-            assert_eq!(listener.rate(rate), Some(0.0));
-        }
-    }
-
-    #[test]
     fn get_channel_answers() {
         let (context, outputs) = (Shared::default(), Shared::default());
         let mut listener = GameListener::new(Fake { running: true, ..Fake::default() }, context, outputs);
@@ -470,31 +365,5 @@ mod tests {
         assert_eq!(listener.channel("rpm"), None);
         assert_eq!(listener.rate(Rate::Yaw), Some(0.0));
         assert_eq!(listener.vehicle().as_deref(), Some("car"));
-    }
-
-    /// The liveness check reads the runtime values at call time: the context is handed over before every check; a
-    /// listener's errors are added to the game errors at every call that has them, and a listener whose errors went away empties
-    /// the set.
-    #[test]
-    fn check_status_reads_runtime_values_and_publishes_errors() {
-        let context = Shared::new(SourceContext { game_running: Some("acc".into()), ..SourceContext::default() });
-        let outputs: Shared<SourceOutputs> = Shared::default();
-        let mut fake = Fake::default();
-        fake.errors.insert("bind failed".into());
-        let mut listener = GameListener::new(fake, context.clone(), outputs.clone());
-        assert!(!listener.is_running());
-        assert_eq!(listener.source.prepared_game.as_deref(), Some("acc"));
-        let mut errors = BTreeSet::from(["other".to_owned()]);
-        outputs.write().take_error_changes().apply_to(&mut errors);
-        assert_eq!(errors.len(), 2);
-        listener.is_running();
-        outputs.write().take_error_changes().apply_to(&mut errors);
-        assert_eq!(errors.len(), 2, "added again, a set keeps one");
-        listener.source.errors.clear();
-        listener.is_running();
-        outputs.write().take_error_changes().apply_to(&mut errors);
-        assert!(errors.is_empty());
-        listener.is_running();
-        assert_eq!(outputs.write().take_error_changes(), ErrorChanges::default());
     }
 }

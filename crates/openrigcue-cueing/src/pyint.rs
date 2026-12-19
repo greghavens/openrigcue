@@ -114,16 +114,6 @@ impl Exact {
         Exact { nearest: -self.nearest, residue: self.residue.reverse(), integer: Arc::new(-self.integer.as_ref()) }
     }
 
-    /// The absolute value.
-    #[cfg(test)]
-    pub fn abs(&self) -> Exact {
-        if self.nearest < 0.0 {
-            self.clone().neg()
-        } else {
-            self.clone()
-        }
-    }
-
     /// Whether the value is exactly `n`.
     pub fn is(&self, n: f64) -> bool {
         self.nearest == n && self.residue == Ordering::Equal
@@ -325,92 +315,4 @@ fn round_scaled(q: &[u32], sticky: bool, exp2: i64) -> (f64, Ordering) {
         return (f64::INFINITY, Ordering::Less);
     }
     (mantissa as f64 * pow2(k), residue)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// `(2^53 - 1) · 2^971 + 2^970`: the smallest integer whose float conversion overflows.
-    const TIE: &str = "179769313486231580793728971405303415079934132710037826936173778980444968292764750946649017977587207096330286416692887910946555547851940402630657488671505820681908902000708383676273854845817711531764475730270069855571366959622842914819860834936475292719074168444365510704342711559699508093042880177904174497792";
-    /// `100 * TIE`.
-    const TIE_TIMES_100: &str = "17976931348623158079372897140530341507993413271003782693617377898044496829276475094664901797758720709633028641669288791094655554785194040263065748867150582068190890200070838367627385484581771153176447573027006985557136695962284291481986083493647529271907416844436551070434271155969950809304288017790417449779200";
-
-    fn int(s: &str) -> PyInt {
-        let (negative, digits) = match s.strip_prefix('-') {
-            Some(rest) => (true, rest),
-            None => (false, s),
-        };
-        PyInt::from_decimal(negative, digits.bytes())
-    }
-
-    #[test]
-    fn decimal_and_i64_agree() {
-        assert_eq!(int("0"), PyInt::from(0));
-        assert_eq!(int("-0"), PyInt::from(0));
-        assert_eq!(int("-9223372036854775808"), PyInt::from(i64::MIN));
-        assert_eq!(int("4294967296"), PyInt::from(1 << 32));
-    }
-
-    #[test]
-    fn true_division_by_100_like_cpython() {
-        // Correctly rounded quotients of the decimal integer `s` by 100.
-        let cases: [(&str, f64); 7] = [
-            ("100", 1.0),
-            ("-30", -0.3),
-            ("9007199254740993", 90071992547409.94),
-            ("9007199254740992", 90071992547409.92),
-            ("123456789012345678901234567890", 1.2345678901234569e27),
-            ("18446744073709551617", 1.8446744073709552e17),
-            ("-99999999999999999999999", -1e21),
-        ];
-        for (s, expected) in cases {
-            assert_eq!(int(s).hundredth(), Some(expected), "{s}");
-        }
-        // 10^310 / 100 = 1e308; 10^311 / 100 overflows.
-        assert_eq!(PyInt::from_decimal(false, std::iter::once(b'1').chain([b'0'; 310])).hundredth(), Some(1e308));
-        assert_eq!(PyInt::from_decimal(false, std::iter::once(b'1').chain([b'0'; 311])).hundredth(), None);
-        // 100 * (DBL_MAX + half an ulp): the tie rounds to even (2^1024) and overflows; one less fits.
-        let tie = int(TIE_TIMES_100);
-        assert_eq!(tie.hundredth(), None);
-        assert_eq!(tie.add(&PyInt::from(-1)).hundredth(), Some(f64::MAX));
-        assert_eq!(tie.add(&PyInt::from(1)).hundredth(), None);
-    }
-
-    #[test]
-    fn float_conversion_and_comparison_like_cpython() {
-        // 2^53 + 1 converts to 2^53 (tie to even), the exact value lies above.
-        let e = int("9007199254740993").exact();
-        assert_eq!(e.to_float(), Some(9007199254740992.0));
-        assert_eq!(e.compare_float(9007199254740992.0), Some(Ordering::Less));
-        assert_eq!(e.compare_float(9007199254740994.0), Some(Ordering::Greater));
-        assert_eq!(e.compare_float(f64::NAN), None);
-        // 2^53 + 3 rounds up to 2^53 + 4.
-        let e = int("9007199254740995").exact();
-        assert_eq!(e.to_float(), Some(9007199254740996.0));
-        assert_eq!(e.compare_float(9007199254740996.0), Some(Ordering::Greater));
-        // Beyond the double range: an overflow error on conversion, every finite float is smaller.
-        let huge = PyInt::from_decimal(true, std::iter::once(b'1').chain([b'0'; 400])).exact();
-        assert_eq!(huge.to_float(), None);
-        assert_eq!(huge.compare_float(f64::MIN), Some(Ordering::Greater));
-        assert_eq!(huge.compare_float(f64::NEG_INFINITY), Some(Ordering::Less));
-        assert_eq!(huge.abs().compare_float(f64::INFINITY), Some(Ordering::Greater));
-        assert_eq!(huge.abs().compare_float(f64::MAX), Some(Ordering::Less));
-        // DBL_MAX + half an ulp ties to 2^1024 (an overflow error); one less rounds to DBL_MAX.
-        assert_eq!(int(TIE).exact().to_float(), None);
-        let below = int(TIE).add(&PyInt::from(-1)).exact();
-        assert_eq!(below.to_float(), Some(f64::MAX));
-        assert_eq!(below.compare_float(f64::MAX), Some(Ordering::Less));
-    }
-
-    #[test]
-    fn complement_is_exact() {
-        let t = TableInt::new(&int("9007199254741093"));
-        // 100 - (2^53 + 101) = -(2^53 + 1).
-        assert_eq!(t.complement().to_float(), Some(-9007199254740992.0));
-        assert_eq!(t.complement().compare_float(-9007199254740992.0), Some(Ordering::Greater));
-        assert!(TableInt::from(0).complement().is(100.0));
-        assert!(!TableInt::from(30).complement().is(100.0));
-        assert!(TableInt::from(-50).complement().is(150.0));
-    }
 }

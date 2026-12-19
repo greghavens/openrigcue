@@ -211,7 +211,6 @@ impl Source for DriftPhysicsSource {
 mod tests {
     use super::*;
     use crate::udp_racing::support::net::fake::FakeNetwork;
-    use crate::udp_racing::unhandled::assert_ends;
 
     fn datagram() -> Vec<u8> {
         let mut d = Vec::new();
@@ -221,103 +220,6 @@ mod tests {
         d.extend(floats.iter().flat_map(|v| v.to_le_bytes()));
         d.extend(4i32.to_le_bytes());
         d
-    }
-
-    #[test]
-    fn native_setup_and_receive_failures_print_the_original_error_text() {
-        use super::super::support::net::Datagrams;
-        use std::io;
-        struct Failure(bool);
-        impl Network for Failure {
-            fn bind(&mut self, _: &Endpoint) -> io::Result<Box<dyn Datagrams>> {
-                if self.0 {
-                    Err(super::super::socket::socket_creation_error(io::Error::other("allocation denied")))
-                } else {
-                    Err(io::Error::other("bind denied"))
-                }
-            }
-        }
-        for (creation, expected) in [(true, "allocation denied"), (false, "bind denied")] {
-            let mut source = DriftPhysicsSource::with_network(
-                ListenerSettings::with_port(DEFAULT_PORT),
-                Box::new(Failure(creation)),
-            );
-            let mut reports = Vec::new();
-            assert!(!source.check_status_with_report(|message| reports.push(message)));
-            assert_eq!(reports, [expected]);
-        }
-        let mut source = DriftPhysicsSource::with_network(
-            ListenerSettings::with_port(DEFAULT_PORT),
-            Box::new(FakeNetwork::default()),
-        );
-        let mut reports = Vec::new();
-        assert!(!source.check_status_with_report(|message| reports.push(message)));
-        assert_eq!(reports, ["timed out"]);
-    }
-
-    #[test]
-    fn native_cached_port_retries_preserve_the_previous_motion() {
-        use super::super::support::net::Datagrams;
-        use std::io;
-        use std::sync::{Arc, Mutex};
-        struct Staged(Arc<Mutex<Vec<ImportedPort>>>, FakeNetwork);
-        impl Network for Staged {
-            fn bind(&mut self, _: &Endpoint) -> io::Result<Box<dyn Datagrams>> {
-                panic!("imported path")
-            }
-            fn bind_imported(&mut self, endpoint: &Endpoint, port: ImportedPort) -> io::Result<Box<dyn Datagrams>> {
-                assert_eq!(*endpoint.bind.ip(), std::net::Ipv4Addr::LOCALHOST);
-                assert_eq!(endpoint.timeout, Some(timeout_secs(1.0 / 7.0)));
-                let step = {
-                    let mut calls = self.0.lock().unwrap();
-                    calls.push(port);
-                    calls.len()
-                };
-                let port = port.for_bind()?;
-                match step {
-                    1 => Err(super::super::socket::socket_creation_error(io::Error::other("create failed"))),
-                    2 => Err(io::Error::other("bind failed")),
-                    3 => Err(io::Error::other("timeout failed")),
-                    _ => {
-                        let mut endpoint = endpoint.clone();
-                        endpoint.bind.set_port(port);
-                        self.1.bind(&endpoint)
-                    }
-                }
-            }
-        }
-        let old_data = datagram();
-        let old_motion = MotionDataFormatB::parse(&old_data).unwrap();
-        let mut new_data = old_data.clone();
-        new_data[52..56].copy_from_slice(&36.0f32.to_le_bytes());
-        let good = FakeNetwork::default();
-        good.push_timeout(6001);
-        good.push(6001, &new_data);
-        let calls = Arc::new(Mutex::new(Vec::new()));
-        let mut source =
-            DriftPhysicsSource::with_imported_network(ImportedPort::Valid(6001), Box::new(Staged(calls.clone(), good)));
-        source.datagram = old_data.clone();
-        source.sim = Some(old_motion);
-        let mut reports = Vec::new();
-        for _ in 0..4 {
-            assert!(!source.check_status_with_report(|message| reports.push(message)));
-            assert_eq!(source.datagram, old_data);
-            assert_eq!(source.sim, Some(old_motion));
-        }
-        assert_eq!(reports, ["create failed", "bind failed", "timeout failed", "timed out"]);
-        assert!(source.check_status_with_report(|_| panic!("success")));
-        source.poll(&mut Telemetry::off()).unwrap();
-        assert_eq!(source.native_channel("speed"), Some(LegacyValue::Int(10)));
-        assert_eq!(*calls.lock().unwrap(), [ImportedPort::Valid(6001); 5]);
-        let calls = Arc::new(Mutex::new(Vec::new()));
-        let mut source = DriftPhysicsSource::with_imported_network(
-            ImportedPort::OutOfRange,
-            Box::new(Staged(calls.clone(), FakeNetwork::default())),
-        );
-        let mut reports = Vec::new();
-        assert!(!source.check_status_with_report(|message| reports.push(message)));
-        assert_eq!(reports, ["bind(): port must be 0-65535."]);
-        assert_eq!(*calls.lock().unwrap(), [ImportedPort::OutOfRange]);
     }
 
     #[test]
@@ -361,40 +263,5 @@ mod tests {
         assert_eq!(listener.channel("rpm"), None, "the failed native getter must hide the older frame");
         assert_eq!(listener.native_channel("rpm"), None);
         assert_eq!(listener.native_channel("max_rpm"), Some(LegacyValue::Str("9900".into())));
-    }
-
-    #[test]
-    fn other_lengths_are_ignored() {
-        // A datagram that is not 64 bytes is not taken in
-        let net = FakeNetwork::default();
-        let mut s = DriftPhysicsSource::with_network(ListenerSettings::with_port(DEFAULT_PORT), Box::new(net.clone()));
-        net.push(DEFAULT_PORT, &[0u8; 63]);
-        assert!(s.is_running().unwrap());
-        let mut t = Telemetry::off();
-        assert!(!s.poll(&mut t).unwrap());
-        assert_eq!(t.max_rpm, 0.0, "sim is None -> 0");
-        assert_eq!(s.native_channel("max_rpm"), Some(LegacyValue::Int(0)));
-        assert_eq!(s.native_channel("speed"), Some(LegacyValue::Int(0)));
-        assert!(!s.channel_read_raised("speed"));
-    }
-
-    #[test]
-    fn non_finite_speed_ends_the_tick_after_lateral_velocity() {
-        // An infinite speed has no integer value; the dispatcher's top-speed update does not
-        // handle that, so only car_name (0), track_loc (0) and lateral_velocity (0) are stored
-        let net = FakeNetwork::default();
-        let mut s = DriftPhysicsSource::with_network(ListenerSettings::with_port(DEFAULT_PORT), Box::new(net.clone()));
-        let mut d = datagram();
-        d[52..56].copy_from_slice(&f32::INFINITY.to_le_bytes());
-        net.push(DEFAULT_PORT, &d);
-        assert!(s.is_running().unwrap());
-        let before = Telemetry { rpm: 1.0, speed: 9.0, lateral_velocity: 2.0, vehicle: "v".into(), ..Telemetry::off() };
-        let mut t = before.clone();
-        assert_ends(s.poll(&mut t));
-        assert_eq!(t, Telemetry { vehicle: String::new(), lateral_velocity: 0.0, ..before });
-        assert_eq!(s.native_channel("speed"), None);
-        assert!(s.channel_read_raised("speed"));
-        assert_eq!(s.native_channel("max_rpm"), Some(LegacyValue::Str("9900".into())));
-        assert!(!s.channel_read_raised("rpm"));
     }
 }

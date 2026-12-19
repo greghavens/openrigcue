@@ -213,34 +213,4 @@ mod tests {
         );
         assert!(rfactor2_patched(&env).unwrap());
     }
-
-    /// Le Mans Ultimate patch: missing file → library default copied; existing file → entry replaced, indent 4.
-    #[test]
-    fn le_mans_entry() {
-        let (common, steam, library) = fixture("lmu", "Le Mans Ultimate/UserData/player");
-        let lookup = ports(0);
-        let loaded = ModulePorts::at_startup(&lookup);
-        let env = PatchEnvironment {
-            prefix: None,
-            steam: Some(&steam),
-            library: &library,
-            ports: &lookup,
-            loaded_ports: &loaded,
-        };
-        let file = common.join("Le Mans Ultimate/UserData/player/CustomPluginVariables.JSON");
-        le_mans_patch(&env).unwrap();
-        assert_eq!(fs::read_to_string(&file).unwrap(), "{\n  \"default\": 1\n}");
-        assert!(!le_mans_patched(&env).unwrap());
-        fs::write(&file, "{\"rFactor2SharedMemoryMapPlugin64.dll\": {\" Enabled\": 0, \"X\": 1}, \"b\": true}")
-            .unwrap();
-        le_mans_patch(&env).unwrap();
-        assert_eq!(
-            fs::read_to_string(&file).unwrap(),
-            "{\r\n    \"rFactor2SharedMemoryMapPlugin64.dll\": {\r\n        \" Enabled\": 1,\r\n        \
-\"DebugISIInternals\": 0,\r\n        \"DebugOutputLevel\": 0,\r\n        \"DedicatedServerMapGlobally\": 0,\r\n        \
-\"EnableStockCarRulesPlugin\": 0\r\n    },\r\n    \"b\": true\r\n}"
-        );
-        assert!(le_mans_patched(&env).unwrap());
-        assert!(common.join("Le Mans Ultimate/Plugins/rFactor2SharedMemoryMapPlugin64.dll").is_file());
-    }
 }

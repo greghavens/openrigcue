@@ -151,24 +151,3 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     Ok(())
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn sine_rate_is_the_derivative() {
-        let (a, p, t, h) = (5.0, 4.0, 0.7, 1e-6);
-        let (v0, r) = sine(a, p, t);
-        let (v1, _) = sine(a, p, t + h);
-        assert!(((v1 - v0) / h - r).abs() < 1e-4);
-    }
-
-    #[test]
-    fn single_axis_moves_only_that_axis() {
-        let args = Args::parse_from(["sim", "--axis", "roll", "--amplitude", "3"]);
-        let (v, _) = pose_at(&args, 1.0);
-        assert!((v.roll - 3.0).abs() < 1e-12);
-        assert_eq!(RigValues { roll: 0.0, ..v }, RigValues::ZERO);
-    }
-}

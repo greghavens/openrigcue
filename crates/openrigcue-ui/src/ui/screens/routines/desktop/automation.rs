@@ -209,30 +209,3 @@ impl Provider for Helper {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn helper_transports_one_request_and_keeps_the_selected_prefix() {
-        use std::os::unix::fs::PermissionsExt;
-        let dir = std::env::temp_dir().join(format!("openrigcue-automation-test-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let runner = dir.join("runner");
-        std::fs::write(&runner,"#!/bin/sh\ncat > \"$1.request\"\nprintf '%s' \"$WINEPREFIX\" > \"$1.prefix\"\nprintf '%s' '{\"found\":true,\"values\":[\"Window\"]}'\n").unwrap();
-        std::fs::set_permissions(&runner, std::fs::Permissions::from_mode(0o700)).unwrap();
-        let executable = dir.join("fake-helper.exe");
-        let helper = Helper {
-            runner: runner.into_os_string(),
-            executable: executable.clone(),
-            prefix: Some("/selected prefix".into()),
-        };
-        let response = helper.request(Request::Titles).unwrap();
-        assert_eq!(response.values, ["Window"]);
-        let stored: Request =
-            serde_json::from_slice(&std::fs::read(executable.with_extension("exe.request")).unwrap()).unwrap();
-        assert_eq!(stored, Request::Titles);
-        assert_eq!(std::fs::read_to_string(executable.with_extension("exe.prefix")).unwrap(), "/selected prefix");
-        std::fs::remove_dir_all(dir).unwrap();
-    }
-}

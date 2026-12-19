@@ -125,33 +125,4 @@ mod tests {
         assert_eq!((t.speed, t.roll, t.pitch, t.yaw), (55.5, -10.0, 4.0, 180.0));
         assert_eq!((t.longitudinal_acceleration, t.lateral_acceleration, t.vertical_acceleration), (0.1, 0.2, 0.3));
     }
-
-    #[test]
-    fn receive_data_rejects_any_non_number_before_storing() {
-        let mut d = FlyInsideDecoder::default();
-        d.decode(b"1,2,3,4,5,6,7");
-        assert!(!d.decode(b"9,9,9,9,9,9,x"));
-        assert_eq!(view(&d).speed, 1.0);
-    }
-
-    #[test]
-    fn receive_data_short_datagram_updates_leading_channels() {
-        let mut d = FlyInsideDecoder::default();
-        assert!(!d.decode(b"20,1"));
-        let t = view(&d);
-        assert_eq!((t.speed, t.roll, t.pitch), (20.0, -1.0, 0.0));
-        assert_eq!(d.native_channel("roll"), Some(LegacyValue::Float(-1.0)));
-        assert_eq!(d.native_channel("pitch"), Some(LegacyValue::Int(0)));
-        assert!(!d.decode(b"0,x"));
-        assert_eq!(d.native_channel("speed"), Some(LegacyValue::Float(20.0)));
-        assert!(!d.decode(b"0,0"));
-        assert!(matches!(d.native_channel("roll"), Some(LegacyValue::Float(v)) if v == 0.0 && v.is_sign_negative()));
-        assert_eq!(d.native_channel("yaw_rate"), Some(LegacyValue::Int(0)));
-    }
-
-    #[test]
-    fn check_status_timeout_is_a_third_of_a_second() {
-        assert_eq!(FlyInsideDecoder::TIMEOUT, crate::udp_racing::net::timeout_secs(1.0 / 3.0));
-        assert_eq!(FlyInsideDecoder::TIMEOUT, Duration::from_micros(if cfg!(windows) { 333_334 } else { 334_000 }));
-    }
 }

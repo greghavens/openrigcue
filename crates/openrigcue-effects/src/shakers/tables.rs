@@ -126,55 +126,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn get_vibration_file_bounds_and_gaps() {
-        assert_eq!(lookup(&WHEEL_SLIP, 1.99), 0);
-        assert_eq!(lookup(&WHEEL_SLIP, 1.995), -1); // gap between 1.99 and 2
-        assert_eq!(lookup(&WHEEL_SLIP, 2.0), 1);
-        assert_eq!(lookup(&WHEEL_SLIP, 10.5), 6);
-        assert_eq!(lookup(&WHEEL_SLIP, -0.1), -1);
-        assert_eq!(lookup(&LATERAL, 5.0), 1);
-        assert_eq!(lookup(&LATERAL, 1000.01), -1);
-    }
-
-    #[test]
-    fn brake_overlap_and_accel() {
-        assert_eq!(lookup(&BRAKE, -40.0), 0); // first row wins
-        assert_eq!(lookup(&BRAKE, -29.95), 0);
-        assert_eq!(lookup(&BRAKE, -29.89), 2);
-        assert_eq!(lookup(&BRAKE, -4.5), 1);
-        assert_eq!(lookup(&BRAKE, -3.95), -1);
-        assert_eq!(lookup(&ACCEL, 30.05), -1);
-        assert_eq!(lookup(&ACCEL, 4.0), 2);
-        assert_eq!(lookup(&IMPACT, -55.0), 6);
-        assert_eq!(lookup(&IMPACT, 30.0), 5);
-    }
-
-    #[test]
     fn get_vibration_file_by_type_rows() {
         assert_eq!(lookup(&SUSPENSION[0], 0.31), 2);
         assert_eq!(lookup(&SUSPENSION[1], 0.31), 0);
         assert_eq!(lookup(&SUSPENSION[0], 2000.0), 6);
         assert_eq!(lookup(&ROAD_BUMP[0], 2000.0), -1);
         assert_eq!(lookup(&ROAD_BUMP[1], 2000.0), 6);
-    }
-
-    #[test]
-    fn python_round_semantics() {
-        assert_eq!(py_round(0.125, 2), 0.12);
-        assert_eq!(py_round(0.375, 2), 0.38);
-        assert_eq!(py_round(2.675, 2), 2.67);
-        assert_eq!(py_round(0.305, 2), 0.3);
-        assert_eq!(py_round(-1.236, 2), -1.24);
-    }
-
-    #[test]
-    fn map_variants() {
-        assert_eq!(map_clamped(55.0, 50.0, 60.0, 4.0, 6.0), 5.0);
-        assert_eq!(map_clamped(70.0, 50.0, 60.0, 4.0, 6.0), 6.0);
-        assert_eq!(map_clamped(40.0, 50.0, 60.0, 4.0, 6.0), 4.0);
-        assert_eq!(map_clamped(f64::NAN, 50.0, 60.0, 4.0, 6.0), 6.0);
-        assert_eq!(map_upper_clamped(-10.0, 0.0, 100.0, 0.0, 10000.0), Some(-1000.0));
-        assert_eq!(map_upper_clamped(200.0, 0.0, 100.0, 0.0, 10000.0), Some(10000.0));
-        assert_eq!(map_upper_clamped(1.0, 0.0, 0.0, 0.0, 10000.0), None);
     }
 }

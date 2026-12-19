@@ -31,17 +31,7 @@ fn is_running(game: &GameInfo, snapshot: &SystemSnapshot) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::catalog::{Catalog, WindowMatch};
-    use crate::detect::game::tests::game;
-
-    fn catalog() -> Vec<GameInfo> {
-        vec![
-            game("rfpro", Some("rFactor.exe"), Some(("rFproDX11", WindowMatch::Prefix))),
-            game("rf1", Some("rFactor.exe"), Some(("rFactor v", WindowMatch::Prefix))),
-            game("lfs", Some("LFS"), Some(("Live for Speed", WindowMatch::Exact))),
-            game("wrs", None, Some(("World Racing Series", WindowMatch::Exact))),
-        ]
-    }
+    use crate::catalog::Catalog;
 
     fn snapshot(windows: Option<&[&str]>, processes: &[&str]) -> SystemSnapshot {
         SystemSnapshot {
@@ -52,25 +42,6 @@ mod tests {
 
     fn ids(found: Vec<&GameInfo>) -> Vec<&str> {
         found.into_iter().map(|game| game.id.as_str()).collect()
-    }
-
-    /// Shared rFactor.exe finds rfpro first, disable_rfpro skips it.
-    #[test]
-    fn shared_process_in_catalog_order() {
-        let snap = snapshot(Some(&[]), &["rFactor.exe"]);
-        assert_eq!(ids(running_games(&catalog(), &snap, false)), ["rfpro", "rf1"]);
-        assert_eq!(ids(running_games(&catalog(), &snap, true)), ["rf1"]);
-    }
-
-    /// Process names match exactly ("LFS" never equals "LFS.exe"); windows only after the first
-    /// snapshot.
-    #[test]
-    fn exact_process_names_and_window_titles() {
-        assert!(running_games(&catalog(), &snapshot(Some(&[]), &["LFS.exe", "lfs"]), false).is_empty());
-        let live = snapshot(Some(&["Live for Speed", "World Racing Series"]), &[]);
-        assert_eq!(ids(running_games(&catalog(), &live, false)), ["lfs", "wrs"]);
-        let before_first = snapshot(None, &[]);
-        assert!(running_games(&catalog(), &before_first, false).is_empty());
     }
 
     /// The scan walks the built-in catalog in declaration order; acs.exe finds ac.

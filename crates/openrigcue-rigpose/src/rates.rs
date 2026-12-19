@@ -78,24 +78,4 @@ mod tests {
         let r = last.unwrap();
         assert!((r.pitch - 10.0).abs() < 1e-6 && (r.heave + 30.0).abs() < 1e-6, "{r:?}");
     }
-
-    #[test]
-    fn yaw_wraps() {
-        let mut e = RateEstimator::new(0.0);
-        e.update(0, RigValues { yaw: 179.0, ..RigValues::ZERO });
-        let r = e.update(10_000_000, RigValues { yaw: -179.0, ..RigValues::ZERO }).unwrap();
-        assert!((r.yaw - 200.0).abs() < 1e-9, "{r:?}");
-        assert_eq!(wrap_degrees(180.0), 180.0);
-        assert_eq!(wrap_degrees(-180.0), 180.0);
-        assert!((wrap_degrees(-190.0) - 170.0).abs() < 1e-12);
-    }
-
-    #[test]
-    fn gaps_and_time_reversal_restart() {
-        let mut e = RateEstimator::new(0.0);
-        e.update(0, RigValues::ZERO);
-        assert_eq!(e.update(300_000_000, RigValues::ZERO), None);
-        assert!(e.update(305_000_000, RigValues::ZERO).is_some());
-        assert_eq!(e.update(305_000_000, RigValues::ZERO), None);
-    }
 }

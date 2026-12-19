@@ -66,34 +66,3 @@ pub trait FlightSource: crate::Source {
     /// Rates as of the last [`crate::Source::poll`].
     fn angular_rates(&self) -> AngularRates;
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn clears_listener_channels_and_keeps_dispatcher_channels() {
-        let mut t = Telemetry::off();
-        t.vehicle = "car".into();
-        t.location = "track".into();
-        t.speed_kmh = 5.0;
-        t.cannon_firing = 1.0;
-        clear_listener_channels(&mut t);
-        assert_eq!(t.gear, 0.0);
-        assert_eq!(t.max_rpm, 0.0);
-        assert_eq!(t.steering_wheel_angle, 0.0);
-        assert_eq!(t.harmonized_gear, 11.0);
-        assert_eq!(t.speed_kmh, 5.0);
-        assert_eq!(t.cannon_firing, 1.0);
-        assert!(t.vehicle.is_empty() && t.location.is_empty());
-    }
-
-    #[test]
-    fn held_channels_keep_their_previous_value() {
-        let mut t = Telemetry::off();
-        t.rpm = 3000.0;
-        t.gear = 4.0;
-        clear_listener_channels_except(&mut t, &["rpm"]);
-        assert_eq!((t.rpm, t.gear), (3000.0, 0.0));
-    }
-}

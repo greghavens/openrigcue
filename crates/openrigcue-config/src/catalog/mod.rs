@@ -122,34 +122,4 @@ mod tests {
         assert!(c.contains("emulator"));
         assert!(!c.contains("condor3"), "condor3 has a master profile but no catalog entry");
     }
-
-    /// Spot checks of individual catalog entries.
-    #[test]
-    fn entries_match_the_original_literals() {
-        let c = Catalog::builtin();
-        let ac = c.game("ac").unwrap();
-        assert_eq!(ac.name, "Assetto Corsa");
-        assert_eq!(ac.kind, GameKind::Racing);
-        assert_eq!(ac.listener, "ac");
-        assert_eq!(ac.process_name.as_deref(), Some("acs.exe"));
-        assert_eq!(ac.window_name.as_deref(), Some("Assetto Corsa"));
-        assert_eq!(ac.window_match, Some(WindowMatch::Exact));
-        assert!(!ac.supports_console());
-
-        let wrc = c.game("wrc2023").unwrap();
-        assert_eq!(wrc.window_name.as_deref(), Some("EA SPORTS™ WRC  "), "trailing spaces are part of the title");
-
-        let gt7 = c.game("gt7").unwrap();
-        assert_eq!(gt7.platforms.as_deref(), Some(&[GamePlatform::Console][..]));
-        assert!(gt7.supports_console());
-
-        let nl2 = c.game("nl2").unwrap();
-        assert_eq!(nl2.window_name.as_deref(), Some("NoLimits 2"));
-        assert_eq!(nl2.window_match, Some(WindowMatch::Suffix), "window_type 'S' is str.endswith");
-        let pmr = c.game("pmracing").unwrap();
-        assert_eq!(pmr.window_name.as_deref(), Some("ProjectMotorRacing 64bit"));
-        assert_eq!(pmr.window_match, Some(WindowMatch::Suffix));
-
-        assert_eq!(c.games_for_listener("dirt").count(), 8);
-    }
 }

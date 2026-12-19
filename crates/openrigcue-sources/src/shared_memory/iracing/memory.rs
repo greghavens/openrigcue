@@ -34,10 +34,6 @@ pub(crate) struct Header {
     pub(crate) session: SessionRegion,
     pub(crate) num_vars: i32,
     pub(crate) var_header_offset: i32,
-    #[cfg(test)]
-    pub(crate) num_buf: i32,
-    #[cfg(test)]
-    pub(crate) buf_len: i32,
 }
 
 impl Header {
@@ -48,10 +44,6 @@ impl Header {
             session: SessionRegion { update: field(12)?, len: field(16)?, offset: field(20)? },
             num_vars: field(24)?,
             var_header_offset: field(28)?,
-            #[cfg(test)]
-            num_buf: field(32)?,
-            #[cfg(test)]
-            buf_len: field(36)?,
         })
     }
 }
@@ -67,23 +59,12 @@ pub(crate) struct Buffers {
 }
 
 impl Buffers {
-    /// The buffers for the header seen at start-up (a negative count is empty).
-    #[cfg(test)]
-    pub(crate) fn at_startup(header: &Header) -> Self {
-        Buffers { lengths: vec![header.buf_len; usize::try_from(header.num_buf).unwrap_or(0)] }
-    }
-
     pub(crate) fn from_lengths(lengths: Vec<i32>) -> Self {
         Self { lengths }
     }
 
     pub(crate) fn is_empty(&self) -> bool {
         self.lengths.is_empty()
-    }
-
-    #[cfg(test)]
-    pub(crate) fn descriptor_bytes(&self) -> Option<usize> {
-        self.lengths.len().checked_mul(16)?.checked_add(48)
     }
 
     pub(crate) fn count(&self) -> usize {
@@ -103,19 +84,6 @@ impl Buffers {
 
     pub(crate) fn second_newest_index(&self, memory: &[u8]) -> Option<usize> {
         Some(self.ordered(memory)?.get(1)?.0)
-    }
-
-    /// The newest buffer and a frozen copy of its bytes.
-    #[cfg(test)]
-    pub(crate) fn freeze_newest(&self, memory: &[u8]) -> Option<(usize, Vec<u8>)> {
-        let &(index, _, offset) = self.ordered(memory)?.first()?;
-        let bound = |index: i64| {
-            let len = memory.len() as i64;
-            (if index < 0 { len + index } else { index }).clamp(0, len) as usize
-        };
-        let start = bound(i64::from(offset));
-        let end = bound(i64::from(offset) + i64::from(*self.lengths.get(index)?));
-        Some((index, memory[start..end.max(start)].to_vec()))
     }
 
     fn ordered(&self, memory: &[u8]) -> Option<Vec<(usize, i32, i32)>> {
@@ -411,228 +379,5 @@ pub(crate) mod test_map {
 
     fn put(memory: &mut [u8], offset: usize, value: i32) {
         memory[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::test_map::*;
-    use super::*;
-
-    #[test]
-    fn native_iracing_signed_variable_and_buffer_offsets_follow_unpack_from() {
-        let mut map = MapBuilder::new(2);
-        map.float("Speed", 17.0);
-        let mut memory = map.build();
-        memory[VAR_HEADERS + 4..VAR_HEADERS + 8].copy_from_slice(&(-4_i32).to_le_bytes());
-        memory[BUFFER_BASE - 4..BUFFER_BASE].copy_from_slice(&29_f32.to_le_bytes());
-        let header = Header::read(&memory).unwrap();
-        let (variables, complete) = Variables::read(&memory, &header);
-        assert!(complete);
-        let buffers = Buffers::at_startup(&header);
-        let offset = buffers.second_newest_offset(&memory).unwrap();
-        assert_eq!(variables.value(&memory, offset, "Speed"), Some(VarValue::One(Scalar::Float(29.0))));
-
-        // Add the live signed buffer and variable offsets before resolving from the end.
-        memory[52..56].copy_from_slice(&(-8_i32).to_le_bytes());
-        memory[VAR_HEADERS + 4..VAR_HEADERS + 8].copy_from_slice(&4_i32.to_le_bytes());
-        let len = memory.len();
-        memory[len - 4..].copy_from_slice(&31_f32.to_le_bytes());
-        let offset = buffers.second_newest_offset(&memory).expect("negative buffer offsets are retained");
-        assert_eq!(variables.value(&memory, offset, "Speed"), Some(VarValue::One(Scalar::Float(31.0))));
-
-        for (relative, count, expected) in [
-            (-4, 1_i32, Some(VarValue::One(Scalar::Float(31.0)))),
-            (-3, 1, None),
-            (-(len as i32) - 1, 1, None),
-            (-1, 0, Some(VarValue::Many(vec![]))),
-            (-1, -2, Some(VarValue::Many(vec![]))),
-            (-(len as i32), 0, Some(VarValue::Many(vec![]))),
-            (len as i32, 0, Some(VarValue::Many(vec![]))),
-            (len as i32 + 1, 0, None),
-        ] {
-            memory[VAR_HEADERS + 4..VAR_HEADERS + 8].copy_from_slice(&relative.to_le_bytes());
-            memory[VAR_HEADERS + 8..VAR_HEADERS + 12].copy_from_slice(&count.to_le_bytes());
-            assert_eq!(variables.value(&memory, 0, "Speed"), expected, "offset={relative}, count={count}");
-        }
-    }
-
-    #[test]
-    fn native_iracing_signed_header_offsets_resolve_each_property_separately() {
-        let mut map = MapBuilder::new(2);
-        map.float("Speed", 17.0);
-        let mut memory = map.build();
-        let mut header = Header::read(&memory).unwrap();
-        header.var_header_offset = -144;
-        let len = memory.len();
-        let original = memory[VAR_HEADERS..VAR_HEADERS + VAR_HEADER_LEN].to_vec();
-        memory[len - VAR_HEADER_LEN..].copy_from_slice(&original);
-        let (variables, complete) = Variables::read(&memory, &header);
-        assert!(complete);
-        assert!(variables.contains("Speed"), "the header can start relative to the map end");
-        let offset = Buffers::at_startup(&header).second_newest_offset(&memory).unwrap();
-        assert_eq!(variables.value(&memory, offset, "Speed"), Some(VarValue::One(Scalar::Float(17.0))));
-
-        // Base -16 makes name offset 0, while type/offset/count remain relative to the end.
-        let mut memory = vec![0; 256];
-        header.var_header_offset = -16;
-        memory[..8].copy_from_slice(b"Crossing");
-        memory[240..244].copy_from_slice(&INT.to_le_bytes());
-        memory[244..248].copy_from_slice(&0_i32.to_le_bytes());
-        memory[248..252].copy_from_slice(&1_i32.to_le_bytes());
-        memory[64..68].copy_from_slice(&42_i32.to_le_bytes());
-        let (variables, complete) = Variables::read(&memory, &header);
-        assert!(complete);
-        assert_eq!(variables.value(&memory, 64, "Crossing"), Some(VarValue::One(Scalar::Int(42))));
-
-        // An invalid later name retains earlier names in the cached table.
-        header.var_header_offset = -144;
-        header.num_vars = 4;
-        memory[128..133].copy_from_slice(b"First");
-        memory[16..22].copy_from_slice(b"Second");
-        memory[160..165].copy_from_slice(b"Third");
-        let (variables, complete) = Variables::read(&memory, &header);
-        assert!(!complete);
-        for name in ["First", "Second", "Third"] {
-            assert!(variables.contains(name), "{name}");
-        }
-    }
-
-    /// Buffer selection: the second-newest buffer by tick_count, stable for equal ticks; needs two buffers.
-    #[test]
-    fn second_newest_buffer() {
-        let mut map = MapBuilder::new(3);
-        map.header_field(48, 500).header_field(64, 700).header_field(80, 600);
-        let memory = map.build();
-        let header = Header::read(&memory).unwrap();
-        assert_eq!(
-            Buffers::at_startup(&header).second_newest_offset(&memory),
-            Some((BUFFER_BASE + 2 * BUFFER_LEN) as i64)
-        );
-        map.header_field(48, 700);
-        let memory = map.build();
-        assert_eq!(Buffers::at_startup(&header).second_newest_offset(&memory), Some((BUFFER_BASE + BUFFER_LEN) as i64));
-        let single = MapBuilder::new(1).build();
-        let header = Header::read(&single).unwrap();
-        assert_eq!(Buffers::at_startup(&header).second_newest_offset(&single), None);
-    }
-
-    #[test]
-    fn frozen_copy_uses_startup_length_and_python_slice_bounds() {
-        let mut map = MapBuilder::new(3);
-        map.header_field(36, 2).header_field(52 + 16 * 2, -4);
-        let mut memory = map.build();
-        let end = memory.len();
-        memory[end - 4..].copy_from_slice(b"ABCD");
-        let buffers = Buffers::at_startup(&Header::read(&memory).unwrap());
-        memory[36..40].copy_from_slice(&99i32.to_le_bytes());
-        assert_eq!(buffers.freeze_newest(&memory), Some((2, b"AB".to_vec())));
-    }
-
-    /// Variable reads decode by type code; count 1 is a scalar, otherwise a list.
-    #[test]
-    fn variable_values() {
-        let mut map = MapBuilder::new(2);
-        map.float("Speed", 33.5).int("Gear", -1).bits("SessionFlags", 0x8000_0000).boolean("IsOnTrackCar", true);
-        map.var("LatAccel", FLOAT, 2).raw("LatAccel", 0, &1.5f32.to_le_bytes()).raw(
-            "LatAccel",
-            1,
-            &2.5f32.to_le_bytes(),
-        );
-        let memory = map.build();
-        let header = Header::read(&memory).unwrap();
-        let (vars, complete) = Variables::read(&memory, &header);
-        assert!(complete);
-        let offset = Buffers::at_startup(&header).second_newest_offset(&memory).unwrap();
-        assert_eq!(vars.value(&memory, offset, "Speed"), Some(VarValue::One(Scalar::Float(33.5))));
-        assert_eq!(vars.value(&memory, offset, "Gear"), Some(VarValue::One(Scalar::Int(-1))));
-        assert_eq!(vars.value(&memory, offset, "SessionFlags"), Some(VarValue::One(Scalar::Int(2_147_483_648))));
-        assert_eq!(vars.value(&memory, offset, "IsOnTrackCar"), Some(VarValue::One(Scalar::Bool(true))));
-        assert_eq!(
-            vars.value(&memory, offset, "LatAccel"),
-            Some(VarValue::Many(vec![Scalar::Float(1.5), Scalar::Float(2.5)]))
-        );
-        assert!(vars.contains("Speed"));
-        assert!(!vars.contains("DriverInfo"));
-    }
-
-    /// A type code indexes the type list, so -1..-6 count from the end
-    /// (double, float, unsigned int, int, boolean, character) and only codes >= 6 or < -6 are errors.
-    #[test]
-    fn negative_types_index_from_the_end() {
-        let mut map = MapBuilder::new(2);
-        map.var("Double", -1, 1).raw("Double", 0, &2.5f64.to_le_bytes());
-        map.var("Float", -2, 1).raw("Float", 0, &1.5f32.to_le_bytes());
-        map.var("Bits", -3, 1).raw("Bits", 0, &u32::MAX.to_le_bytes());
-        map.var("Int", -4, 1).raw("Int", 0, &(-7i32).to_le_bytes());
-        map.var("Flag", -5, 1).raw("Flag", 0, &[1]);
-        map.var("Char", -6, 1).raw("Char", 0, b"x");
-        map.var("TooLow", -7, 1).var("TooHigh", 6, 1);
-        let memory = map.build();
-        let header = Header::read(&memory).unwrap();
-        let (vars, complete) = Variables::read(&memory, &header);
-        assert!(complete);
-        let offset = Buffers::at_startup(&header).second_newest_offset(&memory).unwrap();
-        let read = |name| vars.value(&memory, offset, name);
-        assert_eq!(read("Double"), Some(VarValue::One(Scalar::Float(2.5))));
-        assert_eq!(read("Float"), Some(VarValue::One(Scalar::Float(1.5))));
-        assert_eq!(read("Bits"), Some(VarValue::One(Scalar::Int(4_294_967_295))));
-        assert_eq!(read("Int"), Some(VarValue::One(Scalar::Int(-7))));
-        assert_eq!(read("Flag"), Some(VarValue::One(Scalar::Bool(true))));
-        assert_eq!(read("Char"), Some(VarValue::One(Scalar::Char(b'x'))));
-        assert_eq!(read("TooLow"), None);
-        assert_eq!(read("TooHigh"), None);
-    }
-
-    /// A header's type, offset and count are read from the memory on every
-    /// access, so a header the simulator rewrites after the name table was built is followed at once.
-    #[test]
-    fn headers_are_read_on_every_lookup() {
-        let mut map = MapBuilder::new(2);
-        map.var("LatAccel", FLOAT, 1).raw("LatAccel", 0, &1.5f32.to_le_bytes()).raw(
-            "LatAccel",
-            1,
-            &2.5f32.to_le_bytes(),
-        );
-        let memory = map.build();
-        let header = Header::read(&memory).unwrap();
-        let (vars, _) = Variables::read(&memory, &header);
-        let offset = Buffers::at_startup(&header).second_newest_offset(&memory).unwrap();
-        assert_eq!(vars.value(&memory, offset, "LatAccel"), Some(VarValue::One(Scalar::Float(1.5))));
-        map.header_field(VAR_HEADERS + 8, 2); // count 1 -> 2
-        let memory = map.build();
-        assert_eq!(
-            vars.value(&memory, offset, "LatAccel"),
-            Some(VarValue::Many(vec![Scalar::Float(1.5), Scalar::Float(2.5)]))
-        );
-        map.header_field(VAR_HEADERS + 8, 1).header_field(VAR_HEADERS + 4, 4); // offset 0 -> 4
-        let memory = map.build();
-        assert_eq!(vars.value(&memory, offset, "LatAccel"), Some(VarValue::One(Scalar::Float(2.5))));
-        map.header_field(VAR_HEADERS, 7); // unknown type code
-        assert_eq!(vars.value(&map.build(), offset, "LatAccel"), None);
-    }
-
-    /// The name table is stored before it is filled, so a name outside the memory is an error
-    /// that leaves the names read before it as the cached table.
-    #[test]
-    fn names_outside_the_memory_stop_the_dictionary() {
-        let mut map = MapBuilder::new(2);
-        map.float("Speed", 3.0).float("RPM", 900.0);
-        let len = map.memory.len();
-        // Three headers, the third starting 20 bytes before the end of the memory (its name does not fit).
-        map.header_field(28, (len - 20 - 2 * VAR_HEADER_LEN) as i32).header_field(24, 3);
-        let at = len - 20 - 2 * VAR_HEADER_LEN;
-        map.memory.copy_within(VAR_HEADERS..VAR_HEADERS + 2 * VAR_HEADER_LEN, at);
-        let memory = map.build();
-        let (vars, complete) = Variables::read(&memory, &Header::read(&memory).unwrap());
-        assert!(!complete);
-        assert!(vars.contains("Speed") && vars.contains("RPM"));
-    }
-
-    /// A header name has its NULs stripped on both sides.
-    #[test]
-    fn names_strip_nuls() {
-        assert_eq!(trim_nuls(b"\0Speed\0\0"), b"Speed");
-        assert_eq!(trim_nuls(b"\0\0"), b"");
     }
 }

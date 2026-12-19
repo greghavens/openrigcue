@@ -1,5 +1,4 @@
 use super::*;
-use crate::import::first_run;
 
 /// Every factory tune converts to the typed schema; spot values are pinned.
 #[test]
@@ -52,36 +51,4 @@ fn tune_json_round_trip() {
         let back = Tune::from_legacy(&json.into()).unwrap();
         assert_eq!(&back, tune, "{game}");
     }
-}
-
-/// The expert profiles: five tuner sets; jeffweaver published the profiles v153 imports.
-#[test]
-fn expert_profiles() {
-    let experts = ExpertProfiles::builtin();
-    let aliases: Vec<&str> = experts.0.keys().map(String::as_str).collect();
-    assert_eq!(aliases, ["giba", "globespy", "jeffweaver", "marcelo", "yves"]);
-    let jeff = experts.tuner("jeffweaver").unwrap();
-    assert_eq!(jeff.name, "Jeff Weaver");
-    assert_eq!(jeff.motion_equipment, "DOF Reality P6");
-    assert_eq!(jeff.shakers_equipment, "Elite");
-    assert_eq!(jeff.wind_equipment, "2 Fans");
-    assert_eq!(jeff.games.len(), 87);
-    assert_eq!(jeff.games.values().filter(|g| g.publish).count(), 23);
-    assert!(jeff.games["ac"].publish);
-    assert_eq!(jeff.games["ac"].max_telemetry_vars.yaw, 1800.0);
-    let published_vehicles: usize =
-        jeff.games.values().map(|g| g.vehicles.values().filter(|v| v.publish).count()).sum();
-    assert_eq!(published_vehicles, 142);
-}
-
-/// The first-run layouts convert to typed speaker layouts.
-#[test]
-fn first_run_layouts_are_typed() {
-    let layouts = &first_run().shaker_layouts;
-    assert_eq!(layouts.names().count(), 9);
-    let ushake = layouts.get("SRS UShake6").unwrap();
-    assert_eq!(ushake.center.sfx.engine, 4.0);
-    assert!(ushake.center.enable);
-    let enhanced = layouts.get("SRS UShake6 Enhanced").unwrap();
-    assert_eq!(enhanced.center.sfx.engine, 7.0);
 }

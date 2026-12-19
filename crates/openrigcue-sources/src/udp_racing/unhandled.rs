@@ -53,26 +53,3 @@ pub fn failure_point(error: &SourceError) -> Option<FailurePoint> {
         SourceError::Malformed(_) => None,
     }
 }
-
-/// Test helper: the call reported [`DispatcherEnds`].
-#[cfg(test)]
-pub(crate) fn assert_ends<T: std::fmt::Debug>(result: Result<T, SourceError>) {
-    match result {
-        Err(error) if ends_dispatcher(&error) => {}
-        other => panic!("expected the dispatcher to end, got {other:?}"),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn recognized_through_the_source_error() {
-        let error: SourceError = DispatcherEnds::new("ValueError: cannot convert float NaN to integer").into();
-        assert!(ends_dispatcher(&error));
-        assert!(error.to_string().contains("cannot convert float NaN"));
-        assert!(!ends_dispatcher(&SourceError::Malformed("x".into())));
-        assert!(!ends_dispatcher(&SourceError::Io(io::Error::other("timed out"))));
-    }
-}

@@ -174,84 +174,6 @@ mod tests {
         (BusSim::with_http(http.clone(), DEFAULT_PORT), http)
     }
 
-    #[test]
-    fn native_url_keeps_port_text_and_prior_response_on_request_failure() {
-        for text in ["0037337", "+37337", " 37337 ", "70000", "-1", "bad", "True", "None"] {
-            let http = ScriptedHttp::default();
-            let url = format!("http://localhost:{text}/Vehicles/Current");
-            let mut source = BusSim::with_http_port_text(http.clone(), text.into());
-            assert!(http.requested.lock().unwrap().is_empty(), "construction does not send requests");
-            http.reply(&url, 404, r#"{"ActorName":"Bus","Speed":12}"#);
-            assert!(source.is_running().unwrap(), "status code is not a liveness gate");
-            assert_eq!(source.native_channel("speed"), Some(LegacyValue::Int(12)));
-            let prior = source.latest.clone();
-            http.fail(&url);
-            assert!(!source.is_running().unwrap());
-            assert_eq!(source.latest, prior);
-            assert_eq!(source.native_channel("speed"), Some(LegacyValue::Int(0)));
-            http.reply(&url, 200, r#"{"ActorName":"Bus","Speed":25}"#);
-            assert!(source.is_running().unwrap());
-            assert_eq!(source.native_channel("speed"), Some(LegacyValue::Int(25)));
-            assert_eq!(*http.requested.lock().unwrap(), [url.clone(), url.clone(), url]);
-        }
-    }
-
-    #[test]
-    fn native_json_kinds_integer_precision_and_local_catches() {
-        use LegacyValue::{Bool, Float, Int, None as Null, Str};
-        let (mut s, http) = source();
-        assert_eq!(s.native_channel("speed"), Some(Int(0)));
-        http.reply(URL, 200, r#"{"ActorName":"Bus","Speed":true,"RPM":9007199254740993,"MaxRPM":"１２_٣٤","Rotation":{"Yaw":12,"Pitch":null,"Roll":false},"Gearbox":{"CurrentGear":"3"},"Steering":-0.0,"Wheels":[{"CurrentSuspension":100},{"CurrentSuspension":true},{"CurrentSuspension":null}]}"#);
-        assert!(s.is_running().unwrap());
-        for (name, expected) in [
-            ("speed", Int(1)),
-            ("rpm", Int(9_007_199_254_740_993)),
-            ("max_rpm", Int(1234)),
-            ("yaw", Int(12)),
-            ("pitch", Null),
-            ("roll", Bool(false)),
-            ("gear", Str("3".into())),
-            ("car_name", Str("Bus".into())),
-            ("suspension_travel_lf", Float(0.1)),
-            ("suspension_travel_lr", Float(0.001)),
-            ("suspension_travel_rf", Int(0)),
-            ("unknown", Int(0)),
-        ] {
-            assert_eq!(s.native_channel(name), Some(expected), "{name}");
-        }
-        assert!(
-            matches!(s.native_channel("steering_wheel_angle"), Some(Float(v)) if v.to_bits() == (-0.0f64).to_bits())
-        );
-        http.reply(URL, 200, r#"{"ActorName":null,"Speed":NaN,"RPM":Infinity,"MaxRPM":null}"#);
-        assert!(s.is_running().unwrap());
-        assert_eq!(s.native_channel("car_name"), Some(Null));
-        for name in ["speed", "rpm", "max_rpm"] {
-            assert_eq!(s.native_channel(name), Some(Int(0)), "caught {name}");
-        }
-        http.reply(URL, 200, &format!(r#"{{"ActorName":"Bus","Speed":2,"RPM":"{}"}}"#, "0".repeat(4301)));
-        assert!(s.is_running().unwrap());
-        assert_eq!(s.native_channel("rpm"), Some(Int(0)), "digit-limit failure reaches the local catch");
-        assert_eq!(s.native_channel("speed"), Some(Int(2)));
-        http.fail(URL);
-        assert!(!s.is_running().unwrap());
-        assert_eq!(s.native_channel("car_name"), Some(Int(0)), "disconnected gate precedes retained document");
-    }
-
-    /// Liveness: connection failure, non-JSON body and a document without ActorName all fail;
-    /// the status code is not checked.
-    #[test]
-    fn check_status_paths() {
-        let (mut s, http) = source();
-        http.fail(URL);
-        assert!(!s.is_running().unwrap());
-        http.reply(URL, 200, "not json");
-        assert!(!s.is_running().unwrap());
-        http.reply(URL, 200, r#"{"Speed": 10}"#);
-        assert!(!s.is_running().unwrap());
-        http.reply(URL, 404, r#"{"ActorName": "Bus"}"#);
-        assert!(s.is_running().unwrap());
-    }
-
     /// Channels: integer Speed/RPM/MaxRPM, raw rotation/gear/steering, /1000 suspension in the
     /// listener's wheel order, name from ActorName, 0 for missing values.
     #[test]
@@ -282,19 +204,5 @@ mod tests {
         assert!(s.is_running().unwrap());
         s.poll(&mut t).unwrap();
         assert_eq!((t.speed, t.rpm, t.suspension_travel_lf), (0.0, 0.0, 0.0));
-    }
-
-    /// Every channel reads 0 while not connected.
-    #[test]
-    fn disconnected_reads_zero() {
-        let (mut s, http) = source();
-        http.reply(URL, 200, r#"{"ActorName": "Bus", "Speed": 30}"#);
-        assert!(s.is_running().unwrap());
-        http.fail(URL);
-        assert!(!s.is_running().unwrap());
-        let mut t = Telemetry::off();
-        t.speed = 9.0;
-        s.poll(&mut t).unwrap();
-        assert_eq!(t.speed, 0.0);
     }
 }

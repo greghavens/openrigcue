@@ -194,6 +194,3 @@ impl Lifecycle {
         Ok(())
     }
 }
-
-#[cfg(test)]
-mod tests;

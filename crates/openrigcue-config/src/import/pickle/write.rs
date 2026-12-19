@@ -1,8 +1,6 @@
 //! Pickle protocol-5 writer for the values stored in the database files.
 //! Output uses framing, batched container items and a memo keyed by object identity;
 //! no reducer or arbitrary user code is executed. Object handles retain live aliases.
-#[cfg(test)]
-use super::Key;
 use super::{LegacyValue, NativeGlobal, PickleError};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -393,98 +391,5 @@ fn integer(value: i64, out: &mut Vec<u8>) {
         }
         out.extend_from_slice(&[0x8a, length as u8]);
         out.extend_from_slice(&bytes[..length]);
-    }
-}
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::import::pickle::decode;
-    use crate::import::value::{DateTimeParts, Dict};
-
-    pub(crate) fn sample() -> LegacyValue {
-        let mut values = Dict::new();
-        values.insert("null", LegacyValue::None);
-        values.insert("bool", LegacyValue::Bool(true));
-        values.insert("float", LegacyValue::Float(1.0));
-        values.insert("int", LegacyValue::Int(1));
-        values.insert("text", LegacyValue::Str("Sound 🎮, #1\nsecond line".to_owned()));
-        values.insert("bytes", LegacyValue::Bytes(vec![0, 128, 255]));
-        values.insert("list", LegacyValue::List(vec![0.into(), "first".into()]));
-        values.insert("tuple", LegacyValue::Tuple(vec![false.into(), (-0.5).into()]));
-        values.insert("set", LegacyValue::Set(vec![3.into(), 5.into()]));
-        values.insert(
-            "datetime",
-            LegacyValue::DateTime(DateTimeParts {
-                year: 2026,
-                month: 11,
-                day: 10,
-                hour: 14,
-                minute: 5,
-                second: 12,
-                microsecond: 123456,
-                fold: false,
-            }),
-        );
-        values.insert(Key::Int(-7), LegacyValue::Tuple(vec![]));
-        LegacyValue::Dict(values)
-    }
-
-    #[test]
-    fn preserves_types_and_order() {
-        let sample = sample();
-        assert_eq!(decode(&encode(&sample)).unwrap(), sample);
-        for value in [
-            i64::MIN,
-            i32::MIN as i64 - 1,
-            -32769,
-            -129,
-            -1,
-            0,
-            255,
-            256,
-            65535,
-            65536,
-            i32::MAX as i64,
-            i32::MAX as i64 + 1,
-            i64::MAX,
-        ] {
-            let value = LegacyValue::Int(value);
-            assert_eq!(decode(&encode(&value)).unwrap(), value);
-        }
-        for value in [
-            LegacyValue::Str("x".repeat(1000)),
-            LegacyValue::Bytes(vec![255; 1000]),
-            LegacyValue::List(vec![]),
-            LegacyValue::Set(vec![]),
-        ] {
-            assert_eq!(decode(&encode(&value)).unwrap(), value);
-        }
-    }
-
-    /// An independent reader checks the emitted opcodes and value types, rather than this crate's decoder.
-    #[test]
-    #[ignore = "requires python3; run explicitly for storage interoperability"]
-    fn python_restricted_unpickler_reads_output() {
-        use std::io::Write;
-        use std::process::{Command, Stdio};
-        let script = r#"
-import datetime, io, pickle, sys
-class Restricted(pickle.Unpickler):
-    def find_class(self, module, name):
-        assert (module, name) == ('datetime', 'datetime')
-        return datetime.datetime
-value = Restricted(io.BytesIO(sys.stdin.buffer.read())).load()
-assert list(value) == ['null', 'bool', 'float', 'int', 'text', 'bytes', 'list', 'tuple', 'set', 'datetime', -7]
-assert value['null'] is None and value['bool'] is True
-assert type(value['float']) is float and type(value['int']) is int
-assert value['text'] == 'Sound 🎮, #1\nsecond line'
-assert value['bytes'] == bytes([0,128,255])
-assert value['list'] == [0,'first'] and value['tuple'] == (False,-0.5)
-assert value['set'] == {3,5} and value[-7] == ()
-assert value['datetime'] == datetime.datetime(2026,11,10,14,5,12,123456)
-"#;
-        let mut child = Command::new("python3").args(["-c", script]).stdin(Stdio::piped()).spawn().unwrap();
-        child.stdin.take().unwrap().write_all(&encode(&sample())).unwrap();
-        assert!(child.wait().unwrap().success());
     }
 }

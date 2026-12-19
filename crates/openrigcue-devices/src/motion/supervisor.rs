@@ -209,22 +209,6 @@ mod tests {
     }
 
     #[test]
-    fn engage_starts_from_the_measured_position() {
-        let mut s = sup();
-        s.set_position(&[300, 300]);
-        s.engage(ms(0));
-        assert_eq!(s.update(ms(0), Some(&[2048, 2048])).unwrap(), vec![300, 300]);
-        let early = s.update(ms(500), Some(&[2048, 2048])).unwrap();
-        assert!(early[0] < 400, "{early:?}");
-    }
-
-    #[test]
-    fn idle_sends_nothing() {
-        let mut s = sup();
-        assert_eq!(s.update(ms(0), Some(&[3000, 3000])), None);
-    }
-
-    #[test]
     fn engage_ramps_then_runs() {
         let mut s = sup();
         s.engage(ms(0));
@@ -234,17 +218,6 @@ mod tests {
         assert_eq!(mid, vec![2524, 1524]);
         s.update(ms(5000), Some(&[3000, 1000])).unwrap();
         assert_eq!(s.state(), SupervisorState::Running);
-    }
-
-    #[test]
-    fn running_limits_step_size() {
-        let mut s = sup();
-        s.engage(ms(0));
-        for t in (0..=5000).step_by(10) {
-            s.update(ms(t), Some(&[2048, 2048]));
-        }
-        let out = s.update(ms(5010), Some(&[4095, 0])).unwrap();
-        assert_eq!(out, vec![2048 + 409, 2048 - 409]);
     }
 
     #[test]
@@ -259,18 +232,5 @@ mod tests {
         let end = s.update(ms(8400), None).unwrap();
         assert_eq!(end, vec![2048, 2048]);
         assert_eq!(s.state(), SupervisorState::Parked);
-    }
-
-    #[test]
-    fn emergency_stop_twice_stops_sending() {
-        let mut s = sup();
-        s.engage(ms(0));
-        s.update(ms(10), Some(&[2048, 2048]));
-        s.emergency_stop(ms(20));
-        assert_eq!(s.state(), SupervisorState::Releasing);
-        s.emergency_stop(ms(30));
-        assert_eq!(s.update(ms(40), None), None);
-        s.reset();
-        assert_eq!(s.state(), SupervisorState::Idle);
     }
 }

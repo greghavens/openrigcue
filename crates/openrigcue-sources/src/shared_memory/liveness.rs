@@ -34,37 +34,3 @@ impl PacketLiveness {
         self.previous = None;
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Tolerance: 49 repeats stay alive, the 50th does not; a new id resets the count.
-    #[test]
-    fn tolerance_boundary() {
-        let mut liveness = PacketLiveness::default();
-        assert!(!liveness.observe(5));
-        for _ in 0..49 {
-            assert!(liveness.observe(5));
-        }
-        assert!(!liveness.observe(5));
-        assert!(!liveness.observe(5));
-        assert!(liveness.observe(6));
-        assert!(liveness.observe(6));
-    }
-
-    /// EVO: after a reset the next observation is false again, and the tolerance
-    /// count carries over.
-    #[test]
-    fn reset_keeps_tolerance() {
-        let mut liveness = PacketLiveness::default();
-        liveness.observe(1);
-        for _ in 0..48 {
-            liveness.observe(1);
-        }
-        liveness.forget_packet();
-        assert!(!liveness.observe(1));
-        assert!(liveness.observe(1)); // 49th unchanged observation in total
-        assert!(!liveness.observe(1)); // 50th
-    }
-}

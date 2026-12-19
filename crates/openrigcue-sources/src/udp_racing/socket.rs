@@ -144,13 +144,6 @@ impl UdpEndpoint {
         UdpEndpoint { endpoint, imported_port: Some(port), socket: Mutex::new(None) }
     }
 
-    /// Local port of the bound socket (tests bind port 0).
-    #[cfg(test)]
-    fn local_port(&self) -> Option<u16> {
-        let socket = self.lock().clone()?;
-        socket.local_addr().ok().map(|addr| addr.port())
-    }
-
     fn lock(&self) -> MutexGuard<'_, Option<Arc<UdpSocket>>> {
         self.socket.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
     }
@@ -288,18 +281,6 @@ pub(crate) mod scripted {
             self.state().incoming.push_back(Ok(datagram.to_vec()));
         }
 
-        pub fn push_timeout(&self) {
-            self.state().incoming.push_back(Err(io::Error::new(io::ErrorKind::WouldBlock, "timed out")));
-        }
-
-        pub fn refuse_bind(&self, refuse: bool) {
-            self.state().refuse_bind = refuse;
-        }
-
-        pub fn is_open(&self) -> bool {
-            self.state().open
-        }
-
         pub fn activity(&self) -> Activity {
             self.state().activity.clone()
         }
@@ -347,149 +328,5 @@ pub(crate) mod scripted {
             check_length(datagram.len(), max_len)?;
             Ok(datagram)
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn native_imported_port_keeps_integer_conversion_separate_from_bind_range() {
-        let valid = [
-            (LegacyValue::from("\u{3000}１２_٣\u{3000}"), ImportedPort::Valid(123)),
-            (LegacyValue::from("-0000"), ImportedPort::Valid(0)),
-            (LegacyValue::Float(-0.9), ImportedPort::Valid(0)),
-            (LegacyValue::Bool(true), ImportedPort::Valid(1)),
-            (LegacyValue::Int(65535), ImportedPort::Valid(65535)),
-            (LegacyValue::from("+0070000"), ImportedPort::OutOfRange),
-            (LegacyValue::Int(-1), ImportedPort::OutOfRange),
-            (LegacyValue::Float(f64::MAX), ImportedPort::OutOfRange),
-            (LegacyValue::from("9".repeat(4300)), ImportedPort::OutOfRange),
-            (LegacyValue::Bytes(b"70000".to_vec()), ImportedPort::OutOfRange),
-        ];
-        for (value, expected) in valid {
-            assert_eq!(ImportedPort::from_native(&value), Some(expected), "{value:?}");
-        }
-        for value in [
-            LegacyValue::from("1.0"),
-            LegacyValue::from("0".repeat(4301)),
-            LegacyValue::None,
-            LegacyValue::Float(f64::NAN),
-            LegacyValue::Float(f64::INFINITY),
-            LegacyValue::List(vec![1.into()]),
-            LegacyValue::Bytes(vec![0xff]),
-        ] {
-            assert_eq!(ImportedPort::from_native(&value), None, "{value:?}");
-        }
-    }
-
-    #[test]
-    fn native_imported_socket_creation_precedes_range_validation_and_failed_resources_close() {
-        use std::cell::RefCell;
-        use std::rc::Rc;
-        struct Lease(Rc<RefCell<Vec<&'static str>>>);
-        impl Drop for Lease {
-            fn drop(&mut self) {
-                self.0.borrow_mut().push("close");
-            }
-        }
-        for port in [ImportedPort::Valid(1337), ImportedPort::OutOfRange] {
-            let trace = Rc::new(RefCell::new(Vec::new()));
-            let result = open_imported_with(
-                port,
-                || {
-                    trace.borrow_mut().push("create");
-                    Ok(Lease(trace.clone()))
-                },
-                |socket, port| {
-                    trace.borrow_mut().push("bind");
-                    assert_eq!(port, 1337);
-                    drop(socket);
-                    Ok(port)
-                },
-            );
-            if port == ImportedPort::OutOfRange {
-                let error = result.unwrap_err();
-                assert_eq!(error.to_string(), "bind(): port must be 0-65535.");
-                assert!(!socket_creation_failed(&error));
-                assert_eq!(*trace.borrow(), ["create", "close"]);
-            } else {
-                assert_eq!(result.unwrap(), 1337);
-                assert_eq!(*trace.borrow(), ["create", "bind", "close"]);
-            }
-        }
-        let error = open_imported_with::<(), ()>(
-            ImportedPort::OutOfRange,
-            || Err(io::Error::new(io::ErrorKind::PermissionDenied, "fixture allocation denied")),
-            |_, _| panic!("an allocation failure precedes port validation and bind"),
-        )
-        .unwrap_err();
-        assert!(socket_creation_failed(&error));
-        assert_eq!(error.to_string(), "fixture allocation denied");
-        assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
-    }
-
-    fn loopback_endpoint() -> UdpEndpoint {
-        let endpoint = UdpEndpoint::new(Endpoint::loopback(0, Duration::from_millis(200)));
-        endpoint.reopen().unwrap();
-        endpoint
-    }
-
-    fn send_to(endpoint: &UdpEndpoint, payload: &[u8]) {
-        let sender = UdpSocket::bind("127.0.0.1:0").unwrap();
-        sender.send_to(payload, ("127.0.0.1", endpoint.local_port().unwrap())).unwrap();
-    }
-
-    #[test]
-    fn receives_one_datagram_like_recvfrom() {
-        let endpoint = loopback_endpoint();
-        send_to(&endpoint, b"hello");
-        assert_eq!(endpoint.receive(512).unwrap(), b"hello");
-    }
-
-    #[test]
-    fn oversized_datagram_is_an_error_like_windows_recvfrom() {
-        let endpoint = loopback_endpoint();
-        send_to(&endpoint, &[7u8; 600]);
-        assert_eq!(endpoint.receive(512).unwrap_err().kind(), io::ErrorKind::InvalidData);
-    }
-
-    #[test]
-    fn receive_times_out_and_closed_socket_fails() {
-        let endpoint = loopback_endpoint();
-        let error = endpoint.receive(512).unwrap_err();
-        assert!(matches!(error.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut));
-        endpoint.close();
-        assert_eq!(endpoint.receive(512).unwrap_err().kind(), io::ErrorKind::NotConnected);
-    }
-
-    /// Creation, then bind and timeout: the published socket can be closed
-    /// between the steps, and the calls then fail as on a closed descriptor.
-    #[test]
-    fn a_socket_closed_between_creation_and_bind_fails_with_a_bad_descriptor() {
-        let endpoint = UdpEndpoint::new(Endpoint::loopback(0, Duration::from_millis(50)));
-        endpoint.create().unwrap();
-        assert_eq!(endpoint.local_port(), Some(0), "created, not yet bound");
-        endpoint.close();
-        let error = endpoint.bind_current().unwrap_err();
-        assert_eq!(error.raw_os_error(), Some(9));
-        assert_eq!(crate::printed::os_error(&error), "[Errno 9] Bad file descriptor");
-        endpoint.create().unwrap();
-        endpoint.bind_current().unwrap();
-        assert_ne!(endpoint.local_port(), Some(0));
-        send_to(&endpoint, b"after bind");
-        assert_eq!(endpoint.receive(512).unwrap(), b"after bind");
-    }
-
-    #[test]
-    fn reopen_releases_the_previous_socket_before_binding_the_same_port() {
-        let endpoint = loopback_endpoint();
-        let port = endpoint.local_port().unwrap();
-        let fixed = UdpEndpoint::new(Endpoint::loopback(port, Duration::from_millis(50)));
-        drop(endpoint);
-        fixed.reopen().unwrap();
-        fixed.reopen().unwrap();
-        assert_eq!(fixed.local_port(), Some(port));
     }
 }

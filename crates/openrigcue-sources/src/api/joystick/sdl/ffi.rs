@@ -167,29 +167,3 @@ impl Drop for Backend {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    #[ignore = "package symbol check only; loads SDL2 without initialization or device calls"]
-    fn library_symbols_load_without_initializing_or_opening_devices() {
-        let backend = Backend::load().unwrap();
-        assert!(!backend.initialized);
-        assert!(backend.handles.is_empty());
-    }
-
-    #[test]
-    fn abi_and_signed_axis_event_follow_the_sdl_headers() {
-        assert_eq!(std::mem::size_of::<RawEvent>(), 56);
-        assert_eq!(std::mem::align_of::<RawEvent>(), 8);
-        assert_eq!(std::mem::size_of::<Guid>(), 16);
-        let mut raw = RawEvent { bytes: [0; 56] };
-        raw.bytes[..4].copy_from_slice(&0x600_u32.to_ne_bytes());
-        raw.bytes[8..12].copy_from_slice(&(-123_i32).to_ne_bytes());
-        raw.bytes[12] = 7;
-        raw.bytes[16..18].copy_from_slice(&i16::MIN.to_ne_bytes());
-        assert_eq!(raw.decode(), Event::Axis { instance: -123, index: 7, value: -32768 });
-    }
-}

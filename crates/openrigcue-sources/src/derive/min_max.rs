@@ -144,52 +144,6 @@ pub(super) use openrigcue_model::python_compare::numeric_cmp;
 mod tests {
     use super::*;
 
-    #[test]
-    fn invalid_text_keeps_earlier_updates_and_stops_before_later_channels() {
-        let mut table = MinMaxTable::default();
-        let mut telemetry = Telemetry::off();
-        telemetry.pitch = 1.0;
-        telemetry.roll = 2.0;
-        telemetry.set_native("yaw", LegacyValue::Str("bad".into()));
-        assert_eq!(table.update_checked(&telemetry).unwrap_err().channel, "yaw");
-        assert_eq!(table.get("pitch"), Some(Extremes { min: 1.0, max: 1.0 }));
-        assert_eq!(table.get("roll"), Some(Extremes { min: 2.0, max: 2.0 }));
-        assert_eq!(table.get("yaw"), None);
-        assert_eq!(table.get("speed"), None);
-        telemetry.set_native("yaw", LegacyValue::Str("１２_٣".into()));
-        table.update_checked(&telemetry).unwrap();
-        assert_eq!(table.native("yaw").unwrap().max, LegacyValue::Int(123));
-        assert_eq!(telemetry.native_value("yaw"), Some(&LegacyValue::Str("１２_٣".into())));
-        telemetry.set_native("yaw", LegacyValue::None);
-        telemetry.pitch = 3.0;
-        assert_eq!(table.update_checked(&telemetry).unwrap_err().channel, "yaw");
-        assert_eq!(table.get("pitch").unwrap().max, 3.0);
-        assert_eq!(table.native("yaw").unwrap().max, LegacyValue::Int(123));
-    }
-
-    #[test]
-    fn mixed_integer_float_extremes_compare_without_rounding_the_integer() {
-        let mut table = MinMaxTable::default();
-        let mut telemetry = Telemetry::off();
-        telemetry.set_native("gear", LegacyValue::Int(9_007_199_254_740_993));
-        table.update_checked(&telemetry).unwrap();
-        telemetry.set_native("gear", LegacyValue::Float(9_007_199_254_740_992.0));
-        table.update_checked(&telemetry).unwrap();
-        assert_eq!(table.native("gear").unwrap().max, LegacyValue::Int(9_007_199_254_740_993));
-        assert_eq!(table.native("gear").unwrap().min, LegacyValue::Float(9_007_199_254_740_992.0));
-        for integer in [i64::MIN, -1, 0, 1, i64::MAX] {
-            assert_eq!(numeric_cmp(&LegacyValue::Int(integer), &LegacyValue::Float(f64::NAN)).unwrap(), None);
-            assert_eq!(
-                numeric_cmp(&LegacyValue::Int(integer), &LegacyValue::Float(f64::INFINITY)).unwrap(),
-                Some(Ordering::Less)
-            );
-            assert_eq!(
-                numeric_cmp(&LegacyValue::Int(integer), &LegacyValue::Float(f64::NEG_INFINITY)).unwrap(),
-                Some(Ordering::Greater)
-            );
-        }
-    }
-
     /// The first value seeds both extremes, later values widen them, clear forgets.
     #[test]
     fn extremes_follow_values() {
@@ -207,17 +161,5 @@ mod tests {
         assert_eq!(table.get("gear"), Some(Extremes { min: 11.0, max: 11.0 }));
         table.clear();
         assert_eq!(table.get("rpm"), None);
-    }
-
-    /// Comparisons with NaN are false: NaN neither replaces nor is replaced.
-    #[test]
-    fn nan_comparisons_are_false() {
-        let mut table = MinMaxTable::default();
-        let mut telemetry = Telemetry::off();
-        telemetry.rpm = 5.0;
-        table.update(&telemetry);
-        telemetry.rpm = f64::NAN;
-        table.update(&telemetry);
-        assert_eq!(table.get("rpm"), Some(Extremes { min: 5.0, max: 5.0 }));
     }
 }

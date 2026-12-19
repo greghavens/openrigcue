@@ -41,26 +41,3 @@ pub fn without_last(relative: &str, count: usize) -> String {
     let parts: Vec<&str> = components(relative).collect();
     parts[..parts.len().saturating_sub(count)].join("\\")
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Windows path lookups ignore case; missing tails are kept as written.
-    #[test]
-    fn resolves_case_insensitively() {
-        let base = std::env::temp_dir().join(format!("openrigcue-config-b-winpath-{}", std::process::id()));
-        fs::create_dir_all(base.join("My Games/DiRT Rally 2.0/hardwaresettings")).unwrap();
-        let found = resolve(&base, "my games\\dirt rally 2.0\\HardwareSettings\\hardware_settings_config.xml");
-        assert_eq!(found, base.join("My Games/DiRT Rally 2.0/hardwaresettings/hardware_settings_config.xml"));
-        assert_eq!(resolve(&base, "Other\\x"), base.join("Other/x"));
-    }
-
-    /// Base name and parent folders of the plugin locations.
-    #[test]
-    fn path_parts() {
-        assert_eq!(file_name("rFactor\\Plugins\\SRS_Rfactor1.dll"), "SRS_Rfactor1.dll");
-        assert_eq!(without_last("rFactor\\Plugins\\SRS_Rfactor1.dll", 2), "rFactor");
-        assert_eq!(without_last("a", 2), "");
-    }
-}

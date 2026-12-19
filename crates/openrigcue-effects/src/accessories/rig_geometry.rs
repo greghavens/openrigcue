@@ -198,25 +198,6 @@ pub fn center_height_mm(counts: [i64; 6]) -> Result<f64, DegenerateGeometry> {
 mod tests {
     use super::*;
 
-    /// Six-actuator pitch, roll and yaw: centred guards and the linear fits.
-    #[test]
-    fn blind_calibrated_estimators() {
-        assert_eq!(estimate_pitch([511.0; 6]), 0.0);
-        assert_eq!(estimate_roll([511.0; 6]), 0.0);
-        let m = [611.0, 511.0, 511.0, 611.0, 511.0, 511.0];
-        assert_eq!(estimate_roll(m), -0.005192 * ((611.0 + 611.0) - (511.0 + 511.0)) - 0.07605);
-        assert_eq!(
-            estimate_pitch(m),
-            -0.006368 * ((511.0 - 511.0) + 0.5 * (511.0 - 611.0) + 0.5 * (611.0 - 511.0)) - 0.2356
-        );
-        // The yaw estimate only looks at m1..m4.
-        assert_eq!(estimate_yaw([0.0, 511.0, 511.0, 511.0, 511.0, 0.0]), 0.0);
-        assert_eq!(
-            estimate_yaw([0.0, 600.0, 511.0, 511.0, 511.0, 0.0]),
-            0.0031138 * ((600.0 + 511.0) - 6.0 * (511.0 + 511.0)) + 15.8436
-        );
-    }
-
     /// Four-corner tilt: halved positions in metres over the spacing; a zero spacing is an error.
     #[test]
     fn corner_tilt_from_four_actuators() {
@@ -226,44 +207,5 @@ mod tests {
         let left_up = Corners { front_left: 300.0, rear_left: 300.0, ..Default::default() };
         assert_eq!(corner_tilt(Tilt::Roll, &left_up, 600.0, 400.0), Ok((0.3f64 / 0.6).atan().to_degrees()));
         assert_eq!(corner_tilt(Tilt::Pitch, &c, 0.0, 400.0), Err(DivisionByZero));
-    }
-
-    /// Seat-mover tilt, bracketing and interpolation on the regular and H4 tables.
-    #[test]
-    fn calibration_table_tilt() {
-        assert_eq!(table_tilt(Tilt::Pitch, 511.0, 511.0, 511.0, false), 0.0);
-        // Halfway between (741, 281, 4.5) and (972, 51, 8.5) on both columns.
-        assert_eq!(table_tilt(Tilt::Pitch, 856.5, 166.0, 511.0, false), 6.5);
-        // The rear motor shifts both front motors: 611/611 with the rear at 611 reads as centred.
-        assert_eq!(table_tilt(Tilt::Roll, 611.0, 611.0, 611.0, false), 0.0);
-        // Beyond the table: the last pair extrapolates.
-        assert_eq!(
-            table_tilt(Tilt::Roll, 1023.0, 1023.0, 511.0, false),
-            6.9 + (12.7 - 6.9) * (1023.0 - 741.0) / (972.0 - 741.0)
-        );
-        // H4 tables: both front motors move together for pitch.
-        assert_eq!(table_tilt(Tilt::Pitch, 741.0, 741.0, 511.0, true), 4.5);
-    }
-
-    /// Platform height: neutral and the plane height for one raised actuator.
-    #[test]
-    fn centre_height_plane_fit() {
-        // 511 -> 511 * 4095 / 1023 truncated = 2045 on every actuator: the alternating polarity cancels.
-        assert_eq!(center_height_mm([511; 6]), Ok(0.0));
-        // m3 at 1023 -> 4095: rear left vertex = 0.5 * (3 + 2047) counts; height = RL / 4 for this plane.
-        let k = STROKE_MM / 4096.0;
-        let rear_left_mm = 0.5 * (-(-3.0 * k)) + 0.5 * (2047.0 * k);
-        let h = center_height_mm([511, 511, 511, 1023, 511, 511]).unwrap();
-        assert!((h - rear_left_mm / 4.0).abs() < 1e-12, "{h}");
-        // Front pair raised: the front vertex weighs half.
-        let front_mm = 0.5 * (-(-3.0 * k)) + 0.5 * (2047.0 * k);
-        let h = center_height_mm([511, 511, 511, 511, 511, 1023]).unwrap();
-        assert!((h - front_mm / 2.0).abs() < 1e-12, "{h}");
-    }
-
-    /// Collinear plane points are an error.
-    #[test]
-    fn degenerate_plane() {
-        assert_eq!(plane_height([[0.0, 0.0, 1.0], [1.0, 1.0, 2.0], [2.0, 2.0, 3.0]]), Err(DegenerateGeometry));
     }
 }

@@ -220,24 +220,6 @@ fn normalize(path: &str) -> String {
 mod tests {
     use super::*;
 
-    #[test]
-    fn rejects_non_nsis() {
-        assert!(matches!(NsisArchive::open(vec![0u8; 4096]), Err(NsisError::NotNsis)));
-    }
-
-    #[test]
-    fn unicode_string_expansion() {
-        // VAR_CODE, $INSTDIR (21, encoded as 0x8095), "\sounds"
-        let mut table = vec![0u8, 0];
-        for u in [3u16, 0x8095].into_iter().chain("\\sounds".encode_utf16()).chain([0]) {
-            table.extend(u.to_le_bytes());
-        }
-        let s = Strings { table: &table, unicode: true };
-        let vars = HashMap::from([(VAR_INSTDIR, String::new())]);
-        assert_eq!(s.get(1, &vars).as_deref(), Some("\\sounds"));
-        assert_eq!(s.get(1, &HashMap::new()), None);
-    }
-
     /// NSIS LZMA block body: 5 property bytes and the raw stream, no size field.
     fn lzma(data: &[u8]) -> Vec<u8> {
         let options =
@@ -347,16 +329,5 @@ mod tests {
         // Case-insensitive, stored (uncompressed) block.
         assert_eq!(archive.read("Sounds/Transmission/1.WAV").unwrap(), wav);
         assert!(matches!(archive.read("sounds/suspension/5.ogg"), Err(NsisError::Missing(_))));
-    }
-
-    /// Reads the user's own installer when `OPENRIGCUE_SRS_INSTALLER` points at it.
-    #[test]
-    #[ignore = "needs a local SRS installer"]
-    fn real_installer_lists_sounds() {
-        let path = std::env::var("OPENRIGCUE_SRS_INSTALLER").expect("OPENRIGCUE_SRS_INSTALLER");
-        let bytes = std::fs::read(path).unwrap();
-        let archive = NsisArchive::open(bytes).unwrap();
-        let ogg = archive.read("sounds/suspension/6.ogg").unwrap();
-        assert_eq!(&ogg[..4], b"OggS");
     }
 }

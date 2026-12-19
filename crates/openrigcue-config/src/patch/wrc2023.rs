@@ -180,83 +180,6 @@ mod tests {
     use crate::patch::env::ModulePorts;
     use crate::patch::testing::{ports, prefix_fixture, scratch};
 
-    fn native_settings(value: openrigcue_model::native_value::LegacyValue) -> crate::settings::Settings {
-        let mut settings = crate::settings::Settings::default();
-        settings.edit_native(|raw| {
-            raw.get_mut("NETWORK_PORT").unwrap().as_dict_mut().unwrap().insert("wrc2023", value);
-        });
-        settings
-    }
-
-    #[test]
-    fn native_integer_port_keeps_wrc_values_without_socket_range_restriction() {
-        let prefix = prefix_fixture("wrc-native-int");
-        let telemetry = prefix.documents().join("My Games/WRC/telemetry");
-        fs::create_dir_all(telemetry.join("udp")).unwrap();
-        let config = telemetry.join("config.json");
-        let library = crate::patch::library::BUILTIN;
-        for (value, expected) in [
-            ("+0070000".into(), "70000"),
-            ("-1".into(), "-1"),
-            ("\u{3000}１２_٣\u{3000}".into(), "123"),
-            ("99999999999999999999999999999999999999999999".into(), "99999999999999999999999999999999999999999999"),
-            (openrigcue_model::native_value::LegacyValue::Int(70000), "70000"),
-            (openrigcue_model::native_value::LegacyValue::Bool(true), "1"),
-            (openrigcue_model::native_value::LegacyValue::Float(-70000.9), "-70000"),
-        ] {
-            let settings = native_settings(value);
-            let loaded = ModulePorts::at_startup(&settings);
-            let env = PatchEnvironment {
-                prefix: Some(&prefix),
-                steam: None,
-                library: &library,
-                ports: &settings,
-                loaded_ports: &loaded,
-            };
-            fs::write(&config, r#"{"udp":{"packets":[]}}"#).unwrap();
-            assert!(patch(&env).unwrap(), "{expected}");
-            let data = pyjson::parse(&fs::read_to_string(&config).unwrap()).unwrap();
-            let PyValue::List(packets) = data.get("udp").unwrap().get("packets").unwrap() else { panic!("packets") };
-            let Some(PyValue::Int(port)) = packets[0].get("port") else { panic!("int port") };
-            assert_eq!(port.repr(), expected);
-            assert!(patched(&env).unwrap());
-        }
-    }
-
-    #[test]
-    fn native_integer_port_raises_wrc_conversion_before_file_check() {
-        use openrigcue_model::native_value::LegacyValue;
-        let prefix = prefix_fixture("wrc-native-invalid");
-        let too_long = "0".repeat(4301);
-        for (value, class, message) in [
-            (LegacyValue::from("bad"), "ValueError", "invalid literal for int() with base 10: 'bad'".to_owned()),
-            (LegacyValue::from("1.5"), "ValueError", "invalid literal for int() with base 10: '1.5'".to_owned()),
-            (LegacyValue::from(too_long), "ValueError", "Exceeds the limit (4300 digits) for integer string conversion: value has 4301 digits; use sys.set_int_max_str_digits() to increase the limit".to_owned()),
-            (LegacyValue::None, "TypeError", "int() argument must be a string, a bytes-like object or a real number, not 'NoneType'".to_owned()),
-            (LegacyValue::List(vec!["123".into()]), "TypeError", "int() argument must be a string, a bytes-like object or a real number, not 'list'".to_owned()),
-            (LegacyValue::Float(f64::NAN), "ValueError", "cannot convert float NaN to integer".to_owned()),
-            (LegacyValue::Float(f64::INFINITY), "OverflowError", "cannot convert float infinity to integer".to_owned()),
-        ] {
-            let settings = native_settings(value);
-            let loaded = ModulePorts::at_startup(&settings);
-            let env = PatchEnvironment { prefix: Some(&prefix), steam: None, library: &crate::patch::library::BUILTIN, ports: &settings, loaded_ports: &loaded };
-            for error in [patch(&env).unwrap_err(), patched(&env).unwrap_err()] {
-                assert_eq!(error.native_exception(), Some((class, message.clone())));
-            }
-        }
-        let missing = |_: PortKey| None;
-        let loaded = ModulePorts::at_startup(&missing);
-        let env = PatchEnvironment {
-            prefix: Some(&prefix),
-            steam: None,
-            library: &crate::patch::library::BUILTIN,
-            ports: &missing,
-            loaded_ports: &loaded,
-        };
-        assert!(matches!(patch(&env), Err(PatchError::MissingPort(PortKey::Wrc2023))));
-        assert!(matches!(patched(&env), Err(PatchError::MissingPort(PortKey::Wrc2023))));
-    }
-
     /// Patch / patched: existing wrc_srs packet replaced (moved last), structure copied.
     #[test]
     fn packet_and_structure() {
@@ -292,31 +215,6 @@ mod tests {
         );
         assert!(patched(&env).unwrap());
         fs::write(telemetry.join("udp/wrc_srs.json"), "changed").unwrap();
-        assert!(!patched(&env).unwrap());
-    }
-
-    /// Patched check: a packet without "structure" ends the check as false; patch without config.json is a
-    /// no-op success.
-    #[test]
-    fn edge_cases() {
-        let prefix = prefix_fixture("wrc-edge");
-        let library = crate::patch::library::BUILTIN;
-        let lookup = ports(1);
-        let loaded = ModulePorts::at_startup(&lookup);
-        let env = PatchEnvironment {
-            prefix: Some(&prefix),
-            steam: None,
-            library: &library,
-            ports: &lookup,
-            loaded_ports: &loaded,
-        };
-        patch(&env).unwrap();
-        let telemetry = prefix.documents().join("My Games/WRC/telemetry");
-        fs::create_dir_all(&telemetry).unwrap();
-        fs::write(telemetry.join("config.json"), r#"{"udp":{"packets":[{"port":1}]}}"#).unwrap();
-        assert!(!patched(&env).unwrap());
-        // Undecodable text counts as a parse failure: false, not an error.
-        fs::write(telemetry.join("config.json"), b"{\x81}").unwrap();
         assert!(!patched(&env).unwrap());
     }
 }

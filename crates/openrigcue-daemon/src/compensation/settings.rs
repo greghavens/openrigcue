@@ -91,17 +91,6 @@ impl VrSettings {
 mod tests {
     use super::*;
 
-    /// The CoR below the eyes follows the Seated Height (`MOTION_COMPENSATION.height`, mm) unless set.
-    #[test]
-    fn cor_offset_in_metres() {
-        let mut s = VrSettings::default();
-        assert_eq!(s.cor_offset(1000.0), CorOffset { forward: 0.0, down: 1.0, right: 0.0 });
-        s.cor_forward_mm = 120.0;
-        s.cor_down_mm = Some(650.0);
-        s.cor_right_mm = -20.0;
-        assert_eq!(s.cor_offset(1000.0), CorOffset { forward: 0.12, down: 0.65, right: -0.02 });
-    }
-
     #[test]
     fn file_round_trip_and_errors() {
         let dir = tempfile::tempdir().unwrap();

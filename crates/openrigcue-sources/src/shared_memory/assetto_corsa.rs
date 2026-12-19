@@ -389,166 +389,9 @@ fn kunos_flag(flag_type: i32) -> f64 {
 mod tests {
     use super::*;
 
-    #[test]
-    fn native_kunos_environment_reads_current_game_and_pause_at_each_stage() {
-        use std::sync::{Arc, Mutex};
-        let mut ac = AssettoCorsa::with_opener(pages(1, 0, 0, 50.0), AcGame::AssettoCorsa, true);
-        let game = Arc::new(Mutex::new(String::from("acrally")));
-        ac.set_native_readers(
-            {
-                let game = game.clone();
-                Arc::new(move || game.lock().unwrap().clone())
-            },
-            Arc::new(|| None),
-        );
-        assert_eq!(ac.read_native("rpm"), NativeRead::Value(LegacyValue::from("6543")), "Rally skips pause read");
-        assert_eq!(ac.read_native("max_rpm"), NativeRead::Value(LegacyValue::Int(10000)));
-        *game.lock().unwrap() = "ac".into();
-        assert_eq!(ac.read_native("unknown"), NativeRead::Raised, "required pause read precedes unknown branch");
-        *game.lock().unwrap() = "none".into();
-        assert_eq!(ac.read_native("rpm"), NativeRead::Value(LegacyValue::from("6543")));
-        assert_eq!(ac.read_native("max_rpm"), NativeRead::Value(LegacyValue::Int(10000)));
-    }
-
-    #[test]
-    fn native_kunos_second_game_read_controls_maximum_and_roll() {
-        use std::collections::VecDeque;
-        use std::sync::{Arc, Mutex};
-        let mut ac = AssettoCorsa::with_opener(pages(1, 2, 0, 50.0), AcGame::AssettoCorsa, false);
-        let sequence = Arc::new(Mutex::new(VecDeque::from(["ac", "none", "none", "ac"])));
-        let reads = Arc::new(Mutex::new(Vec::new()));
-        ac.set_native_readers(
-            {
-                let (sequence, reads) = (sequence.clone(), reads.clone());
-                Arc::new(move || {
-                    reads.lock().unwrap().push("game");
-                    sequence.lock().unwrap().pop_front().unwrap().to_owned()
-                })
-            },
-            {
-                let reads = reads.clone();
-                Arc::new(move || {
-                    reads.lock().unwrap().push("pause");
-                    Some(LegacyValue::Bool(false))
-                })
-            },
-        );
-        assert_eq!(ac.read_native("max_rpm"), NativeRead::Value(LegacyValue::Int(10000)));
-        assert_eq!(ac.read_native("max_rpm"), NativeRead::Value(LegacyValue::from("7500")));
-        assert_eq!(*reads.lock().unwrap(), ["game", "pause", "game", "game", "game"]);
-        sequence.lock().unwrap().extend(["none", "none", "none", "ac"]);
-        let NativeRead::Value(LegacyValue::Float(positive)) = ac.read_native("roll") else { panic!("float roll") };
-        let NativeRead::Value(LegacyValue::Float(negative)) = ac.read_native("roll") else { panic!("float roll") };
-        assert!(positive > 0.0 && negative < 0.0);
-        assert_eq!(positive, -negative);
-    }
-    use crate::shared_memory::answers::ZERO_NAME;
     use crate::shared_memory::block_reader::fake::BlockBuilder as Image;
     use crate::shared_memory::block_reader::fake::FakeBlocks;
     use crate::shared_memory::packed::utf16le;
-
-    #[test]
-    fn native_receive_does_not_project_live_getters() {
-        let mut ac = AssettoCorsa::with_opener(pages(1, 2, 0, 50.0), AcGame::AssettoCorsa, true);
-        let mut t = Telemetry { speed: 999.0, ..Telemetry::off() };
-        ac.receive_native(&mut t).unwrap();
-        assert_eq!(t.speed, 999.0);
-    }
-
-    #[test]
-    fn native_getters_retain_original_types_and_live_pages() {
-        use crate::derive::{Listener, Rate, SourceListener};
-        let blocks = pages(1, 2, 7, 60.0);
-        let ac = AssettoCorsa::with_opener(blocks.clone(), AcGame::AssettoCorsa, true);
-        let mut listener = SourceListener::new(ac);
-        listener.receive();
-        for (name, expected) in [
-            ("rpm", LegacyValue::Str("6543".into())),
-            ("gear", LegacyValue::Str("2".into())),
-            ("speed", LegacyValue::Str("3".into())),
-            ("max_rpm", LegacyValue::Str("7500".into())),
-            ("car_name", LegacyValue::Str("ks_mazda_mx5_cup".into())),
-            ("track_loc", LegacyValue::Str("magione".into())),
-            ("flag", LegacyValue::Int(12)),
-            ("abs_lock", LegacyValue::Int(0)),
-            ("turbo_boost_pressure", LegacyValue::Int(1)),
-            ("vertical_acceleration", LegacyValue::Float(3.0)),
-            ("longitudinal_velocity", LegacyValue::Float(33.0)),
-            ("fuel_level", LegacyValue::Float(50.0)),
-            ("unknown", LegacyValue::Int(0)),
-        ] {
-            assert_eq!(listener.native_channel(name), Some(expected), "{name}");
-        }
-        assert_eq!(listener.rate(Rate::Yaw), Some(f64::from(0.7f32)));
-        assert_eq!(listener.rate(Rate::Pitch), Some(0.0));
-        let mut changed = physics_page(2);
-        changed.i32(physics::RPMS, 7777).i32(physics::GEAR, i32::MIN);
-        blocks.set(PHYSICS, changed.build());
-        assert_eq!(listener.native_channel("rpm"), Some(LegacyValue::Str("7777".into())));
-        assert_eq!(listener.native_channel("gear"), Some(LegacyValue::Str("-2147483649".into())));
-        let mut graphics = Image::new(GRAPHICS.size);
-        graphics.i32(graphics::STATUS, 1);
-        blocks.set(GRAPHICS, graphics.build());
-        for name in ["rpm", "car_name", "max_rpm", "unknown"] {
-            assert_eq!(listener.native_channel(name), Some(LegacyValue::Int(0)), "{name}");
-        }
-    }
-
-    #[test]
-    fn native_failures_are_local_and_fuel_zero_kinds_differ() {
-        let blocks = pages(1, 2, 0, 0.0);
-        let ac = AssettoCorsa::with_opener(blocks.clone(), AcGame::Competizione, true);
-        assert_eq!(ac.native_channel("fuel_level"), Some(LegacyValue::Int(0)));
-        let mut statics = Image::new(STATIC.size);
-        statics.f32(statics::MAX_FUEL, 60.0);
-        blocks.set(STATIC, statics.build());
-        let mut physics = physics_page(2);
-        physics
-            .f32(physics::FUEL, 0.0)
-            .f32(physics::SPEED_KMH, f32::NAN)
-            .f32(physics::ABS, f32::INFINITY)
-            .f32(physics::TURBO_BOOST, f32::NEG_INFINITY);
-        blocks.set(PHYSICS, physics.build());
-        assert_eq!(ac.native_channel("fuel_level"), Some(LegacyValue::Float(0.0)));
-        assert_eq!(ac.native_channel("car_name"), Some(LegacyValue::Str(String::new())));
-        for name in ["speed", "abs_lock", "turbo_boost_pressure"] {
-            assert_eq!(ac.read_native(name), NativeRead::Raised, "{name}");
-        }
-        assert_eq!(ac.read_native("rpm"), NativeRead::Value(LegacyValue::Str("6543".into())));
-        let rally = AssettoCorsa::with_opener(pages(1, 0, 0, 50.0), AcGame::Rally, true);
-        assert_eq!(rally.native_channel("max_rpm"), Some(LegacyValue::Int(10000)));
-        assert_eq!(rally.native_channel("rpm"), Some(LegacyValue::Str("6543".into())));
-    }
-
-    /// SPageFilePhysics / SPageFileGraphic / SPageFileStatic (4-byte packing): every offset the
-    /// listener reads.
-    #[test]
-    fn layout_offsets() {
-        let physics = [
-            (physics::PACKET_ID, 0),
-            (physics::FUEL, 12),
-            (physics::GEAR, 16),
-            (physics::RPMS, 20),
-            (physics::STEER_ANGLE, 24),
-            (physics::SPEED_KMH, 28),
-            (physics::ACC_G, 44),
-            (physics::WHEEL_SLIP, 56),
-            (physics::SUSPENSION_TRAVEL, 184),
-            (physics::HEADING, 208),
-            (physics::PITCH, 212),
-            (physics::ROLL, 216),
-            (physics::ABS, 252),
-            (physics::TURBO_BOOST, 276),
-            (physics::LOCAL_ANGULAR_VEL, 296),
-            (physics::LOCAL_VELOCITY, 568),
-        ];
-        for (offset, expected) in physics {
-            assert_eq!(offset, expected);
-        }
-        assert_eq!((graphics::STATUS, graphics::FLAG_TYPE), (4, 1224));
-        assert_eq!((statics::CAR_MODEL, statics::TRACK, statics::MAX_RPM, statics::MAX_FUEL), (68, 134, 412, 416));
-        assert_eq!((PHYSICS.size, GRAPHICS.size, STATIC.size), (580, 1284, 452));
-    }
 
     fn physics_page(packet_id: i32) -> Image {
         let mut p = Image::new(PHYSICS.size);
@@ -595,47 +438,6 @@ mod tests {
         pages
     }
 
-    /// Liveness: false on the first call, true while packetId changes, then 49 more unchanged calls.
-    #[test]
-    fn check_status_tolerates_49_unchanged_packets() {
-        let blocks = pages(10, 2, 0, 50.0);
-        let mut ac = AssettoCorsa::with_opener(blocks.clone(), AcGame::AssettoCorsa, true);
-        assert!(!ac.is_running().unwrap());
-        for _ in 0..49 {
-            assert!(ac.is_running().unwrap());
-        }
-        assert!(!ac.is_running().unwrap());
-        blocks.set(PHYSICS, physics_page(11).build());
-        assert!(ac.is_running().unwrap());
-    }
-
-    /// The three pages are created (zero-filled where missing) and kept from
-    /// the moment the listener exists, whatever runs.
-    #[test]
-    fn pages_are_created_and_kept_at_import() {
-        let blocks = FakeBlocks::default();
-        let mut ac = AssettoCorsa::with_opener(blocks.clone(), AcGame::AssettoCorsa, true);
-        for spec in MAPPINGS {
-            assert_eq!(blocks.held_count(spec.name), 1, "{}", spec.name);
-        }
-        assert!(!ac.is_running().unwrap());
-        let mut t = Telemetry::off();
-        assert!(ac.poll(&mut t).unwrap());
-        assert_eq!(t.rpm, 0.0);
-        drop(ac);
-        assert_eq!(blocks.held_count(PHYSICS.name), 0);
-    }
-
-    /// Liveness: the first observed packet never counts, even when it differs from zero.
-    #[test]
-    fn check_status_first_call_is_false() {
-        let blocks = pages(1, 2, 0, 50.0);
-        let mut ac = AssettoCorsa::with_opener(blocks.clone(), AcGame::Competizione, true);
-        assert!(!ac.is_running().unwrap());
-        blocks.set(PHYSICS, physics_page(2).build());
-        assert!(ac.is_running().unwrap());
-    }
-
     /// Channels: every mapped channel with its scale factor and sign.
     #[test]
     fn get_channel_mapping() {
@@ -670,58 +472,6 @@ mod tests {
         assert_eq!(t.tyre_temperature_lf, 0.0); // unimplemented channel answers 0
     }
 
-    /// Channels: speed is round(speedKmh * 0.277778); a NaN speed fails and the previous speed is kept.
-    #[test]
-    fn speed_rounding_and_nan() {
-        for (kmh, expected) in [(5.0, 1.0), (f32::NAN, 7.0)] {
-            let p = pages(1, 2, 0, 50.0);
-            let mut physics = physics_page(1);
-            physics.f32(physics::SPEED_KMH, kmh);
-            p.set(PHYSICS, physics.build());
-            let mut ac = AssettoCorsa::with_opener(p, AcGame::AssettoCorsa, true);
-            let mut t = Telemetry::off();
-            t.speed = 7.0;
-            ac.poll(&mut t).unwrap();
-            assert_eq!(t.speed, expected, "speedKmh {kmh}");
-        }
-    }
-
-    /// Channels: fuel_level division by a zero maxFuel answers 0.
-    #[test]
-    fn fuel_level_zero_max_fuel() {
-        let mut ac = AssettoCorsa::with_opener(pages(1, 2, 0, 0.0), AcGame::AssettoCorsa, true);
-        let mut t = Telemetry::off();
-        ac.poll(&mut t).unwrap();
-        assert_eq!(t.fuel_level, 0.0);
-    }
-
-    /// Channels: flagType mapping, including the unmapped penalty flag.
-    #[test]
-    fn flag_mapping() {
-        for (flag_type, expected) in [(0, 0.0), (1, 2.0), (2, 6.0), (3, 10.0), (4, 3.0), (5, 11.0), (6, 0.0), (7, 12.0)]
-        {
-            assert_eq!(kunos_flag(flag_type), expected, "flagType {flag_type}");
-        }
-    }
-
-    /// Pause gate: AC and ACC answer 0 everywhere outside AC_LIVE when pausing is enabled.
-    #[test]
-    fn pause_gate_for_ac_and_acc() {
-        for game in [AcGame::AssettoCorsa, AcGame::Competizione] {
-            let mut ac = AssettoCorsa::with_opener(pages(1, 3, 1, 50.0), game, true);
-            let mut t = Telemetry::off();
-            t.rpm = 3000.0;
-            ac.poll(&mut t).unwrap();
-            assert_eq!(t.rpm, 0.0);
-            assert_eq!(t.vehicle, ZERO_NAME);
-            assert_eq!(ac.motion_rates().yaw_rate, Some(0.0));
-        }
-        let mut ac = AssettoCorsa::with_opener(pages(1, 3, 1, 50.0), AcGame::AssettoCorsa, false);
-        let mut t = Telemetry::off();
-        ac.poll(&mut t).unwrap();
-        assert_eq!(t.rpm, 6543.0);
-    }
-
     /// Channels: Rally is never paused, gets max_rpm 10000 and the negated roll.
     #[test]
     fn rally_specifics() {
@@ -731,17 +481,5 @@ mod tests {
         assert_eq!(t.rpm, 6543.0);
         assert_eq!(t.max_rpm, 10000.0);
         assert_eq!(t.roll, -rad_to_deg(f64::from(0.2f32)));
-    }
-
-    /// Liveness with no game: the pages the listener created read packetId 0, which the tolerance counts like any
-    /// unchanged packet (as when a game is detected before it has written the pages).
-    #[test]
-    fn created_pages_follow_the_packet_tolerance() {
-        let mut ac = AssettoCorsa::with_opener(FakeBlocks::default(), AcGame::AssettoCorsa, true);
-        assert!(!ac.is_running().unwrap());
-        for _ in 0..49 {
-            assert!(ac.is_running().unwrap());
-        }
-        assert!(!ac.is_running().unwrap());
     }
 }

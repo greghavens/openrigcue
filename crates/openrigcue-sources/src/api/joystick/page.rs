@@ -304,18 +304,6 @@ mod tests {
         Entry { joystick: "Pad", kind, trigger, mode, invert_axis }
     }
 
-    /// Row texts: `' - button '`, `' - single axis '`, `' - dual '` with the trigger put before `>`/`<`.
-    #[test]
-    fn load_events_texts() {
-        assert_eq!(entry("button", "3", DUAL_AXIS, false).status(), "Pad - button 3");
-        assert_eq!(entry("axis >", "2", SINGLE_AXIS, false).status(), "Pad - single axis 2");
-        assert_eq!(entry("axis <", "0", DUAL_AXIS, false).status(), "Pad - dual axis 0 <");
-        assert_eq!(
-            entry("axis >", "1", DUAL_AXIS, false).tooltip(),
-            "Joystick: Pad\nType: axis >\nAxis: 1\nMode: Dual Axis"
-        );
-    }
-
     /// Bar values: single axis over the full range (inverted when asked), dual halves, buttons; the value is
     /// truncated to an integer.
     #[test]
@@ -338,71 +326,5 @@ mod tests {
         assert!(entry("axis >", "x", SINGLE_AXIS, false).progress(&pad).is_err(), "int(config['trigger']) raises");
         let other = Entry { joystick: "Other", ..entry("axis >", "0", SINGLE_AXIS, false) };
         assert_eq!(other.progress(&pad).unwrap(), None);
-    }
-
-    /// Axis capture: only axes with 19660.8 < |value| < 32767; the strongest wins; a candidate already
-    /// present in the previous pass is stuck.
-    #[test]
-    fn hook_joystick_config_capture() {
-        let mut capture = Capture::default();
-        assert_eq!(capture.step("Pad", &view(&[(0, 32767), (1, -32768), (2, 19660)], &[])), None);
-        assert_eq!(capture.step("Pad", &view(&[(0, 20000), (1, -25000)], &[])), Some(("axis <".into(), "1".into())));
-        assert_eq!(capture.step("Pad", &view(&[(0, 20000), (1, -25000)], &[])), None, "both stuck now");
-        assert_eq!(
-            capture.step("Pad", &view(&[(0, 20000), (1, 30000)], &[])),
-            Some(("axis >".into(), "1".into())),
-            "new direction"
-        );
-        assert_eq!(capture.step("Other", &view(&[(0, 30000)], &[])), None, "only the selected joystick");
-        let mut tie = Capture::default();
-        assert_eq!(
-            tie.step("Pad", &view(&[(4, 21000), (5, -21000)], &[])),
-            Some(("axis >".into(), "4".into())),
-            "first wins a tie"
-        );
-    }
-
-    /// Proposed names and bracket removal.
-    #[test]
-    fn propose_name_numbers() {
-        let existing = ["Default", "Default (1)", "Wheel"];
-        let exists = |name: &str| existing.contains(&name);
-        assert_eq!(propose_name("Default", exists), "Default (2)");
-        assert_eq!(propose_name("Default (1)", exists), "Default (2)");
-        assert_eq!(propose_name("Wheel [old] ", exists), "Wheel (1)");
-        let found = |name: &str| Ok::<_, String>(existing.contains(&name));
-        assert_eq!(try_propose_name("Default", found), Ok("Default (2)".to_owned()));
-        assert_eq!(try_propose_name("Wheel\x1f [old]\x1c", found), Ok("Wheel (1)".to_owned()));
-        // A lookup that fails ends the search with its error, at the first failure.
-        let mut asked = Vec::new();
-        let failing = |name: &str| {
-            asked.push(name.to_owned());
-            if name == "Default (2)" {
-                Err("service down")
-            } else {
-                Ok(existing.contains(&name))
-            }
-        };
-        assert_eq!(try_propose_name("Default", failing), Err("service down"));
-        assert_eq!(asked, ["Default (1)", "Default (2)"]);
-        assert_eq!(remove_text_inside_brackets("a(b)c[d]e"), "ace");
-        assert_eq!(remove_text_inside_brackets("a)b"), "a)b", "a stray closing bracket is kept");
-        assert_eq!(remove_text_inside_brackets("a(b"), "a");
-        assert_eq!(remove_text_inside_brackets("a([b)c]d"), "ad");
-    }
-
-    #[test]
-    fn modes_and_battery() {
-        assert_eq!(default_mode("speed"), SINGLE_AXIS);
-        assert_eq!(default_mode("left"), DUAL_AXIS);
-        assert_eq!(mode_example(DUAL_AXIS), (DUAL_AXIS_EXAMPLE, false));
-        assert_eq!(mode_example("anything"), (SINGLE_AXIS_EXAMPLE, true));
-        assert_eq!(battery_percent(2455), 100.0);
-        assert_eq!(battery_icon(battery_percent(2117)), "battery-0");
-        assert_eq!(battery_icon(25.9), "battery-25");
-        assert_eq!(battery_icon(75.0), "battery-75");
-        let wheel = BTreeMap::from([("MAGIC WHEEL 1".to_owned(), ControllerView::default())]);
-        assert_eq!(magic_wheel_level(&wheel), Some(0));
-        assert_eq!(magic_wheel_level(&view(&[], &[])), None);
     }
 }

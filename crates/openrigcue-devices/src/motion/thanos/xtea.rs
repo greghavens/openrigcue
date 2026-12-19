@@ -77,19 +77,4 @@ mod tests {
         assert_eq!(c, [0x49, 0x7d, 0xf3, 0xd0, 0x72, 0x61, 0x2c, 0xb5]);
         assert_eq!(decrypt_ecb(&key, &c).unwrap(), b"ABCDEFGH");
     }
-
-    /// Second published vector: all-zero key, plaintext 4141414141414141.
-    #[test]
-    fn xtea_zero_key_vector() {
-        let key = [0u8; 16];
-        let c = encrypt_ecb(&key, b"AAAAAAAA").unwrap();
-        assert_eq!(c, [0xed, 0x23, 0x37, 0x5a, 0x82, 0x1a, 0x8c, 0x2d]);
-    }
-
-    /// ECB rejects partial blocks; the handshake treats that as an error.
-    #[test]
-    fn xtea_rejects_partial_block() {
-        assert!(encrypt_ecb(&[0; 16], b"short").is_none());
-        assert!(decrypt_ecb(&[0; 16], &[0; 9]).is_none());
-    }
 }

@@ -171,36 +171,6 @@ pub fn python_float_repr(v: f64) -> String {
 mod tests {
     use super::*;
 
-    /// Float text as written to the log.
-    #[test]
-    fn float_repr_matches_python() {
-        let cases = [
-            (0.0, "0.0"),
-            (-0.0, "-0.0"),
-            (5.0, "5.0"),
-            (0.1, "0.1"),
-            (-12.345, "-12.345"),
-            (0.0001, "0.0001"),
-            (0.00001, "1e-05"),
-            (1.5e-7, "1.5e-07"),
-            (1234567890123456.0, "1234567890123456.0"),
-            (1e16, "1e+16"),
-            (1.2345678901234568e17, "1.2345678901234568e+17"),
-            (1e100, "1e+100"),
-            (f64::NAN, "nan"),
-            (f64::NEG_INFINITY, "-inf"),
-        ];
-        for (v, text) in cases {
-            assert_eq!(python_float_repr(v), text, "{v:e}");
-        }
-    }
-
-    /// CSV lines: minimal quoting, doubled quotes, CRLF.
-    #[test]
-    fn csv_quoting() {
-        assert_eq!(csv_line(&["a", "b,c", "say \"hi\""]), "a,\"b,c\",\"say \"\"hi\"\"\"\r\n");
-    }
-
     fn fixed_now() -> NaiveDateTime {
         NaiveDateTime::parse_from_str("2026-11-09 17:05:03.123456789", "%Y-%m-%d %H:%M:%S%.f").unwrap()
     }

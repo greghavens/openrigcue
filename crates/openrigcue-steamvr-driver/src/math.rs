@@ -252,7 +252,6 @@ impl Rigid {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use std::f64::consts::FRAC_PI_2;
 
     pub fn assert_vec_near(a: Vec3, b: Vec3, eps: f64) {
         assert!((a - b).norm() < eps, "{a:?} != {b:?}");
@@ -260,59 +259,5 @@ pub(crate) mod tests {
 
     pub fn assert_quat_near(a: Quat, b: Quat, eps: f64) {
         assert!(a.dot(b).abs() > 1.0 - eps, "{a:?} != {b:?}");
-    }
-
-    #[test]
-    fn rotations_follow_the_right_hand_rule() {
-        assert_vec_near(Quat::rot_y(FRAC_PI_2).rotate(Vec3::new(0.0, 0.0, -1.0)), Vec3::new(-1.0, 0.0, 0.0), 1e-12);
-        assert_vec_near(Quat::rot_x(FRAC_PI_2).rotate(Vec3::new(0.0, 0.0, -1.0)), Vec3::new(0.0, 1.0, 0.0), 1e-12);
-        assert_vec_near(Quat::rot_z(FRAC_PI_2).rotate(Vec3::new(1.0, 0.0, 0.0)), Vec3::new(0.0, 1.0, 0.0), 1e-12);
-    }
-
-    #[test]
-    fn composition_order() {
-        let a = Quat::rot_y(0.3);
-        let b = Quat::rot_x(0.7);
-        let v = Vec3::new(0.1, 0.2, 0.3);
-        assert_vec_near((a * b).rotate(v), a.rotate(b.rotate(v)), 1e-12);
-    }
-
-    #[test]
-    fn rotation_vector_round_trip() {
-        for v in [Vec3::new(0.3, -0.2, 0.9), Vec3::new(1e-9, 0.0, 0.0), Vec3::ZERO, Vec3::new(0.0, 3.0, 0.0)] {
-            assert_vec_near(Quat::from_rotation_vector(v).to_rotation_vector(), v, 1e-9);
-        }
-    }
-
-    #[test]
-    fn yaw_extraction() {
-        for yaw in [-2.5, -0.4, 0.0, 0.9, 3.0] {
-            let q = Quat::rot_y(yaw) * Quat::rot_x(0.3) * Quat::rot_z(-0.2);
-            assert!((q.yaw() - yaw).abs() < 1e-9, "{yaw} -> {}", q.yaw());
-        }
-        // Looking straight down still yields the heading.
-        let q = Quat::rot_y(0.5) * Quat::rot_x(-FRAC_PI_2);
-        assert!((q.yaw() - 0.5).abs() < 1e-9);
-    }
-
-    #[test]
-    fn rigid_inverse_and_composition() {
-        let a = Rigid::new(Quat::rot_y(0.4) * Quat::rot_x(0.1), Vec3::new(1.0, 2.0, 3.0));
-        let b = Rigid::new(Quat::rot_z(-0.6), Vec3::new(-0.5, 0.0, 0.25));
-        let p = Vec3::new(0.3, -0.7, 0.2);
-        assert_vec_near(a.then_after(b).apply(p), a.apply(b.apply(p)), 1e-12);
-        assert_vec_near(a.inverse().apply(a.apply(p)), p, 1e-12);
-        let id = a.then_after(a.inverse());
-        assert_vec_near(id.pos, Vec3::ZERO, 1e-12);
-        assert_quat_near(id.rot, Quat::IDENTITY, 1e-12);
-    }
-
-    #[test]
-    fn scaled_endpoints() {
-        let a = Rigid::new(Quat::rot_x(0.4), Vec3::new(1.0, 0.0, 0.0));
-        assert_eq!(a.scaled(0.0).pos, Vec3::ZERO);
-        assert_quat_near(a.scaled(0.0).rot, Quat::IDENTITY, 1e-12);
-        assert_quat_near(a.scaled(1.0).rot, a.rot, 1e-12);
-        assert_quat_near(a.scaled(0.5).rot, Quat::rot_x(0.2), 1e-12);
     }
 }

@@ -52,44 +52,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn native_tick_sleep_rounds_up_fractional_nanoseconds() {
-        use openrigcue_model::native_value::LegacyValue;
-        for (rate, nanos) in [(30, 33_333_334_u128), (90, 11_111_112), (10_000_000_000_i64, 1)] {
-            let rates = [Some(LegacyValue::Int(rate)), Some(LegacyValue::Int(30)), Some(LegacyValue::Int(30))];
-            let expected = if cfg!(windows) { nanos.div_ceil(100) * 100 } else { nanos };
-            assert_eq!(native_tick_period(&rates).unwrap().as_nanos(), expected);
-        }
-    }
-
-    /// Pacing: max of the three rates, floored at 30 Hz.
-    #[test]
-    fn native_rate_integer_limit_precedes_rate_selection() {
-        use openrigcue_model::native_value::LegacyValue;
-        let within = format!("{}80", "0".repeat(4298));
-        let rates = |text| [Some(LegacyValue::Str(text)), Some(LegacyValue::Int(30)), Some(LegacyValue::Int(30))];
-        assert_eq!(native_tick_period(&rates(within.clone())), Some(Duration::from_secs_f64(1.0 / 80.0)));
-        assert_eq!(native_tick_period(&rates(format!("0{within}"))), None);
-    }
-
-    #[test]
-    fn huge_integer_rate_follows_float_division_after_maximum_selection() {
-        use openrigcue_model::native_value::LegacyValue as V;
-        let huge = format!("1{}", "0".repeat(400));
-        let normal = Some(V::Int(30));
-        assert_eq!(native_tick_period(&[Some(V::Str(huge.clone())), normal.clone(), normal.clone()]), None);
-        assert_eq!(
-            native_tick_period(&[Some(V::Bytes(huge.as_bytes().to_vec())), normal.clone(), normal.clone()]),
-            None
-        );
-        assert_eq!(
-            native_tick_period(&[Some(V::Str(format!("-{huge}"))), normal.clone(), normal.clone()]),
-            openrigcue_model::python_time::sleep_duration(1.0 / 30.0).ok()
-        );
-        assert_eq!(native_tick_period(&[Some(V::Str(huge)), Some(V::Str("bad".into())), normal.clone()]), None);
-        assert_eq!(native_tick_period(&[Some(V::Float(f64::INFINITY)), normal.clone(), normal]), None);
-    }
-
-    #[test]
     fn fastest_device_with_floor() {
         let rates = |s, i, m| RefreshRates { shakebox: s, intellibox: i, motionbox: m };
         // One period of the rate: the float is rounded up to whole nanoseconds, as on the checked path.

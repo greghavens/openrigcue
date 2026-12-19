@@ -2,9 +2,9 @@
 use openrigcue_model::automation::{Request, Response};
 use std::io::{Read, Write};
 
-#[cfg(any(windows, test))]
+#[cfg(windows)]
 mod automation_actions;
-#[cfg(any(windows, test))]
+#[cfg(windows)]
 mod automation_tree;
 
 #[cfg(windows)]

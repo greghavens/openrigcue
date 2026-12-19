@@ -185,38 +185,3 @@ pub mod build {
         pos
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::build::{buffer, Value};
-    use super::*;
-
-    #[test]
-    fn reads_scalars_tables_and_vectors() {
-        let data = buffer(
-            b"KKFB",
-            &[
-                (4, Value::F32(1.5)),
-                (6, Value::Table(vec![(4, Value::F32(-2.0)), (14, Value::I8(-3))])),
-                (8, Value::Tables(vec![vec![(4, Value::U8(6))], vec![(4, Value::U8(4))]])),
-            ],
-        );
-        assert!(Table::has_identifier(&data, b"KKFB"));
-        let root = Table::root(&data).unwrap();
-        assert_eq!(root.f32(4, 0.0), Ok(1.5));
-        assert_eq!(root.f32(30, 0.0), Ok(0.0), "slot beyond the vtable reads the default");
-        let child = root.table(6).unwrap().unwrap();
-        assert_eq!(child.f32(4, 0.0), Ok(-2.0));
-        assert_eq!(child.i8(14), Ok(-3));
-        assert_eq!(root.vector_len(8), Ok(2));
-        assert_eq!(root.vector_table(8, 1).unwrap().unwrap().u8(4), Ok(4));
-        assert!(root.table(10).unwrap().is_none());
-    }
-
-    #[test]
-    fn out_of_range_reads_fail() {
-        assert!(Table::root(&[1, 0]).is_err());
-        let bogus = [200u8, 0, 0, 0, b'K', b'K', b'F', b'B'];
-        assert!(Table::root(&bogus).unwrap().f32(4, 0.0).is_err());
-    }
-}

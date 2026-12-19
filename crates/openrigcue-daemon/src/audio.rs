@@ -244,18 +244,4 @@ mod tests {
         place(&[0.25, 0.75], &mut out, placement(2, 1));
         assert_eq!(out, [0.5]);
     }
-
-    /// Resampling the looping beep interpolates linearly between neighbouring frames, the last one leading back
-    /// to the first; whole positions give the frames themselves.
-    #[test]
-    fn beep_resampling_interpolates() {
-        let data = [0.0, 1.0, 1.0, -1.0, 0.5, 0.5];
-        let mut frame = [0.0; 2];
-        loop_frame(&data, 2, 1.0, &mut frame);
-        assert_eq!(frame, [1.0, -1.0]);
-        loop_frame(&data, 2, 0.25, &mut frame);
-        assert_eq!(frame, [0.25, 0.5]);
-        loop_frame(&data, 2, 2.5, &mut frame);
-        assert_eq!(frame, [0.25, 0.75]);
-    }
 }

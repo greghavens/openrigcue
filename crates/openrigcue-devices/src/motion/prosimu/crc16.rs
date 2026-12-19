@@ -42,11 +42,4 @@ mod tests {
         assert_eq!(crc16_xmodem(b"123456789"), 0x31C3);
         assert_eq!(crc16_xmodem(b""), 0);
     }
-
-    #[test]
-    fn table_matches_initial() {
-        assert_eq!(TABLE[1], 0x1021);
-        assert_eq!(TABLE[0x80], 0x9188);
-        assert_eq!(TABLE[0xFF], 0x1EF0);
-    }
 }

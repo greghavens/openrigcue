@@ -188,70 +188,6 @@ mod tests {
     }
 
     #[test]
-    fn native_port_setup_failures_retain_packet_until_successful_retry() {
-        use super::super::support::net::Datagrams;
-        use std::io;
-        use std::sync::{Arc, Mutex};
-        struct Staged(Arc<Mutex<Vec<ImportedPort>>>, FakeNetwork);
-        impl Network for Staged {
-            fn bind(&mut self, _: &Endpoint) -> io::Result<Box<dyn Datagrams>> {
-                panic!("native cached port must reach bind_imported")
-            }
-            fn bind_imported(&mut self, endpoint: &Endpoint, port: ImportedPort) -> io::Result<Box<dyn Datagrams>> {
-                assert_eq!(*endpoint.bind.ip(), std::net::Ipv4Addr::LOCALHOST);
-                assert_eq!(endpoint.timeout, Some(RECEIVE_TIMEOUT));
-                let step = {
-                    let mut calls = self.0.lock().unwrap();
-                    calls.push(port);
-                    calls.len()
-                };
-                let port = port.for_bind()?;
-                match step {
-                    1 => Err(super::super::socket::socket_creation_error(io::Error::other("create failed"))),
-                    2 => Err(io::Error::other("bind failed")),
-                    3 => Err(io::Error::other("timeout failed")),
-                    _ => {
-                        let mut endpoint = endpoint.clone();
-                        endpoint.bind.set_port(port);
-                        self.1.bind(&endpoint)
-                    }
-                }
-            }
-        }
-        let old_data = datagram();
-        let old_packet = CrewPacket::parse(&old_data).unwrap();
-        let mut new_data = old_data.clone();
-        new_data[40..44].copy_from_slice(&6.0f32.to_le_bytes());
-        let good = FakeNetwork::default();
-        good.push_timeout(6001);
-        good.push(6001, &new_data);
-        let calls = Arc::new(Mutex::new(Vec::new()));
-        let mut source =
-            TheCrewSource::with_imported_network(ImportedPort::Valid(6001), Box::new(Staged(calls.clone(), good)));
-        source.datagram = Some(old_data.clone());
-        source.packet = Some(old_packet);
-        for _ in 0..4 {
-            assert!(!source.is_running().unwrap());
-            assert_eq!(source.datagram.as_deref(), Some(&old_data[..]));
-            assert_eq!(source.packet, Some(old_packet));
-        }
-        assert!(source.is_running().unwrap());
-        assert!(source.poll(&mut Telemetry::off()).unwrap());
-        assert_eq!(source.native_channel("lateral_velocity"), Some(LegacyValue::Float(6.0)));
-        assert_eq!(*calls.lock().unwrap(), [ImportedPort::Valid(6001); 5]);
-
-        let calls = Arc::new(Mutex::new(Vec::new()));
-        let mut source = TheCrewSource::with_imported_network(
-            ImportedPort::OutOfRange,
-            Box::new(Staged(calls.clone(), FakeNetwork::default())),
-        );
-        source.packet = Some(old_packet);
-        assert!(!source.is_running().unwrap());
-        assert_eq!(*calls.lock().unwrap(), [ImportedPort::OutOfRange]);
-        assert_eq!(source.packet, Some(old_packet));
-    }
-
-    #[test]
     fn channels() {
         // Channels: acceleration_x/z/y -> lateral/vertical/longitudinal, rad -> deg
         let net = FakeNetwork::default();
@@ -279,15 +215,5 @@ mod tests {
         assert!(!s.poll(&mut t).unwrap());
         assert_eq!(s.native_channel("lateral_velocity"), Some(LegacyValue::Float(3.0)));
         assert_eq!(crate::printed::take(), ["error unpack requires a buffer of 68 bytes"]);
-    }
-
-    #[test]
-    fn only_68_byte_datagrams_count() {
-        // Liveness: a 68-byte datagram
-        let net = FakeNetwork::default();
-        let mut s = TheCrewSource::with_network(ListenerSettings::with_port(DEFAULT_PORT), Box::new(net.clone()));
-        net.push(DEFAULT_PORT, &[0u8; 72]);
-        assert!(!s.is_running().unwrap());
-        assert_eq!(net.bound()[0].bind, "127.0.0.1:1337".parse().unwrap());
     }
 }

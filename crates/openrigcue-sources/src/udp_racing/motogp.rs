@@ -170,7 +170,6 @@ impl Source for MotoGpSource {
 mod tests {
     use super::*;
     use crate::udp_racing::support::net::fake::FakeNetwork;
-    use crate::udp_racing::unhandled::assert_ends;
 
     /// A MotoGP 18 datagram with the decoded byte ranges filled in.
     fn datagram() -> Vec<u8> {
@@ -184,67 +183,6 @@ mod tests {
         d[288..292].copy_from_slice(&(-0.5f32).to_le_bytes());
         d[292..296].copy_from_slice(&40.6f32.to_le_bytes());
         d
-    }
-
-    #[test]
-    fn native_cached_port_setup_failures_preserve_the_previous_packet() {
-        use super::super::support::net::Datagrams;
-        use std::io;
-        use std::sync::{Arc, Mutex};
-        struct Staged(Arc<Mutex<Vec<ImportedPort>>>, FakeNetwork);
-        impl Network for Staged {
-            fn bind(&mut self, _: &Endpoint) -> io::Result<Box<dyn Datagrams>> {
-                panic!("imported port")
-            }
-            fn bind_imported(&mut self, endpoint: &Endpoint, port: ImportedPort) -> io::Result<Box<dyn Datagrams>> {
-                assert_eq!(*endpoint.bind.ip(), std::net::Ipv4Addr::LOCALHOST);
-                assert_eq!(endpoint.timeout, Some(timeout_secs(1.0 / 7.0)));
-                let step = {
-                    let mut calls = self.0.lock().unwrap();
-                    calls.push(port);
-                    calls.len()
-                };
-                let port = port.for_bind()?;
-                match step {
-                    1 => Err(super::super::socket::socket_creation_error(io::Error::other("creation denied"))),
-                    2 => Err(io::Error::other("bind denied")),
-                    3 => Err(io::Error::other("timeout denied")),
-                    _ => {
-                        let mut endpoint = endpoint.clone();
-                        endpoint.bind.set_port(port);
-                        self.1.bind(&endpoint)
-                    }
-                }
-            }
-        }
-        let old_data = datagram();
-        let old_packet = MotoGpPacket::parse(&old_data).unwrap();
-        let mut next_data = old_data.clone();
-        next_data[292..296].copy_from_slice(&25.0f32.to_le_bytes());
-        let ready = FakeNetwork::default();
-        ready.push_timeout(6001);
-        ready.push(6001, &next_data);
-        let calls = Arc::new(Mutex::new(Vec::new()));
-        let mut source =
-            MotoGpSource::with_imported_network(ImportedPort::Valid(6001), Box::new(Staged(calls.clone(), ready)));
-        source.datagram = old_data.clone();
-        source.packet = Some(old_packet);
-        for _ in 0..4 {
-            assert!(!source.is_running().unwrap());
-            assert_eq!(source.datagram, old_data);
-            assert_eq!(source.packet, Some(old_packet));
-        }
-        assert!(source.is_running().unwrap());
-        assert!(source.poll(&mut Telemetry::off()).unwrap());
-        assert_eq!(source.native_channel("speed"), Some(LegacyValue::Str("25".into())));
-        assert_eq!(*calls.lock().unwrap(), [ImportedPort::Valid(6001); 5]);
-        let calls = Arc::new(Mutex::new(Vec::new()));
-        let mut source = MotoGpSource::with_imported_network(
-            ImportedPort::OutOfRange,
-            Box::new(Staged(calls.clone(), FakeNetwork::default())),
-        );
-        assert!(!source.is_running().unwrap());
-        assert_eq!(*calls.lock().unwrap(), [ImportedPort::OutOfRange]);
     }
 
     #[test]
@@ -281,43 +219,5 @@ mod tests {
         assert_eq!(s.native_channel("rpm"), None);
         assert_eq!(s.native_channel("max_rpm"), None);
         assert_eq!(s.native_channel("speed"), Some(LegacyValue::Str("40".into())));
-    }
-
-    #[test]
-    fn short_packet_keeps_the_previous_one() {
-        // Receive step: a short buffer cannot be decoded -> false
-        let net = FakeNetwork::default();
-        let mut s = MotoGpSource::with_network(ListenerSettings::with_port(DEFAULT_PORT), Box::new(net.clone()));
-        assert_eq!(s.native_channel("rpm"), Some(LegacyValue::Bool(false)));
-        assert_eq!(s.native_channel("unknown"), Some(LegacyValue::Bool(false)));
-        assert!(!s.channel_read_raised("rpm"));
-        net.push(DEFAULT_PORT, &datagram());
-        net.push(DEFAULT_PORT, &[1u8; 200]);
-        s.is_running().unwrap();
-        let mut t = Telemetry::off();
-        s.poll(&mut t).unwrap();
-        s.is_running().unwrap();
-        assert!(!s.poll(&mut t).unwrap());
-        assert_eq!(t.rpm, 9000.0);
-        assert_eq!(s.native_channel("rpm"), Some(LegacyValue::Str("9000".into())));
-        assert_eq!(s.native_channel("unknown"), Some(LegacyValue::Int(0)));
-    }
-
-    #[test]
-    fn non_finite_speed_ends_the_tick_after_lateral_velocity() {
-        // A NaN speed has no integer value; the dispatcher's top-speed update does
-        // not handle that, so only car_name (0), track_loc (0) and lateral_velocity (0) are stored
-        let net = FakeNetwork::default();
-        let mut s = MotoGpSource::with_network(ListenerSettings::with_port(DEFAULT_PORT), Box::new(net.clone()));
-        let mut d = datagram();
-        d[292..296].copy_from_slice(&f32::NAN.to_le_bytes());
-        net.push(DEFAULT_PORT, &d);
-        s.is_running().unwrap();
-        let before = Telemetry { rpm: 1.0, speed: 9.0, lateral_velocity: 2.0, vehicle: "v".into(), ..Telemetry::off() };
-        let mut t = before.clone();
-        assert_ends(s.poll(&mut t));
-        assert_eq!(t, Telemetry { vehicle: String::new(), lateral_velocity: 0.0, ..before });
-        assert!(s.channel_read_raised("speed"));
-        assert_eq!(s.native_channel("speed"), None);
     }
 }

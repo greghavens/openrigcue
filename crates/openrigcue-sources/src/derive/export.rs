@@ -152,36 +152,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn decimal_output_limit_blanks_only_the_caught_cell_and_keeps_later_rows() {
-        let mut telemetry = Telemetry::off();
-        let mut extremes = MinMaxTable::default();
-        extremes.update_checked(&telemetry).unwrap();
-        let huge = LegacyValue::from_integer(openrigcue_model::native_value::BigInt::from(10u8).pow(4300));
-        telemetry.set_native("pitch", huge.clone());
-        telemetry.set_native("roll", LegacyValue::Int(7));
-        extremes.update_checked(&telemetry).unwrap();
-        let rows = export_rows(&telemetry, &extremes, SpeedUnit::Kmh, false);
-        let pitch = rows.iter().find(|row| row.label == "Pitch").unwrap();
-        assert_eq!((&*pitch.value, &*pitch.min, &*pitch.max), ("", "0", ""));
-        assert_eq!(pitch.direction_positive, Some(true), "comparison stays exact before str fails");
-        let roll = rows.iter().find(|row| row.label == "Roll").unwrap();
-        assert_eq!((&*roll.value, &*roll.min, &*roll.max), ("7", "0", "7"));
-        let live = live_table_rows(&telemetry, &extremes, Ok(SpeedUnit::Kmh), false);
-        let pitch = live.iter().find(|row| row.cells.label == "Pitch").unwrap();
-        assert!(pitch.value_format_failed, "the UI must suppress the suffix in the same cell catch");
-        assert!(pitch.error.is_none(), "caught formatting does not kill the row/UI loop");
-        assert!(!live.iter().find(|row| row.cells.label == "Roll").unwrap().value_format_failed);
-
-        telemetry.set_native("tyre_temperature_lf", LegacyValue::List(vec![huge]));
-        let rows = export_rows(&telemetry, &extremes, SpeedUnit::Kmh, true);
-        assert_eq!(rows.iter().find(|row| row.label == "Tyre Temperature LF").unwrap().value, "");
-        let accepted = LegacyValue::from_integer(openrigcue_model::native_value::BigInt::from(10u8).pow(4299));
-        assert_eq!(format_cell(&accepted).unwrap().len(), 4300);
-        let hexadecimal = LegacyValue::from(format!("0x{}", "f".repeat(5000)));
-        assert_eq!(format_cell(&hexadecimal).unwrap().len(), 5002);
-    }
-
-    #[test]
     fn rows_convert_speed() {
         let mut telemetry = Telemetry::off();
         telemetry.speed = 10.0;

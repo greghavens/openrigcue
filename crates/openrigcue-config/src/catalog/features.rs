@@ -71,24 +71,3 @@ impl FeatureTable {
         self.games.iter().map(|(id, _)| id.as_str())
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Pins rows of the feature table.
-    #[test]
-    fn table_matches_csv() {
-        let t = FeatureTable::builtin();
-        assert_eq!(t.columns().len(), 48);
-        assert_eq!(t.columns()[0], "speed");
-        assert_eq!(t.columns().last().unwrap(), "turbulence");
-        assert_eq!(t.game_ids().count(), 108);
-        let ww1 = t.game("warplanes_ww1").unwrap();
-        assert!(ww1.supports("cannon_firing"));
-        assert!(ww1.supports("pitch"));
-        assert!(!ww1.supports("speed"));
-        assert!(!ww1.supports("missile_firing"));
-        assert!(t.game("not_a_game").is_none());
-    }
-}

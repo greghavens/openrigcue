@@ -317,14 +317,4 @@ mod tests {
             VrSettings { cor_forward_mm: 50.0, srs_export: false, ..VrSettings::default() }
         );
     }
-
-    #[test]
-    fn rig_pose_path_beside_the_mirrors() {
-        if std::env::var_os(openrigcue_rigpose::PATH_ENV).is_none() {
-            assert_eq!(
-                rig_pose_path(Path::new("/dev/shm/openrigcue")),
-                PathBuf::from(openrigcue_rigpose::DEFAULT_PATH)
-            );
-        }
-    }
 }

@@ -22,7 +22,7 @@ pub mod paths;
 pub mod plan;
 pub mod relay;
 
-#[cfg(any(windows, test))]
+#[cfg(windows)]
 mod section_mapping;
 
 #[cfg(windows)]

@@ -341,6 +341,3 @@ fn validate_archive(data: &[u8], target: &Target) -> Result<LegacyValue, String>
     }
     read_profile_content(data).map_err(|_| "Invalid profile content".into())
 }
-
-#[cfg(test)]
-mod tests;

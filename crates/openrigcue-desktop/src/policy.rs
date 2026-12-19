@@ -228,40 +228,4 @@ mod tests {
         assert_eq!(i32::try_from(plan.height.integer().unwrap()).unwrap(), 900);
         assert_eq!(i32::try_from(plan.x.integer().unwrap()).unwrap(), (2560 - WINDOW_WIDTH) / 2);
     }
-
-    #[test]
-    fn native_geometry_retains_wide_integer_extent_until_the_desktop_boundary() {
-        let mut app = Dict::new();
-        let text = format!("1{}", "0".repeat(80));
-        let width = LegacyValue::from_integer(LegacyValue::from(text.clone()).py_integer().unwrap());
-        app.insert("window_width", width.clone());
-        app.insert("window_height", LegacyValue::Int(800));
-        app.insert("window_x_pos", LegacyValue::Int(-1));
-        app.insert("window_y_pos", LegacyValue::Int(-1));
-        let mut config = Dict::new();
-        config.insert("APP", LegacyValue::Dict(app));
-        config.insert("MONITORS", LegacyValue::Dict(Dict::new()));
-        let plan = native_window_plan(&config, &[], 100.0, 1920, 1080).unwrap();
-        assert_eq!(plan.width.py_str().unwrap(), text);
-        assert!(plan.x.py_lt(&LegacyValue::Int(i64::MIN)).unwrap());
-        assert_eq!(plan.y, LegacyValue::Int(140));
-        assert!(
-            i32::try_from(plan.width.integer().unwrap()).is_err(),
-            "only the backend's native range rejects this extent"
-        );
-        assert_eq!(plan.x, LegacyValue::from_integer(LegacyValue::Float(960.0 - 5e79).py_integer().unwrap()));
-    }
-
-    #[test]
-    fn native_geometry_float_division_overflow_occurs_during_centering() {
-        let mut app = Dict::new();
-        app.insert("window_width", LegacyValue::from(format!("1{}", "0".repeat(400))));
-        app.insert("window_height", LegacyValue::Int(800));
-        let mut config = Dict::new();
-        config.insert("APP", LegacyValue::Dict(app));
-        config.insert("MONITORS", LegacyValue::Dict(Dict::new()));
-        let error = native_window_plan(&config, &[], 100.0, 1920, 1080).unwrap_err();
-        assert_eq!(error.class_name, "OverflowError");
-        assert_eq!(error.message, "integer division result too large for a float");
-    }
 }

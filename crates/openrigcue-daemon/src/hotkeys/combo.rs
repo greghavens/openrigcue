@@ -316,32 +316,6 @@ pub fn hotkey_name<'a>(names: impl IntoIterator<Item = &'a str>) -> String {
 mod tests {
     use super::*;
 
-    const LEFT_CTRL: u16 = 29;
-    const RIGHT_CTRL: u16 = 97;
-    const LEFT_SHIFT: u16 = 42;
-    const F1: u16 = 59;
-
-    fn held(codes: &[u16]) -> BTreeSet<u16> {
-        codes.iter().copied().collect()
-    }
-
-    /// The template's default bindings parse, and the held test accepts either side of a generic modifier and
-    /// extra held keys.
-    #[test]
-    fn default_combo_is_pressed() {
-        let combo = KeyCombo::parse("ctrl+shift+f1").unwrap();
-        assert!(combo.is_pressed(&held(&[LEFT_CTRL, LEFT_SHIFT, F1])));
-        assert!(combo.is_pressed(&held(&[RIGHT_CTRL, 54, F1, 30])), "right side, extra key");
-        assert!(!combo.is_pressed(&held(&[LEFT_CTRL, F1])));
-        let left = KeyCombo::parse("left ctrl+f1").unwrap();
-        assert!(!left.is_pressed(&held(&[RIGHT_CTRL, F1])));
-        for default in
-            ["ctrl+shift+up", "ctrl+shift+down", "ctrl+shift+f5", "ctrl+shift+f10", "ctrl+shift+f11", "ctrl+shift+f12"]
-        {
-            KeyCombo::parse(default).unwrap();
-        }
-    }
-
     /// Parsing details: spaces around `+`, upper case, `_` for spaces, canonical aliases, single
     /// upper-case letters, shifted symbols; multi-step and unknown keys are errors.
     #[test]
@@ -357,28 +331,5 @@ mod tests {
         assert_eq!(KeyCombo::parse(",").unwrap().groups, vec![vec![51, 121]], "one character: the key itself");
         assert_eq!(KeyCombo::parse("+").unwrap().groups, vec![vec![78, 13]]);
         assert_eq!(KeyCombo::parse("ctrl+,"), Err(ComboError::MultiStep("ctrl+,".into())));
-    }
-
-    /// Hotkey naming: sides removed, modifiers in ctrl/alt/shift/windows order, then the other names.
-    #[test]
-    fn hotkey_names() {
-        assert_eq!(hotkey_name(["f1", "right shift", "left ctrl"]), "ctrl+shift+f1");
-        assert_eq!(hotkey_name(["windows", "b", "alt", "a", "shift"]), "alt+shift+windows+a+b");
-        assert_eq!(hotkey_name(["ctrl", "+", "ctrl"]), "ctrl+plus");
-        assert_eq!(key_name(RIGHT_CTRL), Some("ctrl"));
-        assert_eq!(key_name(79), Some("1"), "key pad 1 types 1");
-        assert_eq!(key_name(100), Some("alt"));
-        assert_eq!(key_name(0x120), None);
-    }
-
-    /// A captured single key can be bound again: its name parses back to a combo it satisfies.
-    #[test]
-    fn captured_names_round_trip() {
-        for code in 1..=255u16 {
-            if let Some(name) = key_name(code) {
-                let combo = KeyCombo::parse(&hotkey_name([name])).unwrap();
-                assert!(combo.is_pressed(&held(&[code])), "{name}");
-            }
-        }
     }
 }

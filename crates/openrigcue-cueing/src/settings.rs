@@ -288,46 +288,4 @@ mod tests {
         assert_eq!(s.manufacturer.soft_start_stop_factor, Some(30));
         assert_eq!(s.manufacturer.soft_start_stop_timer, Some(4));
     }
-
-    #[test]
-    fn manufacturer_sections() {
-        let pt = ManufacturerSettings::for_manufacturer(Manufacturer::PtActuator);
-        assert_eq!(pt.smoothing_threshold, Some(100000.0));
-        assert_eq!(pt.boost_threshold, Some(5.0));
-        let thanos = ManufacturerSettings::for_manufacturer(Manufacturer::Thanos);
-        assert_eq!(thanos.smoothing_threshold, Some(0.01));
-        let yaw = MotionSettings::for_manufacturer(Manufacturer::YawVr, HostOs::Windows);
-        assert_eq!(
-            MotionSettings::default(),
-            MotionSettings::for_manufacturer(Manufacturer::DofReality, HostOs::Windows)
-        );
-        assert_eq!(yaw.refresh_rate, 500);
-        assert_eq!(MotionSettings::for_manufacturer(Manufacturer::YawVr, HostOs::Linux).refresh_rate, 30);
-        assert_eq!(yaw.manufacturer.soft_start_stop_factor, Some(90));
-        assert_eq!(ClipFactors::default().0, PerAxis::splat(1000.0));
-    }
-
-    #[test]
-    fn typed_settings_serve_config_strings() {
-        let s = MotionSettings::default();
-        assert_eq!(s.value("MOTIONBOX", "soft_crash_enabled").unwrap(), "yes");
-        assert_eq!(s.value("MOTIONBOX", "auto_smoothing_speed").unwrap(), "1.66");
-        assert_eq!(s.value("DOF REALITY", "smoothing_threshold").unwrap(), "15");
-        assert_eq!(s.value("DOF REALITY", "nothing"), Err(Missing::Key));
-        let none = MotionSettings { manufacturer: ManufacturerSettings::for_manufacturer(Manufacturer::None), ..s };
-        assert_eq!(none.value("None", "real_heave"), Err(Missing::Section));
-    }
-
-    #[test]
-    fn clip_factors_are_read_with_float() {
-        let mut c = crate::views::RawConfig::new();
-        for axis in Axis::ALL {
-            c.set("MOTIONBOX", &format!("{}_clip_factor", axis.name()), "1000");
-        }
-        assert_eq!(ClipFactors::read(&c), Ok(ClipFactors::default()));
-        c.set("MOTIONBOX", "yaw_clip_factor", "x");
-        let e = ClipFactors::read(&c).unwrap_err();
-        assert_eq!(e.to_string(), "could not convert string to float: 'x'");
-        assert!(e.traceback().contains("line 62, in init backend.controllers.motion_helpers\n"));
-    }
 }

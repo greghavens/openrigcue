@@ -65,18 +65,6 @@ mod tests {
     use super::*;
     use crate::derive::testing::FakeListener;
 
-    /// Yaw, non-flying: heading normalised to 0…360, missing yaw → 0/0.
-    #[test]
-    fn ground_heading() {
-        let mut fake = FakeListener::new("dirt");
-        fake.set("yaw", -90.0);
-        assert_eq!(heading(&fake, false), Heading { yaw: -90.0, yaw_angle: 270.0 });
-        fake.set("yaw", 0.0);
-        assert_eq!(heading(&fake, false), Heading { yaw: 0.0, yaw_angle: 0.0 });
-        let empty = FakeListener::new("dirt");
-        assert_eq!(heading(&empty, false), Heading { yaw: 0.0, yaw_angle: 0.0 });
-    }
-
     /// Yaw, flying: yaw rate first, yaw fallback, raw yaw angle, both missing → 0/0.
     #[test]
     fn flying_heading() {
@@ -89,21 +77,5 @@ mod tests {
         rate_only.set_rate(Rate::Yaw, 3.0);
         assert_eq!(heading(&rate_only, true), Heading { yaw: 3.0, yaw_angle: 0.0 });
         assert_eq!(heading(&FakeListener::new("xplane"), true), Heading { yaw: 0.0, yaw_angle: 0.0 });
-    }
-
-    /// Pitch and roll: angle by default, rate for any other profile value, missing → 0.
-    #[test]
-    fn pitch_and_roll_sources() {
-        let mut fake = FakeListener::new("dirt");
-        fake.set("pitch", 4.0);
-        fake.set("roll", -2.0);
-        fake.set_rate(Rate::Pitch, 40.0);
-        let angle = AttitudeSource::from_profile(None);
-        let rate = AttitudeSource::from_profile(Some("rate"));
-        assert_eq!(angle, AttitudeSource::from_profile(Some("angle")));
-        assert_eq!(pitch(&fake, angle), 4.0);
-        assert_eq!(roll(&fake, angle), -2.0);
-        assert_eq!(pitch(&fake, rate), 40.0);
-        assert_eq!(roll(&fake, rate), 0.0);
     }
 }

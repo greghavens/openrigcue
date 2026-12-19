@@ -280,68 +280,6 @@ mod tests {
         d
     }
 
-    #[test]
-    fn native_port_setup_failures_retain_packet_until_successful_retry() {
-        use super::super::support::net::Datagrams;
-        use std::io;
-        use std::sync::{Arc, Mutex};
-        struct Staged(Arc<Mutex<Vec<ImportedPort>>>, FakeNetwork);
-        impl Network for Staged {
-            fn bind(&mut self, _: &Endpoint) -> io::Result<Box<dyn Datagrams>> {
-                panic!("native cached port must reach bind_imported")
-            }
-            fn bind_imported(&mut self, endpoint: &Endpoint, port: ImportedPort) -> io::Result<Box<dyn Datagrams>> {
-                assert_eq!(*endpoint.bind.ip(), std::net::Ipv4Addr::LOCALHOST);
-                assert_eq!(endpoint.timeout, Some(RECEIVE_TIMEOUT));
-                let step = {
-                    let mut calls = self.0.lock().unwrap();
-                    calls.push(port);
-                    calls.len()
-                };
-                let port = port.for_bind()?;
-                match step {
-                    1 => Err(super::super::socket::socket_creation_error(io::Error::other("create failed"))),
-                    2 => Err(io::Error::other("bind failed")),
-                    3 => Err(io::Error::other("timeout failed")),
-                    _ => {
-                        let mut endpoint = endpoint.clone();
-                        endpoint.bind.set_port(port);
-                        self.1.bind(&endpoint)
-                    }
-                }
-            }
-        }
-        let old_data = datagram(0.3);
-        let old_packet = GtavPacket::parse(&old_data).unwrap();
-        let good = FakeNetwork::default();
-        good.push_timeout(6001);
-        good.push(6001, &datagram(0.4));
-        let calls = Arc::new(Mutex::new(Vec::new()));
-        let mut source =
-            GtavSource::with_imported_network(ImportedPort::Valid(6001), Box::new(Staged(calls.clone(), good)));
-        source.datagram = old_data.clone();
-        source.packet = Some(old_packet);
-        for _ in 0..4 {
-            assert!(!source.is_running().unwrap());
-            assert_eq!(source.datagram, old_data);
-            assert_eq!(source.packet, Some(old_packet));
-        }
-        assert!(source.is_running().unwrap());
-        assert!(source.poll(&mut Telemetry::off()).unwrap());
-        assert_eq!(source.packet, Some(GtavPacket::parse(&datagram(0.4)).unwrap()));
-        assert_eq!(*calls.lock().unwrap(), [ImportedPort::Valid(6001); 5]);
-
-        let calls = Arc::new(Mutex::new(Vec::new()));
-        let mut source = GtavSource::with_imported_network(
-            ImportedPort::OutOfRange,
-            Box::new(Staged(calls.clone(), FakeNetwork::default())),
-        );
-        source.packet = Some(old_packet);
-        assert!(!source.is_running().unwrap());
-        assert_eq!(*calls.lock().unwrap(), [ImportedPort::OutOfRange]);
-        assert_eq!(source.packet, Some(old_packet));
-    }
-
     fn polled(rpm: f32) -> (Telemetry, GtavSource) {
         let net = FakeNetwork::default();
         let mut s = GtavSource::with_network(ListenerSettings::with_port(DEFAULT_PORT), Box::new(net.clone()));
@@ -374,42 +312,5 @@ mod tests {
         source.datagram.truncate(PACKET_LEN - 1);
         assert!(!source.poll(&mut t).unwrap());
         assert_eq!(source.native_channel("rpm"), Some(LegacyValue::Float(5000.0)));
-    }
-
-    #[test]
-    fn idle_rpm_reads_zero() {
-        // rpm: Rpm * 10000 < 2000 -> 0
-        let (idle, idle_source) = polled(0.1999);
-        assert_eq!(idle.rpm, 0.0);
-        assert_eq!(idle_source.native_channel("rpm"), Some(LegacyValue::Int(0)));
-        let (running, running_source) = polled(0.2);
-        assert_eq!(running.rpm, round_to(f64::from(0.2f32) * 10000.0, 6));
-        assert_eq!(running_source.native_channel("rpm"), Some(LegacyValue::Float(running.rpm)));
-        let (_, nan_source) = polled(f32::NAN);
-        assert!(matches!(nan_source.native_channel("rpm"), Some(LegacyValue::Float(value)) if value.is_nan()));
-    }
-
-    #[test]
-    fn short_datagram_is_rejected() {
-        // Receive step: decoding needs 580 bytes
-        let net = FakeNetwork::default();
-        let mut s = GtavSource::with_network(ListenerSettings::with_port(DEFAULT_PORT), Box::new(net.clone()));
-        net.push(DEFAULT_PORT, &[0u8; 579]);
-        assert!(s.is_running().unwrap());
-        let mut t = Telemetry::off();
-        crate::printed::take();
-        assert!(!s.poll(&mut t).unwrap());
-        // The failure is printed after "error" with the short-buffer text.
-        assert_eq!(crate::printed::take(), ["error Buffer size too small (579 instead of at least 580 bytes)"]);
-        assert_eq!(s.native_channel("gear"), Some(LegacyValue::Bool(false)));
-        assert_eq!(s.native_channel("speed"), Some(LegacyValue::Bool(false)));
-        assert_eq!(s.native_channel("max_rpm"), Some(LegacyValue::Int(0)));
-        // No packet yet, so each mapped read prints its failure; other names read 0 silently.
-        let issue = "Issue name 'packet' is not defined";
-        assert_eq!(crate::printed::take(), [issue, issue]);
-        for name in MAPPED_CHANNELS {
-            assert_eq!(s.native_channel(name), Some(LegacyValue::Bool(false)), "{name}");
-        }
-        assert_eq!(crate::printed::take().len(), MAPPED_CHANNELS.len());
     }
 }

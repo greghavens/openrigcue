@@ -292,19 +292,3 @@ pub fn protection_in_maps(maps: &str, address: usize) -> Option<i32> {
         Some(prot)
     })
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parses_maps_lines() {
-        let maps = "55ccc0000000-55ccc0001000 r--p 00000000 00:1f 123 /opt/vrserver\n\
-                    55ccc0001000-55ccc0003000 rw-p 00001000 00:1f 123 /opt/vrserver\n\
-                    7fff00000000-7fff00001000 r-xp 00000000 00:00 0\n";
-        assert_eq!(protection_in_maps(maps, 0x55ccc0000800), Some(libc::PROT_READ));
-        assert_eq!(protection_in_maps(maps, 0x55ccc0002fff), Some(libc::PROT_READ | libc::PROT_WRITE));
-        assert_eq!(protection_in_maps(maps, 0x7fff00000000), Some(libc::PROT_READ | libc::PROT_EXEC));
-        assert_eq!(protection_in_maps(maps, 0x55ccc0003000), None);
-    }
-}

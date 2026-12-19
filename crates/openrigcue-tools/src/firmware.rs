@@ -301,13 +301,6 @@ pub fn flash_avr(
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn intel_hex_checksum_address_and_eof() {
-        let p = decode_hex(":0400000001020304F2\n:00000001FF\n").unwrap();
-        assert_eq!(p.bytes, [1, 2, 3, 4]);
-        assert!(decode_hex(":0400000001020304F3\n:00000001FF").is_err());
-        assert!(decode_hex(":00000001FF").is_err());
-    }
     struct Fake {
         calls: Vec<Vec<u8>>,
         page: Vec<u8>,

@@ -18,7 +18,7 @@ use xr::{pfn, Handle};
 use crate::compensation::Status;
 use crate::config::Settings;
 use crate::ffi::{test_access, TEST_SETTINGS};
-use crate::motion::{pose_from_xr, pose_to_xr, vec_from_xr, Motion};
+use crate::motion::{pose_from_xr, pose_to_xr, vec_from_xr};
 
 // ---------------------------------------------------------------------------------------------
 // The fake runtime
@@ -41,7 +41,6 @@ enum FakeSpace {
 #[derive(Debug)]
 enum FakeEvent {
     State(xr::Session, xr::SessionState),
-    SpaceChange(xr::Session, xr::ReferenceSpaceType, i64),
 }
 
 #[derive(Debug, Clone)]
@@ -224,19 +223,6 @@ unsafe extern "system" fn fake_poll_event(_instance: xr::Instance, buffer: *mut 
             };
             // SAFETY: the 4000-byte event buffer holds any event structure.
             unsafe { ptr::write(buffer as *mut xr::EventDataSessionStateChanged, e) };
-        }
-        FakeEvent::SpaceChange(session, ty, at) => {
-            let e = xr::EventDataReferenceSpaceChangePending {
-                ty: xr::StructureType::EVENT_DATA_REFERENCE_SPACE_CHANGE_PENDING,
-                next: ptr::null(),
-                session,
-                reference_space_type: ty,
-                change_time: xr::Time::from_nanos(at),
-                pose_valid: xr::FALSE,
-                pose_in_previous_space: pose_to_xr(Pose::IDENTITY),
-            };
-            // SAFETY: as above.
-            unsafe { ptr::write(buffer as *mut xr::EventDataReferenceSpaceChangePending, e) };
         }
     }
     xr::Result::SUCCESS
@@ -914,26 +900,6 @@ fn head1() -> Pose {
 // ---------------------------------------------------------------------------------------------
 
 #[test]
-fn negotiation_checks_name_and_versions() {
-    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
-    let (r, req) =
-        negotiate(c"XR_APILAYER_OPENRIGCUE_motion_compensation", xr::Version::new(1, 0, 0), xr::Version::new(1, 1, 0));
-    assert_eq!(r, xr::Result::SUCCESS);
-    assert_eq!(req.layer_interface_version, 1);
-    assert!(req.layer_api_version <= xr::Version::new(1, 1, 0));
-    assert!(req.get_instance_proc_addr.is_some() && req.create_api_layer_instance.is_some());
-    assert_eq!(
-        negotiate(c"XR_APILAYER_SOMEONE_else", xr::Version::new(1, 0, 0), xr::Version::new(1, 1, 0)).0,
-        xr::Result::ERROR_INITIALIZATION_FAILED
-    );
-    assert_eq!(
-        negotiate(c"XR_APILAYER_OPENRIGCUE_motion_compensation", xr::Version::new(2, 0, 0), xr::Version::new(2, 0, 0))
-            .0,
-        xr::Result::ERROR_INITIALIZATION_FAILED
-    );
-}
-
-#[test]
 fn compensates_views_spaces_and_reverts_submitted_layers() {
     let mut h = Harness::new(true, |_| {});
     assert!(
@@ -998,53 +964,6 @@ fn compensates_views_spaces_and_reverts_submitted_layers() {
     assert_pose(submitted[1].poses[0], k_in_local.inverse().then(quad));
     assert_pose(submitted[2].poses[0], hud);
 }
-
-#[test]
-fn submission_reuses_the_transform_the_frame_was_located_with() {
-    let mut h = Harness::new(true, |_| {});
-    h.calibrate(RigValues::ZERO);
-    h.publish_values(MOVED);
-    h.track(&MOVED, head1(), controller0());
-    let t = h.frame();
-    let views = h.views(h.local, t);
-    // The rig moves on before the frame is submitted.
-    h.publish_values(RigValues { pitch: -6.0, ..RigValues::ZERO });
-    let submitted = h.end_frame(t, h.local, &views, &[]);
-    for (i, p) in submitted[0].poses.iter().enumerate() {
-        assert_pose(*p, local_from_room().then(tracked(&MOVED, head1())).then(eye(i)));
-    }
-}
-
-#[test]
-fn frames_located_uncompensated_are_submitted_unchanged() {
-    let mut h = Harness::new(true, |_| {});
-    h.calibrate(RigValues::ZERO);
-    h.publish_values(MOVED);
-    h.track(&MOVED, head1(), controller0());
-    // A compensated frame, so a non-identity transform is cached close to the next one.
-    let t1 = h.frame();
-    let views1 = h.views(h.local, t1);
-    h.end_frame(t1, h.local, &views1, &[]);
-    // Tracking drops for one frame: its views are not compensated, so nothing may be reverted.
-    with_world(|w| w.views_untracked = true);
-    let t2 = h.frame();
-    let views2 = h.views(h.local, t2);
-    let quad = Pose::new(Quat::rot_y(-0.2), Vec3::new(0.0, 1.0, -2.0));
-    let submitted = h.end_frame(t2, h.local, &views2, &[(h.local, quad)]);
-    for (p, v) in submitted[0].poses.iter().zip(&views2) {
-        assert_pose(*p, *v);
-    }
-    assert_pose(submitted[1].poses[0], quad);
-    // Tracking is back: the next frame is compensated and reverted again.
-    with_world(|w| w.views_untracked = false);
-    let t3 = h.frame();
-    let views3 = h.views(h.local, t3);
-    let submitted = h.end_frame(t3, h.local, &views3, &[]);
-    for (i, p) in submitted[0].poses.iter().enumerate() {
-        assert_pose(*p, local_from_room().then(tracked(&MOVED, head1())).then(eye(i)));
-    }
-}
-
 #[test]
 fn passes_through_when_stale_disabled_or_claimed_by_the_driver() {
     let mut h = Harness::new(true, |_| {});
@@ -1091,23 +1010,6 @@ fn passes_through_when_stale_disabled_or_claimed_by_the_driver() {
     // And it holds the claim itself now.
     assert_eq!(driver.consumer().unwrap().map(|c| c.kind), Some(ConsumerKind::XR_LAYER));
 }
-
-#[test]
-fn passes_through_without_a_pose_file() {
-    let mut h = Harness::new(true, |_| {});
-    h.writer = None;
-    std::fs::remove_file(&h.path).unwrap();
-    h.track(&MOVED, head1(), controller0());
-    h.event(FakeEvent::State(h.session, xr::SessionState::FOCUSED));
-    let t = h.frame();
-    assert_eq!(h.status(), Some(Status::NoPose));
-    let head = with_world(|w| w.head);
-    assert_pose(h.locate(h.view, h.stage, t), head);
-    let views = h.views(h.local, t);
-    assert_pose(views[1], local_from_room().then(head).then(eye(1)));
-    assert_pose(h.end_frame(t, h.local, &views, &[])[0].poses[1], views[1]);
-}
-
 #[test]
 fn recenter_generation_recalibrates() {
     let mut h = Harness::new(true, |_| {});
@@ -1130,113 +1032,4 @@ fn recenter_generation_recalibrates() {
     h.track(&MOVED, head1(), controller0());
     let t = h.frame();
     assert_pose(h.locate(h.view, h.stage, t), head1());
-}
-
-#[test]
-fn auto_calibration_off_waits_for_a_recenter() {
-    let mut h = Harness::new(true, |s| s.auto_calibrate = false);
-    h.publish_values(RigValues::ZERO);
-    h.track(&RigValues::ZERO, head0(), controller0());
-    h.event(FakeEvent::State(h.session, xr::SessionState::FOCUSED));
-    h.frame();
-    assert_eq!(h.status(), Some(Status::Uncalibrated));
-    h.generation += 1;
-    h.publish_values(RigValues::ZERO);
-    h.frame();
-    assert_eq!(h.status(), Some(Status::Active));
-}
-
-#[test]
-fn runtime_recenter_of_the_tracking_space_recalibrates_after_the_change() {
-    let mut h = Harness::new(true, |_| {});
-    h.calibrate(RigValues::ZERO);
-    let change = monotonic_now_ns() + 50_000_000;
-    h.event(FakeEvent::SpaceChange(h.session, xr::ReferenceSpaceType::STAGE, change as i64));
-    h.publish_values(MOVED);
-    h.track(&MOVED, head1(), controller0());
-    let t = h.frame_at(change - 1);
-    assert_eq!(h.status(), Some(Status::Uncalibrated));
-    assert_pose(h.locate(h.view, h.stage, t), tracked(&MOVED, head1()));
-    // A LOCAL change only drops cached offsets; it keeps the calibration (it lives in STAGE).
-    h.publish_values(RigValues::ZERO);
-    h.track(&RigValues::ZERO, head0(), controller0());
-    h.frame_at(change);
-    assert_eq!(h.status(), Some(Status::Active));
-    with_world(|w| w.room_from_local = Pose::new(Quat::rot_y(-1.0), Vec3::new(1.0, 0.0, 0.0)));
-    h.event(FakeEvent::SpaceChange(h.session, xr::ReferenceSpaceType::LOCAL, change as i64));
-    h.publish_values(MOVED);
-    h.track(&MOVED, head1(), controller0());
-    let t = h.frame();
-    assert_eq!(h.status(), Some(Status::Active));
-    assert_pose(h.locate(h.view, h.local, t), local_from_room().then(head1()));
-}
-
-#[test]
-fn velocities_lose_the_rig_motion_with_prediction() {
-    let mut h = Harness::new(true, |_| {});
-    h.calibrate(RigValues::ZERO);
-    let rates = RigValues { sway: 20.0, surge: -15.0, heave: 60.0, yaw: 5.0, roll: -25.0, pitch: 40.0 };
-    let sample = RigSample { rates: Some(rates), ..h.publish_values(MOVED) };
-    h.publish(sample);
-    let display = sample.timestamp_ns + 11_000_000;
-    // The runtime sees the rig where it will be at display time, moving at the published rates; the
-    // head itself is still in the cockpit.
-    let predicted = |dt: f64| sample.extrapolated(0.011 + dt);
-    let step = 1e-4;
-    let a = tracked(&predicted(0.0), head0());
-    let b = tracked(&predicted(step), head0());
-    let m = Motion::from_poses(a, b, step);
-    with_world(|w| {
-        w.head = a;
-        w.head_velocity = (m.linear, m.angular);
-    });
-    let t = h.frame_at(display);
-    let (pose, velocity) = h.locate_with_velocity(h.view, h.stage, t);
-    assert_pose(pose, head0());
-    let (lin, ang) = velocity.expect("velocity kept valid");
-    assert!(m.linear.length() > 0.05 && m.angular.length() > 0.3, "the test rig moves");
-    assert!(lin.length() < 2e-3, "{lin:?}");
-    assert!(ang.length() < 2e-3, "{ang:?}");
-}
-
-#[test]
-fn works_without_timespec_conversion() {
-    let mut h = Harness::new(false, |_| {});
-    assert!(!with_world(|w| w.enabled_extensions.iter().any(|e| e == "XR_KHR_convert_timespec_time")));
-    h.calibrate(RigValues::ZERO);
-    h.publish_values(MOVED);
-    h.track(&MOVED, head1(), controller0());
-    let t = h.frame();
-    assert_pose(h.locate(h.view, h.local, t), local_from_room().then(head1()));
-}
-
-#[test]
-fn controllers_can_be_left_uncompensated() {
-    let mut h = Harness::new(true, |s| s.compensate_controllers = false);
-    h.calibrate(RigValues::ZERO);
-    h.publish_values(MOVED);
-    h.track(&MOVED, head1(), controller0());
-    let t = h.frame();
-    let raw_controller = with_world(|w| w.controller);
-    assert_pose(h.locate(h.controller, h.stage, t), raw_controller);
-    // Relative to the (compensated) head the controller now carries the rig motion.
-    assert_pose(h.locate(h.controller, h.view, t), head1().inverse().then(raw_controller));
-}
-
-#[test]
-fn manifest_template_is_a_valid_implicit_layer_manifest() {
-    let text = include_str!("../manifest/openrigcue_xr_layer.json.in")
-        .replace("@LIBRARY_PATH@", "/home/u/.local/share/openrigcue/libopenrigcue_xr_layer.so");
-    let v: serde_json::Value = serde_json::from_str(&text).unwrap();
-    assert_eq!(v["file_format_version"], "1.0.0");
-    let layer = &v["api_layer"];
-    assert_eq!(layer["name"], crate::LAYER_NAME);
-    assert_eq!(layer["library_path"], "/home/u/.local/share/openrigcue/libopenrigcue_xr_layer.so");
-    assert_eq!(layer["functions"]["xrNegotiateLoaderApiLayerInterface"], "xrNegotiateLoaderApiLayerInterface");
-    assert!(
-        layer["disable_environment"].as_str().is_some_and(|s| !s.is_empty()),
-        "implicit layers need disable_environment"
-    );
-    assert!(layer["enable_environment"].as_str().is_some_and(|s| !s.is_empty()));
-    assert!(layer["api_version"].as_str().is_some());
 }

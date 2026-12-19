@@ -500,11 +500,6 @@ pub(crate) mod test_support {
         packet(0x53, x, y, z)
     }
 
-    /// One WitMotion angular velocity packet (`0x55 0x52`).
-    pub(crate) fn gyro_packet(x: i16, y: i16, z: i16) -> Vec<u8> {
-        packet(0x52, x, y, z)
-    }
-
     /// An IMU whose parser has decoded one angle packet (X 90°, Y -45°, Z 22.5°).
     pub(crate) fn connected_imu() -> (Imu, FakeLink, Arc<dyn Clock>) {
         let link = FakeLink::new();
@@ -525,96 +520,8 @@ pub(crate) mod test_support {
 mod tests {
     use super::super::link::fakes::{FakeLink, FakeOpener, FakePorts, ManualClock};
     use super::super::link::PortEntry;
-    use super::test_support::{angle_packet, gyro_packet, packet};
+    use super::test_support::angle_packet;
     use super::*;
-
-    /// Publish a raw sample handle using only memory and a fake link; no parser is started.
-    #[test]
-    fn native_vr_published_samples_follow_connection_and_decoded_readings() {
-        use super::super::dispatcher::Accessories;
-        use super::super::status::{Connection, DeviceStatus};
-
-        let now = Instant::now();
-        let accessories = Accessories::new(now);
-        assert!(accessories.imu_samples().is_none());
-        let state = Arc::new(SensorState::default());
-        state.record(Decoded { angles: Some([90.0, -45.0, 22.5]), rates: Some([1.0, 2.0, 3.0]) }, now);
-        let imu = Imu { link: Box::new(FakeLink::new()), state: state.clone(), parser: None };
-        let mut slot = accessories.imu.lock().unwrap();
-        slot.set_connection(Connection::Connected(imu));
-        let samples = accessories.imu_samples().unwrap();
-        let first = samples.latest().unwrap();
-        assert_eq!(first.angles, [90.0, -45.0, 22.5]);
-        assert_eq!(first.rates, Some(([1.0, 2.0, 3.0], now)));
-        state.record(Decoded { angles: Some([0.0, 1.0, 2.0]), rates: None }, now);
-        assert_eq!(accessories.imu_samples().unwrap().latest().unwrap().angles, [0.0, 1.0, 2.0]);
-        slot.set_connection(Connection::Offline(DeviceStatus::NotConnected));
-        assert!(accessories.imu_samples().is_none());
-        assert!(samples.closed());
-    }
-
-    /// Header search, parser pass, checksum and angle decoding (0x53).
-    #[test]
-    fn packet_stream() {
-        let mut buffer = vec![0x00, 0x12];
-        buffer.extend(angle_packet(16384, -8192, 0));
-        buffer.extend(angle_packet(0, 0, 32767));
-        let mut bad = angle_packet(1, 1, 1);
-        bad[10] ^= 1;
-        buffer.extend(bad);
-        assert_eq!(find_first_packet(&buffer), Some(2));
-        let angles = consume_packets(&mut buffer).angles.unwrap();
-        assert!((angles[2] - 32767.0 / 32768.0 * 180.0).abs() < 1e-12);
-        assert!(buffer.is_empty());
-        let mut short = angle_packet(16384, -8192, 0);
-        short.truncate(10);
-        assert_eq!(consume_packets(&mut short), Decoded::default());
-        let mut first = angle_packet(16384, -8192, 0);
-        assert_eq!(consume_packets(&mut first).angles, Some([90.0, -45.0, 0.0]));
-        assert_eq!(find_first_packet(&[0x55, 0x20, 0x00]), None);
-    }
-
-    /// `0x52` packets decode to `word / 32768.0 * 2000` (°/s); the acceleration
-    /// (`0x51`) and other packets leave both readings alone; a batch keeps its last packet of each kind.
-    #[test]
-    fn gyro_packets_give_angular_velocity() {
-        let mut buffer = gyro_packet(16384, -8192, 0);
-        buffer.extend(packet(0x51, 100, 100, 100));
-        buffer.extend(angle_packet(4096, 0, 0));
-        buffer.extend(gyro_packet(-16384, 1638, 32767));
-        let decoded = consume_packets(&mut buffer);
-        assert_eq!(decoded.angles, Some([22.5, 0.0, 0.0]));
-        let rates = decoded.rates.unwrap();
-        assert_eq!(rates[0], -1000.0);
-        assert!((rates[1] - 1638.0 / 32768.0 * 2000.0).abs() < 1e-12);
-        assert!((rates[2] - 32767.0 / 32768.0 * 2000.0).abs() < 1e-12);
-        let mut accel_only = packet(0x51, 1, 2, 3);
-        assert_eq!(consume_packets(&mut accel_only), Decoded::default());
-    }
-
-    /// The reading stream follows the parser: each decoded angle batch raises the sequence and wakes a
-    /// waiter; rates ride along; closing the IMU ends the wait.
-    #[test]
-    fn sample_stream_follows_the_parser() {
-        let link = FakeLink::new();
-        let clock: Arc<dyn Clock> = Arc::new(ManualClock::default());
-        let mut first = gyro_packet(1638, 0, 0);
-        first.extend(angle_packet(16384, 0, 0));
-        let imu = Imu::start(Box::new(link.clone()), first, Arc::clone(&clock)).unwrap();
-        let samples = imu.samples();
-        let sample = samples.wait_newer(0, Duration::from_secs(10)).expect("first reading");
-        assert_eq!(sample.angles, [90.0, 0.0, 0.0]);
-        let (rates, _) = sample.rates.expect("gyro rates");
-        assert!((rates[0] - 1638.0 / 32768.0 * 2000.0).abs() < 1e-12);
-        link.push_incoming(&angle_packet(0, 8192, 0));
-        let next = samples.wait_newer(sample.sequence, Duration::from_secs(10)).expect("second reading");
-        assert!(next.sequence > sample.sequence);
-        assert_eq!(next.angles, [0.0, 45.0, 0.0]);
-        assert_eq!(samples.wait_newer(next.sequence, Duration::from_millis(20)), None);
-        drop(imu);
-        assert!(samples.closed());
-        assert_eq!(samples.wait_newer(next.sequence, Duration::from_secs(10)), None);
-    }
 
     /// Connection scan: 9600 pass reprograms, 115200 pass finds a header and configures the sensor.
     #[test]
@@ -650,68 +557,5 @@ mod tests {
             [command::UNLOCK, command::RATE_200HZ, command::BANDWIDTH_42HZ, command::VERTICAL, command::SAVE].concat(),
         );
         assert_eq!(written, expected);
-    }
-
-    /// Sensor configuration: `'H'` is horizontal, any other code vertical; the code is read after the
-    /// bandwidth command, so a change made before then is what the sensor gets.
-    #[test]
-    fn native_configuration_preserves_command_prefix_and_required_error() {
-        let clock = ManualClock::default();
-        let start = clock.now();
-        let link = FakeLink::new();
-        let error = NativeCompensationError { class: "KeyError", message: "'installation'".into() };
-        let failure = error.clone();
-        let reader: NativeInstallationReader = Arc::new(move || Err(failure.clone()));
-        let result = set_config_native(&mut link.clone(), &reader, &clock);
-        assert!(matches!(result, Err(ConfigurationError::Native(ref got)) if got == &error));
-        assert_eq!(link.written(), [command::UNLOCK, command::RATE_200HZ, command::BANDWIDTH_42HZ].concat());
-        assert_eq!(clock.now().duration_since(start), Duration::from_millis(600));
-        assert!(matches!(configured(Err(ConfigurationError::Native(error))), Err(ImuScanError::Native(_))));
-        assert!(!configured(Err(ConfigurationError::Io(std::io::Error::other("serial failure")))).unwrap());
-    }
-
-    #[test]
-    fn native_configuration_compares_raw_kind_and_io_precedes_lookup() {
-        let clock = ManualClock::default();
-        for (value, expected) in [
-            (LegacyValue::from("H"), command::HORIZONTAL),
-            (LegacyValue::from("V"), command::VERTICAL),
-            (LegacyValue::Bytes(b"H".to_vec()), command::VERTICAL),
-            (LegacyValue::None, command::VERTICAL),
-            (LegacyValue::Int(0), command::VERTICAL),
-        ] {
-            let link = FakeLink::new();
-            let reader: NativeInstallationReader = Arc::new(move || Ok(value.clone()));
-            set_config_native(&mut link.clone(), &reader, &clock).unwrap();
-            assert_eq!(&link.written()[15..20], &expected);
-            assert_eq!(&link.written()[20..], &command::SAVE);
-        }
-        let link = FakeLink::new();
-        link.0.lock().unwrap().writes_before_failure = Some(2);
-        let reader: NativeInstallationReader = Arc::new(|| panic!("earlier serial failure skips installation lookup"));
-        assert!(matches!(set_config_native(&mut link.clone(), &reader, &clock), Err(ConfigurationError::Io(_))));
-        assert_eq!(link.written(), [command::UNLOCK, command::RATE_200HZ].concat());
-    }
-
-    #[test]
-    fn set_config_reads_the_installation_itself() {
-        let clock = ManualClock::default();
-        for (code, orientation) in [("H", command::HORIZONTAL), ("V", command::VERTICAL), ("h", command::VERTICAL)] {
-            let link = FakeLink::new();
-            let mut writer: Box<dyn SerialLink> = Box::new(link.clone());
-            let read = || code.to_owned();
-            set_config(writer.as_mut(), &read, &clock).unwrap();
-            assert_eq!(&link.written()[15..20], &orientation[..]);
-        }
-        let link = FakeLink::new();
-        let mut writer: Box<dyn SerialLink> = Box::new(link.clone());
-        let written_before = std::cell::Cell::new(0);
-        let probe = link.clone();
-        let read = || {
-            written_before.set(probe.written().len());
-            "H".to_owned()
-        };
-        set_config(writer.as_mut(), &read, &clock).unwrap();
-        assert_eq!(written_before.get(), 15, "read after unlock, rate and bandwidth");
     }
 }

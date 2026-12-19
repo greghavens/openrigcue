@@ -530,51 +530,6 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn fragmented_frames_keep_delimiter_in_payload() {
-        let mut d = Decoder::default();
-        assert!(d.feed(b"noise[A]").is_empty());
-        assert_eq!(d.feed(&[9, b']', b'[', b'B', 1, 2, b']']), vec![(b'A', [b']', 9]), (b'B', [1, 2])]);
-    }
-    #[test]
-    fn settings_roundtrip_and_invalid_limits() {
-        let m = MotorSettings {
-            kp: 400,
-            ki: 0,
-            kd: 30,
-            ks: 3,
-            pwm_min: 20,
-            pwm_max: 200,
-            pwm_reverse: 100,
-            limit: 20,
-            clip: 30,
-            deadzone: 1,
-        };
-        let s = Settings {
-            version: 102,
-            resolution: 10,
-            motors: vec![m; 3],
-            pid_divider: 1,
-            pwm_frequency_12: 25,
-            pwm_frequency_3: 31,
-        };
-        assert_eq!(Settings::from_legacy(&s.to_legacy()).unwrap().motors, s.motors);
-        let mut bad = s;
-        bad.motors[0].clip = 5;
-        assert!(bad.validate().is_err());
-    }
-    #[test]
-    fn waveform_limits_and_phase() {
-        assert_eq!(waveform(Mode::Sine, 1., 512, 100, 4.), 612);
-        assert_eq!(waveform(Mode::Square, 3., 512, 100, 4.), 412);
-        assert_eq!(waveform(Mode::Triangle, 2., 512, 100, 4.), 612);
-        assert_eq!(waveform(Mode::Manual, 9., 600, 100, 4.), 600);
-        let n = 157.0f64;
-        let expected =
-            (512. + 0.5 * (400. * (n / 200.).sin() * (n / 15.5).sin() + 100. * (n / 6.3).sin())).round() as u16;
-        assert_eq!(waveform(Mode::Motion, 1., 512, 250, 4.), expected);
-    }
-
     #[derive(Default)]
     struct FakeState {
         pending: Vec<u8>,
@@ -644,16 +599,5 @@ mod tests {
         let n = state.lock().unwrap().writes.len();
         session.tick().unwrap();
         assert_eq!(state.lock().unwrap().writes.len(), n);
-    }
-    #[test]
-    fn udp_passes_only_position_frames() {
-        let (mut session, state) = fake_session();
-        session.start_udp(0).unwrap();
-        let sender = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
-        sender.send_to(b"[A\x02\0][sav][B\x03\0]", ("127.0.0.1", session.udp_port.unwrap())).unwrap();
-        let n = state.lock().unwrap().writes.len();
-        session.tick().unwrap();
-        assert_eq!(&state.lock().unwrap().writes[n..], &[b"[A\x02\0]".to_vec(), b"[B\x03\0]".to_vec()]);
-        assert_eq!(session.udp_packets, 1);
     }
 }

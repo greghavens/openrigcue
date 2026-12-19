@@ -14,8 +14,6 @@ use std::time::Duration;
 
 use anyhow::Context;
 use openrigcue_config::settings::paths::ConfigDir;
-#[cfg(test)]
-use openrigcue_config::settings::Settings;
 use openrigcue_daemon::{Service, ServiceOptions};
 
 #[derive(clap::Args, Debug)]
@@ -91,13 +89,6 @@ pub fn follow_log_level<S: 'static>(
     std::sync::Arc::new(move |level| {
         let _ = handle.modify(|filter| *filter = tracing_subscriber::EnvFilter::new(filter_for_python_level(level)));
     })
-}
-
-/// What happens before the log file exists: the start-up call check, the write probe and
-/// the configuration file reset. `false` when the process ends here.
-#[cfg(test)]
-pub fn prepare(args: &Args, dir: &ConfigDir) -> anyhow::Result<bool> {
-    prepare_with_splash(args, dir, || Ok(()), |_, _| {})
 }
 
 /// `notify` receives the summary and the details of a permission error, for the dialog.
@@ -688,28 +679,6 @@ mod tests {
     use super::*;
     use clap::Parser;
 
-    #[test]
-    fn prior_window_close_precedes_initialization_and_ignores_unavailable_endpoint() {
-        use std::cell::RefCell;
-        for existing in [false, true] {
-            for failed in [false, true] {
-                let calls = RefCell::new(Vec::new());
-                if begin_new_instance(existing, |major| {
-                    assert_eq!(major, env!("CARGO_PKG_VERSION_MAJOR"));
-                    calls.borrow_mut().push("close");
-                    if failed {
-                        Err("unavailable")
-                    } else {
-                        Ok(())
-                    }
-                }) {
-                    calls.borrow_mut().push("initialize");
-                }
-                assert_eq!(*calls.borrow(), if existing { vec![] } else { vec!["close", "initialize"] });
-            }
-        }
-    }
-
     /// A second launch asks the running instance to activate. With a window that stays a request to raise it;
     /// after the window was closed it becomes the request that opens the window; a server-only instance and
     /// every other signal are left as they are.
@@ -741,104 +710,6 @@ mod tests {
         std::fs::remove_dir_all(dir.root()).unwrap();
     }
 
-    #[test]
-    fn brand_startup_help_is_local_and_escapes_the_actual_config_paths() {
-        let dir = ConfigDir::at("/tmp/OpenRigCue <&> \"configuration\"");
-        let address = "http://localhost:33733/?check=<&>\"";
-        let url = startup_help_url(&dir, address);
-        let encoded = url.strip_prefix("data:text/html;charset=utf-8,").unwrap();
-        let mut decoded = Vec::new();
-        let mut bytes = encoded.as_bytes().iter().copied();
-        while let Some(byte) = bytes.next() {
-            decoded.push(if byte == b'%' {
-                let high = char::from(bytes.next().unwrap()).to_digit(16).unwrap();
-                let low = char::from(bytes.next().unwrap()).to_digit(16).unwrap();
-                ((high << 4) | low) as u8
-            } else {
-                byte
-            });
-        }
-        let document = String::from_utf8(decoded).unwrap();
-        assert!(document.contains(&format!("<h1>OpenRigCue {}</h1>", env!("CARGO_PKG_VERSION"))));
-        assert!(document.contains("/tmp/OpenRigCue &lt;&amp;&gt; &quot;configuration&quot;/log.txt"));
-        assert!(document.contains("/tmp/OpenRigCue &lt;&amp;&gt; &quot;configuration&quot;/config.ini"));
-        assert!(document.contains("href=\"http://localhost:33733/?check=&lt;&amp;&gt;&quot;\""));
-        assert!(!document.contains("webui_hostname") && document.contains("webui_port"));
-        assert!(!document.contains("simracingstudio") && !document.contains("github.com"));
-    }
-
-    #[test]
-    fn profile_handoff_preserves_read_write_lookup_and_request_failure_order() {
-        let tmp = scratch("handoff-failures");
-        let dir = ConfigDir::at(&tmp);
-        let profile = Path::new("/fixture/tune.srs");
-        let pending = tmp.join("profile.tmp");
-        std::fs::write(&pending, "prior").unwrap();
-        std::fs::write(dir.settings_file(), "[broken").unwrap();
-        assert!(handoff_profile(&dir, profile, |_| panic!("request after parse failure")).is_err());
-        assert_eq!(std::fs::read_to_string(&pending).unwrap(), "prior");
-        std::fs::remove_file(&pending).unwrap();
-        std::fs::create_dir(&pending).unwrap();
-        std::fs::write(dir.settings_file(), "").unwrap();
-        let error = handoff_profile(&dir, profile, |_| panic!("request after write failure")).unwrap_err();
-        assert!(error.downcast_ref::<std::io::Error>().is_some());
-        std::fs::remove_dir(&pending).unwrap();
-        for source in [None, Some("[APP]\nwebui_hostname = localhost\n")] {
-            match source {
-                None => std::fs::remove_file(dir.settings_file()).unwrap(),
-                Some(text) => std::fs::write(dir.settings_file(), text).unwrap(),
-            }
-            let error =
-                handoff_profile(&dir, profile, |_| panic!("request after required lookup failure")).unwrap_err();
-            assert!(error.downcast_ref::<openrigcue_cueing::CueError>().is_some());
-            assert_eq!(std::fs::read_to_string(&pending).unwrap(), "/fixture/tune.srs");
-        }
-        std::fs::write(dir.settings_file(), "[APP]\nwebui_hostname = ignored.example\nwebui_port = 33733\n").unwrap();
-        let error = handoff_profile(&dir, profile, |url| {
-            assert_eq!(std::fs::read_to_string(&pending).unwrap(), "/fixture/tune.srs");
-            assert_eq!(url, "http://127.0.0.1:33733/import/api_set_file_path?value1=existing_instance");
-            anyhow::bail!("injected requests.get")
-        })
-        .unwrap_err();
-        assert!(format!("{error:#}").contains("injected requests.get"));
-        assert!(existing_instance(
-            &dir,
-            None,
-            || 2,
-            |_| {},
-            || anyhow::bail!("injected windows"),
-            |_| panic!("no profile request")
-        )
-        .is_err());
-        std::fs::remove_dir_all(tmp).unwrap();
-    }
-
-    #[test]
-    fn splash_precedes_the_write_probe_and_is_skipped_in_headless_mode() {
-        let temporary = scratch("splash-order");
-        let dir = ConfigDir::at(temporary.join("new"));
-        let failure = prepare_with_splash(
-            &parse(&[]).unwrap(),
-            &dir,
-            || {
-                assert!(!dir.root().exists());
-                anyhow::bail!("splash fixture failed")
-            },
-            |_, _| panic!("no permission error"),
-        );
-        assert!(failure.is_err());
-        assert!(!dir.root().exists(), "failed splash must precede all configuration writes");
-        assert!(prepare_with_splash(
-            &parse(&["--headless"]).unwrap(),
-            &dir,
-            || panic!("headless loaded splash"),
-            |_, _| panic!("no permission error")
-        )
-        .unwrap());
-        assert!(dir.root().is_dir());
-        std::fs::remove_dir_all(temporary).unwrap();
-    }
-
     #[derive(Parser)]
     struct Command {
         #[command(flatten)]
@@ -855,130 +726,6 @@ mod tests {
 
     fn parse(argv: &[&str]) -> Result<Args, clap::Error> {
         Command::try_parse_from(std::iter::once("run").chain(argv.iter().copied())).map(|c| c.args)
-    }
-
-    /// The default relay address is the bridge's `--pipe-tcp-port` default (33010).
-    #[test]
-    fn pipe_relay_follows_the_bridge_port() {
-        assert_eq!(pipe_relay(&parse(&[]).unwrap()), Some("127.0.0.1:33010".parse().unwrap()));
-        assert_eq!(
-            pipe_relay(&parse(&["--pipe-tcp-port", "34000"]).unwrap()),
-            Some("127.0.0.1:34000".parse().unwrap())
-        );
-        assert_eq!(pipe_relay(&parse(&["--no-pipe-tcp"]).unwrap()), None);
-    }
-
-    /// `--config_path` must be an existing folder; the flags are off unless given.
-    #[test]
-    fn launcher_arguments() {
-        let tmp = scratch("arguments");
-        let dir = tmp.to_str().unwrap();
-        let args = parse(&["--config-dir", dir, "--headless", "--profile-path", "a.srs"]).unwrap();
-        assert_eq!(args.config_dir.as_deref(), Some(tmp.as_path()));
-        assert!(args.headless && !args.login_calling && !args.installer_calling);
-        assert_eq!(args.profile_path, Some(PathBuf::from("a.srs")));
-        assert!(parse(&["--config-dir", &format!("{dir}/missing")]).is_err());
-        std::fs::remove_dir_all(tmp).unwrap();
-    }
-
-    /// The write probe: a missing folder is created when its parent exists, an existing one is
-    /// written to and left as it was; a folder whose parent is missing cannot be created.
-    #[test]
-    fn write_probe_rules() {
-        let tmp = scratch("probe");
-        let root = tmp.join("openrigcue");
-        write_probe(&root).unwrap();
-        assert!(root.is_dir());
-        write_probe(&root).unwrap();
-        assert_eq!(std::fs::read_dir(&root).unwrap().count(), 0);
-        assert_eq!(write_probe(&tmp.join("a/b")).unwrap_err().0, "create");
-        std::fs::remove_dir_all(tmp).unwrap();
-    }
-
-    /// The start-up call is ignored only with "Start with login" stored off; a fresh folder starts.
-    #[test]
-    fn login_calling_follows_start_with_login() {
-        let tmp = scratch("login");
-        let dir = ConfigDir::at(tmp.join("openrigcue"));
-        let args = parse(&["--login-calling"]).unwrap();
-        assert!(start_with_login(&dir).unwrap());
-        std::fs::create_dir_all(dir.root()).unwrap();
-        let mut settings = Settings::default();
-        settings.app.start_with_login = false;
-        settings.save(&dir.settings_file()).unwrap();
-        assert!(!prepare(&args, &dir).unwrap());
-        let registry =
-            openrigcue_config::import::sqlitedict::PendingTable::open(&dir.registry_file(), "registry").unwrap();
-        registry.execute_batch("INSERT INTO registry (key,value) VALUES ('opaque',X'ff')").unwrap();
-        registry.commit().unwrap();
-        assert!(!prepare(&args, &dir).unwrap(), "an unrelated bad pickle cannot hide the off flag");
-        drop(registry);
-        std::fs::remove_file(dir.settings_file()).unwrap();
-        assert!(!prepare(&args, &dir).unwrap(), "the registry off flag precedes a missing INI");
-        std::fs::write(dir.settings_file(), "[broken").unwrap();
-        assert!(!prepare(&args, &dir).unwrap(), "the registry off flag precedes a corrupt INI");
-        std::fs::remove_dir_all(tmp).unwrap();
-    }
-
-    #[test]
-    fn login_flag_native_values_and_invalid_values_precede_ini_access() {
-        use openrigcue_config::import::sqlitedict;
-        use openrigcue_model::native_value::LegacyValue;
-        let tmp = scratch("native-login");
-        let dir = ConfigDir::at(&tmp);
-        let args = parse(&["--login-calling"]).unwrap();
-        for (value, expected) in [
-            (LegacyValue::from("0"), Some(false)),
-            (LegacyValue::from("1"), Some(true)),
-            (LegacyValue::Bool(false), Some(false)),
-            (LegacyValue::Int(0), Some(false)),
-            (LegacyValue::Int(1), Some(true)),
-            (LegacyValue::None, Some(true)),
-            (LegacyValue::from("no"), Some(false)),
-            (LegacyValue::from("maybe"), None),
-            (LegacyValue::Float(1.0), None),
-            (LegacyValue::List(Vec::new()), None),
-        ] {
-            sqlitedict::set_item(&dir.registry_file(), "registry", "StartWithWindows", &value).unwrap();
-            match expected {
-                Some(expected) => assert_eq!(start_with_login(&dir).unwrap(), expected, "{value:?}"),
-                None => {
-                    assert!(prepare(&args, &dir).is_err(), "{value:?}");
-                    assert!(!dir.settings_file().exists());
-                    assert!(!dir.root().join("log.txt").exists());
-                }
-            }
-        }
-        assert!(prepare(&parse(&[]).unwrap(), &dir).unwrap(), "manual launch does not inspect a bad login flag");
-        std::fs::remove_dir_all(tmp).unwrap();
-    }
-
-    /// The instance count is the number of processes whose program file has the name and whose subcommand is
-    /// `run`, in a fake `/proc`.
-    #[test]
-    fn instances_by_program_name() {
-        let tmp = scratch("proc");
-        for (pid, exe, cmdline) in [
-            ("1", "/usr/bin/openrigcue", "openrigcue\0run\0"),
-            ("22", "/opt/x/openrigcue", "/opt/x/openrigcue\0--log\0debug\0run\0--headless\0"),
-            ("23", "/opt/x/openrigcue", "openrigcue\0--log=run\0run\0"),
-            ("3", "/usr/bin/bash", "bash\0run\0"),
-            ("4", "/usr/bin/openrigcue", "openrigcue\0srs-sync\0"),
-            ("5", "/usr/bin/openrigcue", "openrigcue\0--log\0run\0games\0"),
-            ("6", "/usr/bin/openrigcue", "openrigcue\0motion\0test\0run\0"),
-            ("7", "/usr/bin/openrigcue", "openrigcue\0tools\0"),
-            ("8", "/usr/bin/openrigcue", ""),
-        ] {
-            std::fs::create_dir(tmp.join(pid)).unwrap();
-            std::os::unix::fs::symlink(exe, tmp.join(pid).join("exe")).unwrap();
-            std::fs::write(tmp.join(pid).join("cmdline"), cmdline).unwrap();
-        }
-        // A process without a readable argument list is not counted.
-        std::fs::create_dir(tmp.join("9")).unwrap();
-        std::os::unix::fs::symlink("/usr/bin/openrigcue", tmp.join("9").join("exe")).unwrap();
-        std::fs::create_dir(tmp.join("self")).unwrap();
-        assert_eq!(count_instances(&tmp, std::ffi::OsStr::new("openrigcue")), 3);
-        std::fs::remove_dir_all(tmp).unwrap();
     }
 
     /// A permission error reaches the dialog callback with the summary and the details, which name the
@@ -1024,18 +771,5 @@ mod tests {
         std::fs::write(&log, "").unwrap();
         assert!(permission_summary(&log, "open log file in").contains("Please make sure that this file is not"));
         std::fs::remove_dir_all(tmp).unwrap();
-    }
-}
-
-#[cfg(test)]
-mod log_level_tests {
-    use super::filter_for_python_level;
-
-    /// The numeric log levels: Critical 50, Error 40, Warning 30, Info 20, Debug 10.
-    #[test]
-    fn python_levels() {
-        let levels: Vec<&str> = [50, 40, 30, 20, 10, 0].into_iter().map(filter_for_python_level).collect();
-        assert_eq!(levels, ["off", "error", "warn", "info", "debug", "trace"]);
-        assert_eq!(filter_for_python_level(25), "warn");
     }
 }

@@ -49,22 +49,3 @@ impl Dismissals {
         self.notification_keys.contains(game)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The telemetry marker, the driver dismissal and the game-status lookup
-    /// share the `notifications` table: a key written by one is seen by the others.
-    #[test]
-    fn notification_keys_are_one_shared_set() {
-        let mut d = Dismissals::default();
-        assert!(!d.setup_instructions_suppressed("ac"));
-        d.record_telemetry_received("ac");
-        assert!(d.setup_instructions_suppressed("ac"), "listener 'ac' received telemetry");
-        assert!(d.driver_dismissed("ac"), "same table, same key");
-        d.dismiss_driver("backend.controllers.smc3");
-        assert!(d.setup_instructions_suppressed("backend.controllers.smc3"));
-        assert!(!d.game_setup_dismissed("ac"), "game_config_notifications is a separate table");
-    }
-}

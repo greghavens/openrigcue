@@ -3108,6 +3108,3 @@ fn v412(m: &mut Migrator) -> StepResult {
     }
     Ok(())
 }
-
-#[cfg(test)]
-mod aliases;

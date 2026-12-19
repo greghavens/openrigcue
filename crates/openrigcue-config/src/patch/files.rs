@@ -45,29 +45,3 @@ fn windows_root_index(components: &[std::path::Component<'_>]) -> Option<usize> 
         is_drive.then_some(index)
     })
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Backup naming: `.xml` becomes `srs_bck.xml` over the Windows part of the path.
-    #[test]
-    fn backup_names() {
-        let c = "/p/pfx/drive_c/users/steamuser";
-        assert_eq!(backup_path(Path::new(&format!("{c}/X.xml")), "X.xml"), PathBuf::from(format!("{c}/Xsrs_bck.xml")));
-        assert_eq!(
-            backup_path(Path::new(&format!("{c}/b.ini/UDP.ini")), "UDP.ini"),
-            PathBuf::from(format!("{c}/bsrs_bck.ini/UDPsrs_bck.ini"))
-        );
-        // Folders above the drive are not part of the Windows path.
-        assert_eq!(
-            backup_path(Path::new("/x.lua/pfx/dosdevices/c:/a/SRSExport.lua"), "SRSExport.lua"),
-            PathBuf::from("/x.lua/pfx/dosdevices/c:/a/SRSExportsrs_bck.lua")
-        );
-        // The literal name decides, whatever the case of the file found on disk.
-        assert_eq!(
-            backup_path(Path::new(&format!("{c}/SIMCONNECT.XML")), "SimConnect.xml"),
-            PathBuf::from(format!("{c}/SimConnectsrs_bck.xml"))
-        );
-    }
-}

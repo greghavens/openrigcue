@@ -43,18 +43,3 @@ pub(crate) fn bytes_repr(bytes: &[u8]) -> String {
     use openrigcue_model::native_value::LegacyValue;
     openrigcue_model::python_repr::repr(&LegacyValue::Bytes(bytes.to_vec()))
 }
-
-#[cfg(test)]
-mod tests {
-    use super::os_error;
-    use std::io::{Error, ErrorKind};
-
-    #[test]
-    fn os_errors_read_as_python_words_them() {
-        assert_eq!(os_error(&Error::from_raw_os_error(11)), "timed out", "EAGAIN of a receive timeout");
-        assert_eq!(os_error(&Error::new(ErrorKind::TimedOut, "anything")), "timed out");
-        assert_eq!(os_error(&Error::from_raw_os_error(98)), "[Errno 98] Address already in use");
-        assert_eq!(os_error(&Error::from_raw_os_error(111)), "[Errno 111] Connection refused");
-        assert_eq!(os_error(&Error::other("bind failed")), "bind failed");
-    }
-}

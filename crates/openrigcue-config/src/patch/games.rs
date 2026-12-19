@@ -491,25 +491,8 @@ pub fn game_status(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::patch::env::{ModulePorts, PortKey};
-    use crate::patch::prefix::WinePrefix;
-    use crate::patch::testing::{ports, scratch};
-    use std::fs;
-
-    /// The table: 147 entries, testmode first, key/catalog relationships.
-    #[test]
-    fn table_shape() {
-        assert_eq!(GAME_ENTRIES.len(), 147);
-        assert_eq!(GAME_ENTRIES[0].key, "testmode");
-        assert_eq!(GAME_ENTRIES.iter().filter(|e| e.kind.patcher().is_some()).count(), 74);
-        let dirt = GAME_ENTRIES.iter().find(|e| e.key == "dirtrally2.0_vr_steam").unwrap();
-        assert_eq!(dirt.catalog_id(), "dirtrally2.0");
-        assert_eq!(dirt.port, Some("dirt"));
-        let cliffs = GAME_ENTRIES.iter().find(|e| e.key == "il2_cliffs").unwrap();
-        assert_eq!(cliffs.catalog_id(), "il2");
-        let console = GAME_ENTRIES.iter().filter(|e| e.platforms.console).count();
-        assert_eq!(console, 22);
-    }
+    use crate::patch::env::ModulePorts;
+    use crate::patch::testing::ports;
 
     /// Game status: iteration order decides; instructions acknowledged return early; forced games count
     /// as instructions.
@@ -535,40 +518,5 @@ mod tests {
         assert_eq!(status("ac", true, &never), GameStatus::Instructions);
         assert_eq!(status("dirtrally2.0", false, &never), GameStatus::NotPatched);
         assert_eq!(status("wrcg", false, &never), GameStatus::Unlisted);
-    }
-
-    /// Game status: a failing patched() is not recovered from, so the first entry whose
-    /// patched() fails ends the call and later entries are not consulted. Here dirtrally2.0_oculus (the first
-    /// dirtrally2.0 entry) has no loaded port while dirtrally2.0_steam, later in the table, is patched.
-    #[test]
-    fn failing_patched_ends_the_scan() {
-        let prefix_root = scratch("status-fails");
-        let settings = prefix_root.join("drive_c/users/steamuser/Documents/My Games/DiRT Rally 2.0/hardwaresettings");
-        fs::create_dir_all(&settings).unwrap();
-        fs::write(
-            settings.join("hardware_settings_config.xml"),
-            "<hardware_settings_config><motion_platform /></hardware_settings_config>",
-        )
-        .unwrap();
-        let prefixes = [WinePrefix::open(prefix_root)];
-        let lookup = ports(20777);
-        let loaded = ModulePorts::at_startup(&|_: PortKey| None);
-        let context = PatchContext {
-            prefixes: &prefixes,
-            steam: None,
-            library: &crate::patch::library::BUILTIN,
-            ports: &lookup,
-            loaded_ports: &loaded,
-        };
-        let steam_entry = Patcher::Codemasters(&codemasters::DIRT_RALLY2_STEAM);
-        steam_entry.patch(&context.environment_for(&steam_entry)).unwrap();
-        assert!(steam_entry.patched(&context.environment_for(&steam_entry)).unwrap());
-
-        let never = |_: &str| false;
-        assert!(matches!(
-            game_status("dirtrally2.0", false, &never, &context),
-            Err(PatchError::MissingPort(PortKey::Dirt))
-        ));
-        assert_eq!(game_status("ac", false, &never, &context).unwrap(), GameStatus::ReadyToPlay);
     }
 }

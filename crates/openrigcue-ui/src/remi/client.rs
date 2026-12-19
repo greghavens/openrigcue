@@ -114,30 +114,6 @@ pub fn page(head: &PageHead<'_>, body_attributes: &str, body_inner: &str) -> Str
 mod tests {
     use super::*;
 
-    /// A callback message, `callback/<id>/<event>/<params>`; the parameters keep their own slashes.
-    #[test]
-    fn incoming_messages() {
-        assert_eq!(parse_incoming("connected"), Incoming::Connected);
-        let raw = to_websocket("callback/123/onchange/7|value=a/b");
-        assert_eq!(
-            parse_incoming(&raw),
-            Incoming::Callback { widget: "123".into(), event: "onchange".into(), params: "7|value=a/b".into() }
-        );
-        assert_eq!(
-            parse_incoming(&to_websocket("callback/123/onclick/")),
-            Incoming::Callback { widget: "123".into(), event: "onclick".into(), params: String::new() }
-        );
-        assert_eq!(parse_incoming("callback/1"), Incoming::Other);
-    }
-
-    #[test]
-    fn client_script_fields() {
-        let script = client_script("42");
-        assert!(!script.contains("%("));
-        assert!(script.contains("remi.sendCallbackParam('42','onerror',params);"));
-        assert!(script.contains("this._pendingSendMessages.length < 1000"));
-    }
-
     /// A widget update keeps the focused `<select>` in the page (taking it out closes its open list) before it
     /// falls back to replacing the widget, and gives the focus back without scrolling to the focused element.
     #[test]

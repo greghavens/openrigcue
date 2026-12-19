@@ -1932,7 +1932,6 @@ dependencies = [
  "toml",
  "tower",
  "tracing",
- "zip",
 ]
 
 [[package]]
@@ -1958,7 +1957,6 @@ dependencies = [
  "openrigcue-model",
  "rand 0.8.8",
  "serde",
- "serde_json",
  "serialport",
  "socket2",
  "thiserror 2.0.21",
@@ -1983,7 +1981,6 @@ dependencies = [
  "serde",
  "serde_json",
  "serialport",
- "tempfile",
  "thiserror 2.0.21",
  "tracing",
  "zbus",
@@ -2106,7 +2103,6 @@ dependencies = [
  "libc",
  "openrigcue-rigpose",
  "openxr-sys",
- "serde_json",
  "tempfile",
 ]
 

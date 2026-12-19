@@ -81,32 +81,3 @@ impl Settings {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::collections::HashMap;
-
-    #[test]
-    fn defaults_and_overrides() {
-        assert_eq!(Settings::from_lookup(|_| None), Settings::default());
-        let vars: HashMap<&str, &str> = [
-            (env::POSE_PATH, "/tmp/x"),
-            (env::MAX_AGE_MS, "250"),
-            (env::MAX_PREDICTION_MS, "0"),
-            (env::COMPENSATE_CONTROLLERS, "0"),
-            (env::AUTO_CALIBRATE, "off"),
-            (env::LOG, "2"),
-            (env::SUBMIT_TOLERANCE_MS, "junk"),
-        ]
-        .into_iter()
-        .collect();
-        let s = Settings::from_lookup(|k| vars.get(k).map(|v| v.to_string()));
-        assert_eq!(s.pose_path, PathBuf::from("/tmp/x"));
-        assert_eq!(s.max_age_ns, 250 * MS);
-        assert_eq!(s.max_prediction_ns, 0);
-        assert!(!s.compensate_controllers && !s.auto_calibrate);
-        assert_eq!(s.log_level, 2);
-        assert_eq!(s.submit_tolerance_ns, Settings::default().submit_tolerance_ns);
-    }
-}

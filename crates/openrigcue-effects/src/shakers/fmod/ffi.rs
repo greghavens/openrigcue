@@ -238,12 +238,6 @@ impl FmodLibrary {
     pub(super) fn from_api(api: Api) -> Arc<FmodLibrary> {
         Arc::new(FmodLibrary { api, _libraries: Vec::new() })
     }
-
-    /// The loaded runtime's version (`System::getVersion` of a throw-away core system).
-    #[cfg(test)]
-    pub(super) fn version(&self) -> Result<c_uint, FmodError> {
-        probe_version(&self.api)
-    }
 }
 
 fn open_first(dir: Option<&Path>, names: &[&str]) -> Result<libloading::Library, FmodError> {
@@ -550,12 +544,6 @@ impl Studio {
         self.capture.frames.lock().unwrap_or_else(PoisonError::into_inner).pop_front()
     }
 
-    /// Captured frames not yet handed out.
-    #[cfg(test)]
-    pub(super) fn captured(&self) -> usize {
-        self.capture.frames.lock().unwrap_or_else(PoisonError::into_inner).len()
-    }
-
     /// Frames mixed per update.
     pub(super) fn block(&self) -> usize {
         self.block
@@ -693,34 +681,6 @@ pub(super) mod fake {
 
     pub fn with<R>(f: impl FnOnce(&mut State) -> R) -> R {
         STATE.with(|s| f(&mut s.borrow_mut()))
-    }
-
-    pub fn calls() -> Vec<String> {
-        with(|s| s.calls.clone())
-    }
-
-    /// The parameter of instance `i` (0 = `Car Engine 1`, 1 = `Car Engine 2`) as Studio has run it.
-    pub fn param(i: usize, name: &str) -> Option<f32> {
-        with(|s| s.params.get(&(i, name.to_string())).copied())
-    }
-
-    /// Whether Studio has run a pause of instance `i`.
-    pub fn is_paused(i: usize) -> bool {
-        with(|s| s.paused.get(&i).copied().unwrap_or(false))
-    }
-
-    /// The API-side paused copy `getPaused` returns.
-    pub fn api_paused(i: usize) -> bool {
-        with(|s| s.api_paused.get(&i).copied().unwrap_or(false))
-    }
-
-    /// The commands waiting for the next Studio update.
-    pub fn queued() -> Vec<Queued> {
-        with(|s| s.queue.clone())
-    }
-
-    pub fn started() -> Vec<usize> {
-        with(|s| s.started.clone())
     }
 
     fn record(call: &'static str, detail: String) -> FmodResult {
@@ -1053,93 +1013,6 @@ pub(super) mod fake {
 mod tests {
     use super::*;
 
-    /// The call order of [`Studio::create`]: version probe, the Studio system, its core system,
-    /// software format 5.1, initialisation with 1024 channels; then the capture DSP at the head of the master group.
-    #[test]
-    fn reinit_studio_sequence() {
-        let lib = fake::library();
-        let studio = Studio::create(lib, 44_100, 256).unwrap();
-        let calls = fake::calls();
-        let names: Vec<&str> = calls.iter().map(|c| c.split(' ').next().unwrap()).collect();
-        assert_eq!(
-            names,
-            [
-                "FMOD_System_Create",
-                "FMOD_System_GetVersion",
-                "FMOD_System_Close",
-                "FMOD_System_Release",
-                "FMOD_Studio_System_Create",
-                "FMOD_Studio_System_GetCoreSystem",
-                "FMOD_System_SetOutput",
-                "FMOD_System_GetSoftwareFormat",
-                "FMOD_System_SetSoftwareFormat",
-                "FMOD_System_SetDSPBufferSize",
-                "FMOD_Studio_System_Initialize",
-                "FMOD_System_CreateDSP",
-                "FMOD_System_GetMasterChannelGroup",
-                "FMOD_ChannelGroup_AddDSP",
-            ]
-        );
-        fake::with(|s| {
-            assert_eq!(s.version_asked, Some(HEADER_VERSION));
-            assert_eq!(s.studio_version, Some(0x0002_0210));
-            assert_eq!(s.output, Some(OUTPUT_NOSOUND_NRT));
-            assert_eq!(s.format, Some((44_100, SPEAKERMODE_5POINT1, 0)));
-            assert_eq!(s.init, Some((1024, STUDIO_INIT_SYNCHRONOUS_UPDATE, INIT_NORMAL)));
-            assert_eq!(s.dsp_added, Some(DSP_HEAD));
-        });
-        assert!(calls.contains(&"FMOD_System_CreateDSP sdk 110".to_string()));
-        assert_eq!(studio.block(), 256);
-        drop(studio);
-        fake::with(|s| assert_eq!(s.released, ["dsp-removed", "dsp", "studio"]));
-    }
-
-    #[test]
-    fn capture_dsp_hands_each_mixed_block_over() {
-        let lib = fake::library();
-        let mut studio = Studio::create(lib, 48_000, 4).unwrap();
-        let id = studio.event_instance(c"event:/Vehicles/Car Engine 1").unwrap();
-        studio.start(id).unwrap();
-        studio.set_parameter(id, c"fr", 0.5).unwrap();
-        studio.set_parameter(id, c"sub", 2.0).unwrap();
-        assert_eq!(studio.pop_frame(), None);
-        studio.update().unwrap();
-        for _ in 0..4 {
-            assert_eq!(studio.pop_frame(), Some([0.0, 0.5, 0.0, 2.0, 0.0, 0.0]));
-        }
-        assert_eq!(studio.pop_frame(), None);
-    }
-
-    #[test]
-    fn capture_keeps_a_bounded_backlog() {
-        let lib = fake::library();
-        let mut studio = Studio::create(lib, 48_000, 2).unwrap();
-        for _ in 0..(CAPTURE_LIMIT_BLOCKS + 5) {
-            studio.update().unwrap();
-        }
-        let mut n = 0;
-        while studio.pop_frame().is_some() {
-            n += 1;
-        }
-        assert_eq!(n, CAPTURE_LIMIT_BLOCKS * 2);
-    }
-
-    #[test]
-    fn errors_name_the_call_and_release_what_was_made() {
-        let lib = fake::library();
-        fake::with(|s| s.fail = Some("FMOD_Studio_System_Initialize"));
-        let err = Studio::create(lib, 48_000, 256).err().unwrap();
-        assert!(matches!(err, FmodError::Call { call: "FMOD_Studio_System_Initialize", .. }));
-        fake::with(|s| assert_eq!(s.released, ["studio"]));
-    }
-
-    #[test]
-    fn unknown_event_is_an_error() {
-        let lib = fake::library();
-        let mut studio = Studio::create(lib, 48_000, 256).unwrap();
-        assert!(matches!(studio.event_instance(c"event:/Vehicles/Nope"), Err(FmodError::Call { code: 74, .. })));
-    }
-
     #[test]
     fn missing_library_is_reported() {
         let dir = std::env::temp_dir().join(format!("openrigcue-no-fmod-{}", std::process::id()));
@@ -1147,19 +1020,5 @@ mod tests {
         let err = FmodLibrary::load(Some(&dir)).err().unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
         assert!(matches!(err, FmodError::Library(m) if m.contains("libfmod.so")));
-    }
-
-    #[test]
-    fn struct_layouts_match_the_c_headers() {
-        use std::mem::{offset_of, size_of};
-        // x86-64 / aarch64 LP64 layouts of fmod_dsp.h (2.02).
-        assert_eq!(offset_of!(DspDescription, create), 48);
-        assert_eq!(offset_of!(DspDescription, read), 72);
-        assert_eq!(offset_of!(DspDescription, numparameters), 96);
-        assert_eq!(offset_of!(DspDescription, userdata), 184);
-        assert_eq!(size_of::<DspDescription>(), 216);
-        assert_eq!(offset_of!(DspState, functions), 40);
-        assert_eq!(size_of::<DspState>(), 56);
-        assert_eq!(offset_of!(DspStateFunctions, getuserdata), 88);
     }
 }

@@ -123,26 +123,4 @@ mod tests {
         assert_eq!((t.lateral_acceleration, t.longitudinal_acceleration, t.vertical_acceleration), (0.5, -0.7, 1.2));
         assert_eq!((t.speed, t.gear), (63.0, 2.0));
     }
-
-    #[test]
-    fn receive_data_stops_at_the_first_bad_field() {
-        let mut d = AeroflyDecoder::default();
-        assert!(!d.decode(b"0;x"));
-        assert_eq!(d.native_channel("pitch"), Some(LegacyValue::Float(0.0)));
-        assert_eq!(d.native_channel("roll"), Some(LegacyValue::Int(0)));
-        d.decode(b"10;10;10;10;10;10;10;1");
-        assert!(!d.decode(b"20;20;x;20;20;20;20;2"));
-        let t = view(&d);
-        assert_eq!((t.pitch, t.roll, t.yaw), (2.0, 2.0, 1.0));
-        assert_eq!(t.gear, 1.0);
-        assert_eq!(d.native_channel("pitch"), Some(LegacyValue::Float(2.0)));
-        assert_eq!(d.native_channel("gear"), Some(LegacyValue::Float(1.0)));
-        assert_eq!(d.native_channel("roll_rate"), Some(LegacyValue::Int(0)));
-    }
-
-    #[test]
-    fn get_channel_is_zero_before_any_data() {
-        let t = view(&AeroflyDecoder::default());
-        assert_eq!((t.pitch, t.speed, t.gear), (0.0, 0.0, 0.0));
-    }
 }

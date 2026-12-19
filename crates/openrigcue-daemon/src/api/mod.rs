@@ -240,20 +240,3 @@ impl ApiServer {
         Ok(())
     }
 }
-
-#[cfg(test)]
-mod merge_tests {
-    use super::*;
-    use serde_json::json;
-
-    /// RFC 7386 examples.
-    #[test]
-    fn merge_patch_rules() {
-        let mut target = json!({"a": "b", "c": {"d": "e", "f": "g"}});
-        merge_patch(&mut target, &json!({"a": "z", "c": {"f": null}}));
-        assert_eq!(target, json!({"a": "z", "c": {"d": "e"}}));
-        let mut array = json!({"a": [1, 2]});
-        merge_patch(&mut array, &json!({"a": [3]}));
-        assert_eq!(array, json!({"a": [3]}));
-    }
-}

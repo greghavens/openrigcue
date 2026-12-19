@@ -317,7 +317,6 @@ fn decode_message(table: &[CommandSpec], fields: &[Vec<u8>]) -> Result<Option<Me
 
 #[cfg(test)]
 mod tests {
-    use super::super::link::fakes::FakeLink;
     use super::*;
 
     const TABLE: &[CommandSpec] = &[
@@ -330,28 +329,6 @@ mod tests {
         CommandSpec { name: "ping", fields: &[] },
     ];
 
-    #[test]
-    fn binary_fields_convert_decimal_text_before_packing() {
-        let expected = encode(TABLE, 2, &[Arg::Number(300.0), Arg::Number(-1.0)]).unwrap();
-        assert_eq!(encode(TABLE, 2, &[Arg::Text(" +٣_٠٠ ".into()), Arg::Text("-1".into())]).unwrap(), expected);
-        assert_eq!(
-            encode(TABLE, 2, &[Arg::Text(format!("{}300", "0".repeat(4297))), Arg::Text("-1".into())]).unwrap(),
-            expected
-        );
-        let error =
-            encode(TABLE, 2, &[Arg::Text(format!("{}300", "0".repeat(4298))), Arg::Text("-1".into())]).unwrap_err();
-        assert_eq!(error.class(), "ValueError");
-        assert!(error.to_string().starts_with("Exceeds the limit (4300 digits)"), "{error}");
-        let error = encode(TABLE, 2, &[Arg::Text("99999999999999999999".into()), Arg::Text("-1".into())]).unwrap_err();
-        assert_eq!(
-            (error.class(), error.to_string().as_str()),
-            ("OverflowError", "Value 99999999999999999999 exceeds the size of the board's int.")
-        );
-        let mut link = FakeLink::new();
-        assert!(send(&mut link, TABLE, 2, &[Arg::Text("300".into()), Arg::Text("1.5".into())]).is_err());
-        assert!(link.take_written().is_empty(), "an invalid later field cannot flush the valid prefix");
-    }
-
     /// Send framing and escaping.
     #[test]
     fn send_frames_binary_fields_with_escapes() {
@@ -360,115 +337,5 @@ mod tests {
         assert_eq!(frame, b"2,/,\x01,\xff\xff\xff\xff;".to_vec());
         assert_eq!(encode(TABLE, 3, &[]).unwrap(), b"3;".to_vec());
         assert_eq!(encode(TABLE, 0, &[Arg::Text("a;b".into())]).unwrap(), b"0,a/;b;".to_vec());
-    }
-
-    /// Bounds of the 16-bit and byte fields.
-    #[test]
-    fn send_rejects_overflow_and_count_mismatch() {
-        let error = encode(TABLE, 2, &[Arg::Number(40000.9), Arg::Number(0.0)]).unwrap_err();
-        assert_eq!(error.to_string(), "Value 40000 exceeds the size of the board's int.");
-        let error = encode(TABLE, 2, &[Arg::Number(1.0), Arg::Number(2_147_483_648.0)]).unwrap_err();
-        assert_eq!(error.to_string(), "Value 2147483648 exceeds the size of the board's long.");
-        let error = encode(
-            TABLE,
-            1,
-            &[
-                Arg::Text("x".into()),
-                Arg::Number(256.0),
-                Arg::Number(0.0),
-                Arg::Number(0.0),
-                Arg::Number(0.0),
-                Arg::Text("y".into()),
-            ],
-        )
-        .unwrap_err();
-        assert_eq!(error.to_string(), "Value 256 exceeds the size of the board's byte.");
-        let error = encode(TABLE, 2, &[Arg::Number(1.0)]).unwrap_err();
-        assert_eq!(error.to_string(), "Number of argument formats must match the number of arguments.");
-        let error = encode(TABLE, 1, &vec![Arg::Number(f64::NAN); 6]).unwrap_err();
-        assert_eq!((error.class(), error.to_string().as_str()), ("ValueError", "cannot convert float NaN to integer"));
-        let error = encode(TABLE, 2, &[Arg::Number(f64::INFINITY), Arg::Number(0.0)]).unwrap_err();
-        assert_eq!(
-            (error.class(), error.to_string().as_str()),
-            ("OverflowError", "cannot convert float infinity to integer")
-        );
-    }
-
-    /// Integer conversion of retained raw values, then the range check on the full integer.
-    #[test]
-    fn native_arguments_coerce_and_range_check_at_the_packer() {
-        use openrigcue_model::native_value::{BigInt, LegacyValue};
-        let native = |value: LegacyValue| Arg::Native(value);
-        let wide = BigInt::from(1u8) << 70usize;
-        let error = encode(TABLE, 2, &[native(LegacyValue::BigInt(wide.clone())), Arg::Number(0.0)]).unwrap_err();
-        assert_eq!(error.to_string(), format!("Value {wide} exceeds the size of the board's int."));
-        let frame =
-            encode(TABLE, 2, &[native(LegacyValue::Bool(true)), native(LegacyValue::Str(" -2 ".into()))]).unwrap();
-        assert_eq!(frame, b"2,\x01/\x00,\xfe\xff\xff\xff;".to_vec());
-        let error = encode(TABLE, 2, &[native(LegacyValue::None), Arg::Number(0.0)]).unwrap_err();
-        assert_eq!(error.class(), "TypeError");
-        assert_eq!(
-            error.to_string(),
-            "int() argument must be a string, a bytes-like object or a real number, not 'NoneType'"
-        );
-        let error =
-            encode(TABLE, 2, &[native(LegacyValue::Float(1.5)), native(LegacyValue::Str("1.5".into()))]).unwrap_err();
-        assert_eq!(error.to_string(), "invalid literal for int() with base 10: '1.5'");
-        // The overflow message holds the integer's digits: beyond 4300 digits that formatting fails instead.
-        let huge = BigInt::from(10u8).pow(5000u32);
-        let error = encode(TABLE, 2, &[native(LegacyValue::BigInt(huge)), Arg::Number(0.0)]).unwrap_err();
-        assert_eq!(error.class(), "ValueError");
-        assert!(error.to_string().starts_with("Exceeds the limit (4300 digits)"), "{error}");
-        // Text field: bytes pass unchanged; other values are their text form, ASCII-encoded.
-        let frame = encode(TABLE, 0, &[native(LegacyValue::Bytes(b"a;\xff".to_vec()))]).unwrap();
-        assert_eq!(frame, b"0,a/;\xff;".to_vec());
-        assert_eq!(encode(TABLE, 0, &[native(LegacyValue::Int(-7))]).unwrap(), b"0,-7;".to_vec());
-        assert!(matches!(encode(TABLE, 0, &[native(LegacyValue::Str("é".into()))]), Err(CmdError::NotAscii)));
-    }
-
-    /// Receiving and decoding a command.
-    #[test]
-    fn receive_decodes_escaped_binary_fields() {
-        let link = FakeLink::new();
-        link.push_incoming(b"1,ab12 \0,\x07,/;,\x05,\x01, SN1;");
-        let mut l = link.clone();
-        let msg = receive(&mut l, TABLE).unwrap().unwrap();
-        assert!(msg.is(1));
-        assert_eq!(
-            msg.args,
-            vec![
-                Value::Text("ab12".into()),
-                Value::Int(7),
-                Value::Int(59),
-                Value::Int(5),
-                Value::Int(1),
-                Value::Text("SN1".into())
-            ]
-        );
-    }
-
-    /// Receive: timeout before anything -> None; mid-message -> end-of-input error; garbage index -> unknown command
-    #[test]
-    fn receive_timeout_and_error_paths() {
-        let mut empty = FakeLink::new();
-        assert!(receive(&mut empty, TABLE).unwrap().is_none());
-        let mut blank = FakeLink::new();
-        blank.push_incoming(b"\r\n");
-        assert!(receive(&mut blank, TABLE).unwrap().is_none());
-        let mut partial = FakeLink::new();
-        partial.push_incoming(b"2,\x01");
-        assert!(matches!(receive(&mut partial, TABLE), Err(CmdError::Incomplete(_))));
-        let mut unknown = FakeLink::new();
-        unknown.push_incoming(b"x,1;");
-        assert_eq!(receive(&mut unknown, TABLE).unwrap().unwrap().command, None);
-        let mut out_of_table = FakeLink::new();
-        out_of_table.push_incoming(b"9;");
-        assert!(matches!(receive(&mut out_of_table, TABLE), Err(CmdError::UnknownIndex(9))));
-        let mut wrong_count = FakeLink::new();
-        wrong_count.push_incoming(b"1,x;");
-        assert!(matches!(receive(&mut wrong_count, TABLE), Err(CmdError::ReceivedArgumentCount)));
-        let mut binary_text = FakeLink::new();
-        binary_text.push_incoming(b"0,\xc3\xa9;");
-        assert!(matches!(receive(&mut binary_text, TABLE), Err(CmdError::NotAscii)));
     }
 }

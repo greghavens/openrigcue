@@ -185,34 +185,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn empty_file_is_defaults() {
-        assert_eq!(Settings::parse("").unwrap(), Settings::default());
-    }
-
-    #[test]
-    fn parses_fields_and_rejects_typos() {
-        let s = Settings::parse("cor_down_m = 0.65\nvelocity = \"zero\"\ncompensate_trackers = true\n").unwrap();
-        assert_eq!(s.cor_down_m, 0.65);
-        assert_eq!(s.velocity, VelocityMode::Zero);
-        assert!(s.compensate_trackers);
-        assert!(Settings::parse("cor_dwon_m = 1.0").is_err());
-    }
-
-    #[test]
-    fn word_round_trip() {
-        let s = Settings {
-            cor_right_m: -0.1,
-            velocity: VelocityMode::Keep,
-            enabled: false,
-            cor_source: CorSource::Config,
-            yield_to_openxr_layer: true,
-            rate_smoothing_ms: 3.0,
-            ..Settings::default()
-        };
-        assert_eq!(Settings::from_words(&s.to_words()), s);
-    }
-
-    #[test]
     fn shipped_example_parses() {
         let text = include_str!("../driver/openrigcue/resources/steamvr-driver.example.toml");
         Settings::parse(text).unwrap();

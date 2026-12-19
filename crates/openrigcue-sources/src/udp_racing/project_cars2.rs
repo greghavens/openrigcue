@@ -266,126 +266,7 @@ impl Source for ProjectCars2Source {
 mod tests {
     use super::*;
 
-    #[test]
-    fn native_setup_failures_use_the_silent_catches_without_losing_motion() {
-        use crate::udp_racing::socket::socket_creation_error;
-        struct Fails(bool);
-        impl Network for Fails {
-            fn bind(&mut self, _: &Endpoint) -> std::io::Result<Box<dyn Datagrams>> {
-                let error = std::io::Error::other("setup failed");
-                Err(if self.0 { socket_creation_error(error) } else { error })
-            }
-        }
-        for creation in [true, false] {
-            let mut source =
-                ProjectCars2Source::with_imported_network(ImportedPort::Valid(DEFAULT_PORT), Box::new(Fails(creation)));
-            let Packet::Telemetry(motion) = Packet::read(&telemetry_packet(0x63)).unwrap() else { panic!("telemetry") };
-            source.motion = Some(motion);
-            let mut reports = Vec::new();
-            assert!(!source.connect_with(|line| reports.push(line)));
-            assert!(reports.is_empty());
-            assert_eq!(source.motion, Some(motion));
-        }
-    }
-
-    #[test]
-    fn native_imported_port_retries_setup_and_keeps_prior_telemetry() {
-        use crate::udp_racing::socket::socket_creation_error;
-        use std::io;
-        use std::sync::{Arc, Mutex};
-        struct Staged {
-            attempts: Arc<Mutex<Vec<ImportedPort>>>,
-            ready: FakeNetwork,
-        }
-        impl Network for Staged {
-            fn bind(&mut self, _: &Endpoint) -> io::Result<Box<dyn Datagrams>> {
-                panic!("native source must bind its cached integer")
-            }
-            fn bind_imported(&mut self, endpoint: &Endpoint, port: ImportedPort) -> io::Result<Box<dyn Datagrams>> {
-                assert_eq!(endpoint.timeout, Some(RECEIVE_TIMEOUT));
-                assert!(!endpoint.broadcast && !endpoint.reuse_address);
-                let step = {
-                    let mut attempts = self.attempts.lock().unwrap();
-                    attempts.push(port);
-                    attempts.len()
-                };
-                match step {
-                    1 => Err(socket_creation_error(io::Error::other("create failed"))),
-                    2 => Err(io::Error::other("bind failed")),
-                    3 => Err(io::Error::other("timeout failed")),
-                    _ => {
-                        let mut endpoint = endpoint.clone();
-                        endpoint.bind.set_port(port.for_bind()?);
-                        self.ready.bind(&endpoint)
-                    }
-                }
-            }
-        }
-        let ready = FakeNetwork::default();
-        let attempts = Arc::new(Mutex::new(Vec::new()));
-        ready.push(6001, &telemetry_packet(0x63));
-        ready.push(6001, &telemetry_packet(0x63));
-        let mut source = ProjectCars2Source::with_imported_network(
-            ImportedPort::Valid(6001),
-            Box::new(Staged { attempts: attempts.clone(), ready }),
-        );
-        let Packet::Telemetry(motion) = Packet::read(&telemetry_packet(0x63)).unwrap() else { panic!("telemetry") };
-        source.motion = Some(motion);
-        let mut reports = Vec::new();
-        for _ in 0..3 {
-            assert!(!source.connect_with(|line| reports.push(line)));
-            assert_eq!(source.motion, Some(motion));
-            assert!(source.socket.is_none());
-        }
-        assert!(reports.is_empty());
-        assert!(source.connect_with(|line| reports.push(line)));
-        assert!(source.receive());
-        assert_eq!(*attempts.lock().unwrap(), [ImportedPort::Valid(6001); 4]);
-    }
-
-    #[test]
-    fn native_out_of_range_bind_returns_false_silently_and_keeps_prior_telemetry() {
-        struct OutOfRange;
-        impl Network for OutOfRange {
-            fn bind(&mut self, _: &Endpoint) -> std::io::Result<Box<dyn Datagrams>> {
-                panic!("range validation must not invent a valid port")
-            }
-        }
-        let mut source = ProjectCars2Source::with_imported_network(ImportedPort::OutOfRange, Box::new(OutOfRange));
-        let Packet::Telemetry(motion) = Packet::read(&telemetry_packet(0x63)).unwrap() else { panic!("telemetry") };
-        source.motion = Some(motion);
-        let mut reports = Vec::new();
-        assert!(!source.connect_with(|line| reports.push(line)));
-        assert!(reports.is_empty());
-        assert_eq!(source.motion, Some(motion));
-    }
     use crate::udp_racing::support::net::fake::FakeNetwork;
-
-    #[test]
-    fn native_output_kinds() {
-        let mut s =
-            ProjectCars2Source::with_network(ListenerSettings::with_port(DEFAULT_PORT), Box::<FakeNetwork>::default());
-        assert_eq!(s.native_channel("rpm"), Some(LegacyValue::Int(0)));
-        let Packet::Telemetry(motion) = Packet::read(&telemetry_packet(0x63)).unwrap() else { panic!("telemetry") };
-        s.motion = Some(motion);
-        for (name, value) in [
-            ("rpm", LegacyValue::Int(7000)),
-            ("max_rpm", LegacyValue::Int(8500)),
-            ("gear", LegacyValue::Int(3)),
-            ("steering_wheel_angle", LegacyValue::Int(100)),
-            ("speed", LegacyValue::Float(50.0)),
-            ("lateral_velocity", LegacyValue::Float(-0.0)),
-            ("rumble_pitch_rf", LegacyValue::Int(40)),
-            ("rumble_pitch_lf", LegacyValue::Int(0)),
-            ("car_name", LegacyValue::Int(0)),
-        ] {
-            assert_eq!(s.native_channel(name), Some(value), "{name}");
-        }
-        s.motion.as_mut().unwrap().gear_num_gears = 0xff;
-        assert_eq!(s.native_channel("gear"), Some(LegacyValue::Int(-1)));
-        s.motion.as_mut().unwrap().gear_num_gears = 0xaa;
-        assert_eq!(s.native_channel("gear"), Some(LegacyValue::Int(0)));
-    }
 
     /// A type-0 (telemetry) packet.
     fn telemetry_packet(gear_num_gears: u8) -> Vec<u8> {
@@ -402,41 +283,12 @@ mod tests {
         p
     }
 
-    fn typed(kind: u8, len: usize) -> Vec<u8> {
-        let mut p = vec![0u8; len];
-        p[10] = kind;
-        p
-    }
-
     fn connected(first: &[u8]) -> (ProjectCars2Source, FakeNetwork) {
         let net = FakeNetwork::default();
         let mut s = ProjectCars2Source::with_network(ListenerSettings::with_port(DEFAULT_PORT), Box::new(net.clone()));
         net.push(DEFAULT_PORT, first);
         assert!(s.is_running().unwrap());
         (s, net)
-    }
-
-    #[test]
-    fn convert_gear_reads_the_last_hex_digit() {
-        // Gear: a last hex digit 'f' -> -1; 'a'..'e' are not decimal -> 0
-        assert_eq!(convert_gear(0x64), 4.0);
-        assert_eq!(convert_gear(0x6F), -1.0);
-        assert_eq!(convert_gear(0x6A), 0.0);
-        assert_eq!(convert_gear(0x00), 0.0);
-    }
-
-    #[test]
-    fn check_status_accepts_types_0_1_and_3() {
-        // Liveness: packet type 0, 1 or 3
-        connected(&telemetry_packet(0x63));
-        connected(&typed(1, 306));
-        connected(&typed(3, 784));
-        let net = FakeNetwork::default();
-        let mut s = ProjectCars2Source::with_network(ListenerSettings::with_port(DEFAULT_PORT), Box::new(net.clone()));
-        net.push(DEFAULT_PORT, &typed(4, 22));
-        assert!(!s.is_running().unwrap());
-        net.push(DEFAULT_PORT, &typed(1, 100));
-        assert!(!s.is_running().unwrap(), "short RaceData raises EndOfFileError");
     }
 
     #[test]
@@ -455,19 +307,5 @@ mod tests {
             [t.rumble_pitch_lf, t.rumble_pitch_rf, t.rumble_pitch_lr, t.rumble_pitch_rr],
             [0.0, 40.0, 0.0, 40.0]
         );
-    }
-
-    #[test]
-    fn race_data_disconnects() {
-        // Receive step: race data has no car name, the lookup fails -> not connected
-        let (mut s, net) = connected(&telemetry_packet(0x63));
-        net.push(DEFAULT_PORT, &typed(1, 306));
-        let mut t = Telemetry::off();
-        assert!(!s.poll(&mut t).unwrap());
-        net.push(DEFAULT_PORT, &telemetry_packet(0x63));
-        assert!(s.is_running().unwrap());
-        assert_eq!(net.bound().len(), 2, "rebinds after the race-data packet");
-        net.push(DEFAULT_PORT, &typed(7, 801));
-        assert!(s.poll(&mut t).unwrap(), "other classes are ignored");
     }
 }

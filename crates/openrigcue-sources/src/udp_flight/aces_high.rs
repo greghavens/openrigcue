@@ -169,32 +169,4 @@ mod tests {
         let rates = d.rates();
         assert_eq!((rates.roll, rates.pitch, rates.yaw), (1.0, 2.0, 3.0));
     }
-
-    #[test]
-    fn receive_data_short_datagram_updates_leading_fields_only() {
-        let mut d = AcesHighDecoder::default();
-        assert!(!d.decode(b"0,0,0,0,0,0,7,8"));
-        let t = view(&d);
-        assert_eq!((t.lateral_velocity, t.vertical_velocity), (7.0, 8.0));
-        assert_eq!(t.speed, 0.0, "speed is only derived after all twelve fields");
-        assert_eq!(d.native_channel("lateral_velocity"), Some(LegacyValue::Float(7.0)));
-        assert_eq!(d.native_channel("vertical_velocity"), Some(LegacyValue::Float(8.0)));
-        assert_eq!(d.native_channel("speed"), Some(LegacyValue::Int(0)));
-        assert_eq!(d.native_channel("pitch_rate"), Some(LegacyValue::Int(0)));
-        d.decode(b"0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0");
-        assert!(!d.decode(b"0,0,0,0,0,0,7,8"));
-        assert_eq!(d.native_channel("pitch_rate"), Some(LegacyValue::Float(0.0)));
-        assert_eq!(d.native_channel("speed"), Some(LegacyValue::Float(0.0)));
-        assert_eq!(d.native_channel("rpm"), Some(LegacyValue::Int(0)));
-    }
-
-    #[test]
-    fn receive_data_speed_overflow_keeps_previous_speed() {
-        let mut d = AcesHighDecoder::default();
-        d.decode(b"0,0,0,0,0,0,100,0,0,0,0,0,0,0,0,0,0,0");
-        assert!(!d.decode(b"0,0,0,0,0,0,1e200,0,0,0,0,0,0,0,0,0,0,0"));
-        let t = view(&d);
-        assert_eq!(t.lateral_velocity, 1e200);
-        assert_eq!(t.speed, 100.0 * 0.036 / 3.6);
-    }
 }

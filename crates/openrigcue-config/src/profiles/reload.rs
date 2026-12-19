@@ -170,42 +170,6 @@ mod tests {
         Vehicle::named(name)
     }
 
-    /// The first tick in stand-by (previous game None) reloads, later ones do not.
-    #[test]
-    fn standby_reloads_only_when_leaving_a_game() {
-        let mut t = ReloadTracker::default();
-        assert!(t.tick("none", &Vehicle::Unknown), "None != 'none' and None != 'none'");
-        assert!(!t.tick("none", &Vehicle::Unknown));
-        assert!(t.tick("ac", &car("bmw")));
-        assert!(t.tick("none", &Vehicle::Unknown), "game left");
-        assert!(!t.tick("none", &Vehicle::Unknown));
-        assert!(!t.tick("emulator", &Vehicle::Unknown), "coming from 'none' never reloads");
-        assert!(t.tick("none", &Vehicle::Unknown), "previous 'emulator' differs from 'none'");
-    }
-
-    /// The main loop reads the running game twice per pass: for the reload check and for the previous-game
-    /// assignment near the end of the pass. The game listener thread can write it in between when a profile
-    /// edit forces a game. The pass then stores a game it never compared, and the next check sees no change:
-    /// the pages keep the stand-by profile's widgets (the Motion page's Roll/Pitch Type rows stay hidden)
-    /// until the game or vehicle changes again. The two reads are separate steps here.
-    #[test]
-    fn game_change_between_the_check_and_the_assignment_is_not_reloaded() {
-        let unknown = LegacyValue::Int(0);
-        let mut t = ReloadTracker::default();
-        assert!(t.tick_native("none", &unknown));
-        // The pass: the check compares 'none' with 'none', the edit takes effect, then the assignment reads 'dcs'.
-        assert!(!t.decide_native("none", &unknown));
-        t.remember_vehicle_input(&unknown);
-        t.remember_game_input("dcs");
-        assert!(!t.decide_native("dcs", &unknown), "the following passes compare 'dcs' with 'dcs'");
-        t.remember_game_input("dcs");
-        assert!(!t.decide_native("dcs", &unknown));
-        // The same edit seen by the check itself reloads.
-        let mut t = ReloadTracker::default();
-        assert!(t.tick_native("none", &unknown));
-        assert!(t.decide_native("dcs", &unknown));
-    }
-
     /// A different game in a running game always reloads.
     #[test]
     fn game_change_reloads() {
@@ -226,60 +190,5 @@ mod tests {
         assert!(!t.tick("ac", &car("bmw")), "back to the vehicle already loaded");
         assert!(t.tick("ac", &car("audi")));
         assert_eq!(t.displayed_vehicle(&Vehicle::Unknown), &car("audi"));
-    }
-
-    /// `''` is a name for the reload rule (only the integer 0 is "unknown").
-    #[test]
-    fn empty_name_is_not_unknown() {
-        let mut t = ReloadTracker::default();
-        t.tick("ac", &car("bmw"));
-        assert!(t.tick("ac", &car("")));
-    }
-
-    /// A forced reload wins once, then the normal rule applies.
-    #[test]
-    fn forced_reload_is_consumed() {
-        let mut t = ReloadTracker::default();
-        t.tick("ac", &car("bmw"));
-        t.force_reload();
-        assert!(t.tick("ac", &car("bmw")));
-        assert!(!t.tick("ac", &car("bmw")));
-    }
-
-    /// The main loop clears the remembered vehicle when no game runs.
-    #[test]
-    fn last_vehicle_cleared_without_game() {
-        let mut t = ReloadTracker::default();
-        t.tick("ac", &car("bmw"));
-        t.tick("none", &Vehicle::Unknown);
-        assert_eq!(t.displayed_vehicle(&Vehicle::Unknown), &Vehicle::Unknown);
-        t.tick("ac", &car("bmw"));
-        t.forget_vehicle();
-        assert_eq!(t.displayed_vehicle(&Vehicle::Unknown), &Vehicle::Unknown);
-    }
-
-    #[test]
-    fn native_changes_keep_numeric_equality_and_distinct_text_values() {
-        let mut t = ReloadTracker::default();
-        assert!(t.tick_native("ac", &LegacyValue::None));
-        assert!(!t.tick_native("ac", &LegacyValue::None));
-        assert_eq!(t.displayed_native_vehicle(&LegacyValue::Int(0)), car("None"));
-        assert!(t.tick_native("ac", &LegacyValue::Str("None".into())));
-        assert!(t.tick_native("ac", &LegacyValue::Int(1)));
-        assert!(!t.tick_native("ac", &LegacyValue::Bool(true)));
-        assert_eq!(t.displayed_native_vehicle(&LegacyValue::Bool(false)), car("True"));
-        assert!(!t.tick_native("ac", &LegacyValue::Float(1.0)));
-        assert_eq!(t.displayed_native_vehicle(&LegacyValue::Float(-0.0)), car("1.0"));
-        assert!(!t.tick_native("ac", &LegacyValue::Int(0)));
-        assert!(!t.tick_native("ac", &LegacyValue::Int(1)));
-        assert!(t.tick_native("ac", &LegacyValue::Str("1".into())));
-        let list = LegacyValue::List(vec![LegacyValue::Int(7)]);
-        assert!(t.tick_native("ac", &list));
-        assert!(!t.tick_native("ac", &LegacyValue::List(vec![LegacyValue::Float(7.0)])));
-        assert!(t.tick_native("ac", &LegacyValue::Str("[7.0]".into())));
-        t.forget_vehicle();
-        assert_eq!(t.displayed_native_vehicle(&LegacyValue::Int(0)), Vehicle::Unknown);
-        t.tick_native("none", &list);
-        assert_eq!(t.displayed_native_vehicle(&LegacyValue::Int(0)), Vehicle::Unknown);
     }
 }

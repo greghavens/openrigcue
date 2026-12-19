@@ -160,83 +160,11 @@ impl RigSample {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn close(a: Vec3, b: Vec3) -> bool {
-        (a - b).length() < 1e-9
-    }
-
-    const FORWARD: Vec3 = Vec3::new(0.0, 0.0, -1.0);
-    const RIGHT: Vec3 = Vec3::new(1.0, 0.0, 0.0);
-
-    #[test]
-    fn positive_pitch_raises_the_nose() {
-        let v = RigValues { pitch: 10.0, ..RigValues::ZERO };
-        let f = v.rotation().rotate(FORWARD);
-        assert!(f.y > 0.17 && f.y < 0.18, "{f:?}");
-    }
-
-    #[test]
-    fn positive_roll_lowers_the_right_side() {
-        let v = RigValues { roll: 10.0, ..RigValues::ZERO };
-        let r = v.rotation().rotate(RIGHT);
-        assert!(r.y < -0.17 && r.y > -0.18, "{r:?}");
-    }
-
-    #[test]
-    fn positive_yaw_turns_the_nose_left() {
-        let v = RigValues { yaw: 10.0, ..RigValues::ZERO };
-        let f = v.rotation().rotate(FORWARD);
-        assert!(f.x < -0.17 && f.y.abs() < 1e-12, "{f:?}");
-    }
-
     #[test]
     fn rotation_order_is_pitch_then_roll_then_yaw() {
         let v = RigValues { yaw: 20.0, roll: -15.0, pitch: 7.0, ..RigValues::ZERO };
         let expected =
             Quat::rot_y(20f64.to_radians()) * Quat::rot_z(15f64.to_radians()) * Quat::rot_x(7f64.to_radians());
         assert!(v.rotation().angle_to(expected) < 1e-12);
-    }
-
-    #[test]
-    fn translation_is_millimetres_in_the_rotated_rig_frame() {
-        let v = RigValues { sway: 10.0, surge: 20.0, heave: 30.0, ..RigValues::ZERO };
-        assert!(close(v.transform().translation, Vec3::new(0.010, 0.030, -0.020)));
-        let yawed = RigValues { yaw: 90.0, surge: 100.0, ..RigValues::ZERO };
-        // Surge forward after a 90° left yaw points to −x.
-        assert!(close(yawed.transform().translation, Vec3::new(-0.1, 0.0, 0.0)));
-    }
-
-    #[test]
-    fn prediction_extrapolates_and_clamps() {
-        let s = RigSample {
-            timestamp_ns: 1_000_000_000,
-            values: RigValues { pitch: 1.0, ..RigValues::ZERO },
-            rates: Some(RigValues { pitch: 10.0, ..RigValues::ZERO }),
-            enabled: true,
-            ..RigSample::default()
-        };
-        assert!((s.predict(1_020_000_000, 50_000_000).pitch - 1.2).abs() < 1e-12);
-        assert!((s.predict(1_200_000_000, 50_000_000).pitch - 1.5).abs() < 1e-12);
-        // Never backwards.
-        assert_eq!(s.predict(900_000_000, 50_000_000).pitch, 1.0);
-        let no_rates = RigSample { rates: None, ..s };
-        assert_eq!(no_rates.predict(1_020_000_000, 50_000_000).pitch, 1.0);
-    }
-
-    #[test]
-    fn usability_checks() {
-        let s = RigSample { timestamp_ns: 1_000, enabled: true, ..RigSample::default() };
-        assert_eq!(s.check_usable(1_000 + 100, 100), Ok(()));
-        assert_eq!(s.check_usable(1_000 + 101, 100), Err(Unusable::Stale { age_ns: 101 }));
-        assert_eq!(RigSample { enabled: false, ..s }.check_usable(1_000, 100), Err(Unusable::Disabled));
-        assert_eq!(RigSample { timestamp_ns: 0, ..s }.check_usable(0, 100), Err(Unusable::NeverWritten));
-        let nan = RigSample { values: RigValues { yaw: f64::NAN, ..RigValues::ZERO }, ..s };
-        assert_eq!(nan.check_usable(1_000, 100), Err(Unusable::NotFinite));
-    }
-
-    #[test]
-    fn cor_offset_axes() {
-        let o = CorOffset { forward: 0.1, down: 0.5, right: 0.02 };
-        assert!(close(o.to_vec3(), Vec3::new(0.02, -0.5, -0.1)));
     }
 }

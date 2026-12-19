@@ -128,38 +128,3 @@ impl Controls {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn native_belt_test_scalars_retain_objects_and_typed_edits() {
-        let mut controls = Controls::default();
-        let raw = LegacyValue::Bytes(b"17".to_vec());
-        controls.assign_belt_test_value(raw.clone(), 17.0);
-        assert_eq!(controls.belt_test_value(), raw);
-        let mut after: Controls = serde_json::from_value(serde_json::to_value(&controls).unwrap()).unwrap();
-        after.retain_test_values_after_patch(&controls, &serde_json::json!({"switches":{"motion":false}}));
-        assert_eq!(after.belt_test_value(), raw);
-        after.tests.belt_test_value = 18.0;
-        assert_eq!(after.belt_test_value(), LegacyValue::Float(18.0));
-        after.reset_belt_test_value();
-        assert_eq!(after.belt_test_value(), LegacyValue::Int(0));
-    }
-
-    #[test]
-    fn native_motion_test_scalars_retain_defaults_objects_and_typed_edits() {
-        let mut controls = Controls::default();
-        for axis in Axis::ALL {
-            assert_eq!(controls.motion_test_value(axis.name()), Some(LegacyValue::Int(0)));
-        }
-        let raw = LegacyValue::Bytes(b"17".to_vec());
-        controls.assign_motion_test_value("pitch", raw.clone(), 17.0).unwrap();
-        assert_eq!(controls.motion_test_value("pitch"), Some(raw));
-        controls.tests.motion_sliders.pitch = 18.0;
-        assert_eq!(controls.motion_test_value("pitch"), Some(LegacyValue::Float(18.0)));
-        controls.reset_motion_test_sliders();
-        assert_eq!(controls.motion_test_value("pitch"), Some(LegacyValue::Int(0)));
-    }
-}

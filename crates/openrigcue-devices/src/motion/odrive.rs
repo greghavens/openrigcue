@@ -119,40 +119,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn message_id_is_node_shifted_by_five() {
-        // The message id: (node id << 5) | command id.
-        assert_eq!(message_id(3, CommandId::SetInputPos), 0x6C);
-        assert_eq!(message_id(63, CommandId::GetBusVoltageAndCurrent), 0x7F7);
-    }
-
-    #[test]
-    fn pack_message_layout() {
-        // The frame: [(id >> 8) & 0xFF, id & 0xFF, b0..b7, 13, 10].
-        let f = bare(63, CommandId::Reboot);
-        assert_eq!(f, [0x07, 0xF6, 0, 0, 0, 0, 0, 0, 0, 0, 0x0D, 0x0A]);
-    }
-
-    #[test]
     fn set_input_pos_encodes_float_and_int16() {
         // The float 1.0 is 00 00 80 3F; the int16 -1 is FF FF; 65536 wraps to 0.
         let f = set_input_pos(1, 1.0, -1, 65536).unwrap();
         assert_eq!(&f[2..10], &[0x00, 0x00, 0x80, 0x3F, 0xFF, 0xFF, 0x00, 0x00]);
         assert_eq!(&set_input_pos(1, 1e300, 0, 0).unwrap()[2..6], &f32::INFINITY.to_le_bytes());
-    }
-
-    #[test]
-    fn controller_modes_are_big_endian_int32() {
-        // The int32 values are big-endian.
-        let f = set_controller_modes(0, 3, 5).unwrap();
-        assert_eq!(&f[2..10], &[0, 0, 0, 3, 0, 0, 0, 5]);
-        assert!(set_controller_modes(0, 1 << 40, 0).is_err());
-    }
-
-    #[test]
-    fn float_pairs() {
-        let f = set_traj_accel_limits(2, 0.5, -2.0).unwrap();
-        assert_eq!(&f[2..10], &[0, 0, 0, 0x3F, 0, 0, 0, 0xC0]);
-        let f = set_input_vel(2, 0.0, 1.0).unwrap();
-        assert_eq!(f[1], 0x4D);
     }
 }

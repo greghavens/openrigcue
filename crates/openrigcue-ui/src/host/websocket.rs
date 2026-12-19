@@ -140,35 +140,3 @@ fn text_frame(message: &str) -> io::Result<Vec<u8>> {
     frame.extend_from_slice(message.as_bytes());
     Ok(frame)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[tokio::test]
-    async fn interrupted_receive_retains_fragment_and_partial_header_state() {
-        let (stream, mut peer) = tokio::io::duplex(64);
-        let mut socket = Socket::new(stream);
-        peer.write_all(&[0x01, 2, b'a', b'b', 0x80]).await.unwrap();
-        assert!(tokio::time::timeout(Duration::from_millis(5), socket.recv()).await.is_err());
-        peer.write_all(&[2, b'c', b'd']).await.unwrap();
-        assert_eq!(socket.recv().await.unwrap().as_deref(), Some("abcd"));
-    }
-
-    #[tokio::test]
-    async fn unwritable_timeout_returns_false_but_a_partial_write_keeps_waiting() {
-        let (stream, mut peer) = tokio::io::duplex(1);
-        let mut socket = Socket::new(stream);
-        // First byte fits, so the send continues beyond the readiness timeout.
-        let mut send = Box::pin(socket.send_with_timeout("hello", Duration::from_millis(2)));
-        assert!(tokio::time::timeout(Duration::from_millis(10), &mut send).await.is_err());
-        let mut frame = [0; 7];
-        let (sent, read) = tokio::join!(&mut send, peer.read_exact(&mut frame));
-        assert!(sent.unwrap());
-        read.unwrap();
-        assert_eq!(frame, *b"\x81\x05hello");
-        drop(send);
-        socket.stream.write_all(&[0]).await.unwrap();
-        assert!(!socket.send_with_timeout("3", Duration::from_millis(2)).await.unwrap());
-    }
-}

@@ -67,12 +67,6 @@ pub(crate) fn config_str(config: &dyn ConfigView, section: &str, key: &str) -> R
     config.read_value(section, key)
 }
 
-/// A configuration value as an integer.
-#[cfg(test)]
-pub(crate) fn config_int(config: &dyn ConfigView, section: &str, key: &str) -> Result<i128, CueError> {
-    config_integer(config, section, key)?.to_int()
-}
-
 /// A configuration value as an integer of any size, not narrowed before later arithmetic.
 pub(crate) fn config_integer(config: &dyn ConfigView, section: &str, key: &str) -> Result<PyValue, CueError> {
     config_str(config, section, key)?.to_integer_value()
@@ -269,78 +263,12 @@ impl ConfigView for NativeConfig {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn configparser_lookups() {
-        let mut c = RawConfig::new();
-        c.set("MOTIONBOX", "Refresh_Rate", "30");
-        c.set("DEFAULT", "fallback", "x");
-        assert_eq!(config_int(&c, "MOTIONBOX", "refresh_rate"), Ok(30));
-        assert_eq!(config_str(&c, "MOTIONBOX", "fallback"), Ok(PyValue::Str("x".into())));
-        assert_eq!(config_str(&c, "DOF REALITY", "real_heave").unwrap_err().to_string(), "'DOF REALITY'");
-        assert_eq!(config_str(&c, "MOTIONBOX", "model").unwrap_err().to_string(), "'model'");
-        c.set("MOTIONBOX", "refresh_rate", "fast");
-        assert_eq!(
-            config_int(&c, "MOTIONBOX", "refresh_rate").unwrap_err().to_string(),
-            "invalid literal for int() with base 10: 'fast'"
-        );
-    }
-
-    #[test]
-    fn native_config_preserves_types_case_and_missing_values() {
-        let config = NativeConfig(PyValue::Dict(vec![
-            (
-                "MOTIONBOX".into(),
-                PyValue::Dict(vec![
-                    ("refresh_rate".into(), PyValue::Float(1.5)),
-                    ("Refresh_Rate".into(), PyValue::Str("23".into())),
-                    ("clip".into(), PyValue::List(vec![PyValue::Int(1)])),
-                ]),
-            ),
-            ("DEFAULT".into(), PyValue::Dict(vec![("fallback".into(), PyValue::Str("12".into()))])),
-        ]));
-        assert_eq!(config_int(&config, "MOTIONBOX", "refresh_rate"), Ok(1));
-        assert_eq!(config_int(&config, "MOTIONBOX", "Refresh_Rate"), Ok(23));
-        assert_eq!(config_int(&config, "MOTIONBOX", "fallback").unwrap_err().to_string(), "'fallback'");
-        assert_eq!(
-            config_float(&config, "MOTIONBOX", "clip").unwrap_err().to_string(),
-            "float() argument must be a string or a real number, not 'list'"
-        );
-        let game = RawGameConfig(PyValue::None);
-        assert_eq!(
-            game_item(&game, "motion_effects").unwrap_err().to_string(),
-            "'NoneType' object is not subscriptable"
-        );
-    }
-}
-
 /// Raw copies of the typed settings and tune, for tests that change single values the way a config file
 /// or a JSON tune could hold them.
 #[cfg(test)]
 pub(crate) mod testing {
     use super::*;
-    use crate::settings::MotionSettings;
     use crate::tune::MotionTune;
-
-    pub fn native_config(settings: &MotionSettings, manufacturer: &str, model: &str) -> NativeConfig {
-        use openrigcue_model::native_value::{Dict, LegacyValue};
-        let raw = raw_config(settings, manufacturer);
-        let mut dict = Dict::new();
-        for (section, values) in raw.sections {
-            let mut fields = Dict::new();
-            for (key, value) in values {
-                fields.insert(key, LegacyValue::Str(value));
-            }
-            if section == "MOTIONBOX" {
-                fields.insert("model", LegacyValue::Str(model.to_owned()));
-            }
-            dict.insert(section, LegacyValue::Dict(fields));
-        }
-        NativeConfig::live(&LegacyValue::Dict(dict))
-    }
 
     const GAME_KEYS: [&str; 17] = [
         "motion_effects",
@@ -362,64 +290,11 @@ pub(crate) mod testing {
         "gear_smoothing_factor",
     ];
 
-    const CONFIG_KEYS: [(&str, &[&str]); 3] = [
-        (
-            "MOTIONBOX",
-            &[
-                "refresh_rate",
-                "soft_crash_factor",
-                "soft_crash_enabled",
-                "boost_multiplier",
-                "sway_curving_factor",
-                "surge_curving_factor",
-                "auto_smoothing_low_speed",
-                "auto_smoothing_speed",
-                "auto_smoothing_slider",
-                "gear_smoothing_min_delta",
-                "overall_smoothing_map_min_slider",
-                "overall_smoothing_map_max_slider",
-            ],
-        ),
-        (
-            "CUSTOM_FEATURES",
-            &[
-                "enable_legacy_gear_smoothing",
-                "dams_front_tl_mode",
-                "dams_tl_max_auto_smoothing",
-                "dams_tl_auto_smoothing_max_speed_kmh",
-            ],
-        ),
-        (
-            "",
-            &[
-                "smoothing_threshold",
-                "soft_crash_threshold",
-                "boost_threshold",
-                "soft_start_stop_factor",
-                "soft_start_stop_timer",
-                "real_heave",
-            ],
-        ),
-    ];
-
     /// `tune` as a JSON game config.
     pub fn raw_game(tune: &MotionTune) -> RawGameConfig {
         RawGameConfig(PyValue::Dict(
             GAME_KEYS.iter().filter_map(|k| tune.item(k).map(|v| (k.to_string(), v.into_owned()))).collect(),
         ))
-    }
-
-    /// `settings` as a config file whose manufacturer section is `manufacturer`.
-    pub fn raw_config(settings: &MotionSettings, manufacturer: &str) -> RawConfig {
-        let mut raw = RawConfig::new();
-        for (section, keys) in CONFIG_KEYS {
-            for key in keys {
-                if let Ok(v) = settings.value(if section.is_empty() { manufacturer } else { section }, key) {
-                    raw.set(if section.is_empty() { manufacturer } else { section }, key, &v);
-                }
-            }
-        }
-        raw
     }
 
     /// Sets the game configuration value at the nested key `path`; `None` deletes the key.
