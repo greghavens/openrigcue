@@ -786,6 +786,25 @@ mod tests {
         link.connection.as_ref().unwrap().stream().written.clone()
     }
 
+    /// The simulator closes the connection (as MSFS does while it loads): the listener notices and connects again.
+    #[test]
+    fn a_connection_the_simulator_closes_is_made_again() {
+        let connects = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counted = Arc::clone(&connects);
+        let mut msfs = FlightSimulator::without_receiver(
+            FlightSimSettings::new(Simulator::Msfs),
+            Box::new(move |_| {
+                counted.fetch_add(1, Ordering::SeqCst);
+                Ok(FakeStream { reads: [Ok(Vec::new())].into(), ..FakeStream::default() })
+            }),
+        );
+        assert!(msfs.is_running().unwrap());
+        lock(&msfs.link).receive_once(&msfs.definitions);
+        assert!(!lock(&msfs.link).connected, "a closed connection is dropped");
+        assert!(msfs.is_running().unwrap());
+        assert_eq!(connects.load(Ordering::SeqCst), 2, "and made again");
+    }
+
     /// Set-up messages: open, system state, SimStart, 32 definitions, the data request, then the
     /// stop-effects event mapping, notification group and its priority; counters keep running across sessions.
     #[test]

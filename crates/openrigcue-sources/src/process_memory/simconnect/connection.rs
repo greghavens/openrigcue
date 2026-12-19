@@ -46,8 +46,8 @@ impl<S: Read + Write> Connection<S> {
     }
 
     /// One pump: send up to 4096 queued bytes, read up to 4096 bytes, parse at most one
-    /// message, return the oldest parsed one. A reset peer stops the socket traffic; once nothing is left the
-    /// pump reports [`PumpError::Closed`]. A graceful close (a zero-byte read) goes unnoticed.
+    /// message, return the oldest parsed one. A reset or closed peer (a zero-byte read) stops the socket traffic;
+    /// once nothing is left the pump reports [`PumpError::Closed`], so the listener connects again.
     pub fn pump(&mut self) -> Result<Option<ServerMessage>, PumpError> {
         if self.alive {
             if !self.outgoing.is_empty() {
@@ -62,6 +62,8 @@ impl<S: Read + Write> Connection<S> {
             }
             let mut buffer = [0u8; MAX_PACKET];
             match self.stream.read(&mut buffer) {
+                // The simulator closed the connection (it does while it loads).
+                Ok(0) => self.alive = false,
                 Ok(read) => self.incoming.extend_from_slice(&buffer[..read]),
                 Err(error) if error.kind() == io::ErrorKind::WouldBlock => {}
                 Err(error) if error.kind() == io::ErrorKind::ConnectionReset => self.alive = false,
