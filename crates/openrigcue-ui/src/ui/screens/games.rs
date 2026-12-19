@@ -244,7 +244,7 @@ pub fn main(app: &MyApp) -> String {
     body.push_str(&components::field(
         &t(app, "Find a game"),
         &format!(
-            "<input id=\"games-search-{}\" class=\"field-input\" type=\"search\" value=\"{}\" placeholder=\"{}\" aria-label=\"{}\" data-act=\"set\" data-arg=\"{screen}:search\" autocomplete=\"off\">",
+            "<input id=\"games-search-{}\" class=\"field-input\" type=\"search\" value=\"{}\" placeholder=\"{}\" aria-label=\"{}\" data-act=\"set\" data-arg=\"{screen}:search\" data-live autocomplete=\"off\">",
             screen.to_lowercase(),
             esc(&list.filter),
             t(app, "Search installed and supported games"),
