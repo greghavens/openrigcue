@@ -176,6 +176,11 @@ impl<L: CoasterLink> Source for NoLimits2<L> {
         else {
             return Ok(false);
         };
+        // The first reading of a ride has no g-force yet (exactly 0, 0, 0), which reads as a full 1 g drop. While
+        // riding, gravity is always there, so such a reading is skipped and the ride starts with the next one.
+        if frame.state != 0 && frame.gforce == [0.0; 3] {
+            return Ok(false);
+        }
         self.latest = frame;
         Ok(frame.state != 0)
     }
@@ -257,6 +262,24 @@ mod tests {
         assert_eq!(t.gear, 0.0);
     }
 
+    /// The first reading of a ride, without g-force, is skipped: it is not running and leaves no values; the next
+    /// reading starts the ride.
+    #[test]
+    fn a_riding_reading_without_g_force_is_skipped() {
+        // As NoLimits 2 sends it: the ride's rotation and a speed, but no g-force.
+        let first = [5.0, 0.0, 0.0, 0.0, 0.0, 0.998, 0.0, 0.062, 0.0, 0.0, 0.0];
+        let mut s = NoLimits2::with_link(FakeLink { reply: Ok(reply(3, first)), sent: vec![] });
+        assert!(!s.is_running().unwrap());
+        assert_eq!(s.latest.speed, 0.0, "the skipped reading leaves no values");
+        let mut second = first;
+        second[9] = 1.0;
+        s.link.reply = Ok(reply(3, second));
+        assert!(s.is_running().unwrap());
+        let mut t = Telemetry::off();
+        s.poll(&mut t).unwrap();
+        assert_eq!((t.speed, t.vertical_acceleration), (5.0, 0.0), "1 g of gravity is no heave");
+    }
+
     /// Both connections read the whole reply, closing `'L'` included, so the game's server sees a normal close
     /// rather than a reset.
     #[test]
@@ -268,7 +291,8 @@ mod tests {
                 let (mut client, _) = listener.accept().unwrap();
                 let mut request = [0; 10];
                 client.read_exact(&mut request).unwrap();
-                let mut message = reply(1, [0.0; 11]);
+                let gravity = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0];
+                let mut message = reply(1, gravity);
                 message.push(b'L');
                 client.write_all(&message).unwrap();
                 client.read(&mut [0; 1])
