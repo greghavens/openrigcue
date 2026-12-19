@@ -114,17 +114,19 @@ pub fn page(head: &PageHead<'_>, body_attributes: &str, body_inner: &str) -> Str
 mod tests {
     use super::*;
 
-    /// A widget update keeps the focused `<select>` in the page (taking it out closes its open list) before it
-    /// falls back to replacing the widget, and gives the focus back without scrolling to the focused element.
+    /// A widget update keeps a focused `<select>` or text field in the page (taking a select out closes its open
+    /// list; replacing a field loses what is being typed) before it falls back to replacing the widget, and gives the
+    /// focus back without scrolling to the focused element.
     #[test]
-    fn widget_update_keeps_the_focused_select_and_the_scroll_position() {
+    fn widget_update_keeps_the_focused_control_and_the_scroll_position() {
         let script = client_script("42");
         let update = &script[script.find("/*update_widget*/").unwrap()..script.find("/*javascript*/").unwrap()];
-        let keep = update.find("if( !self._keepFocusedSelect(elem, decodeURIComponent(content)) ){").unwrap();
+        let keep = update.find("if( !self._keepFocusedControl(elem, decodeURIComponent(content)) ){").unwrap();
         let replace = update.find("elem.insertAdjacentHTML('afterend'").unwrap();
-        assert!(keep < replace, "the focused select is kept before the widget is replaced");
-        assert!(script.contains("Remi.prototype._keepFocusedSelect = function(elem, html){"));
-        assert!(script.contains("active.tagName !== 'SELECT'"));
+        assert!(keep < replace, "the focused control is kept before the widget is replaced");
+        assert!(script.contains("Remi.prototype._keepFocusedControl = function(elem, html){"));
+        assert!(script.contains("if (node.tagName === 'SELECT' || node.tagName === 'TEXTAREA') return true;"));
+        assert!(script.contains("node.tagName === 'INPUT' && /^(text|number|search|email|tel|url|password)$/"));
         assert!(update.contains("elemToFocus !== document.activeElement"));
         assert!(update.contains("elemToFocus.focus({preventScroll: true});"));
         assert!(!update.contains("elemToFocus.focus();"), "a plain focus() scrolls the element into view");

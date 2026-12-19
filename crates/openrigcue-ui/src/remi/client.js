@@ -95,7 +95,7 @@
                                 var content = received_msg.substr(index,received_msg.length-index);
 
                                 var elem = document.getElementById(idElem);
-                                if( !self._keepFocusedSelect(elem, decodeURIComponent(content)) ){
+                                if( !self._keepFocusedControl(elem, decodeURIComponent(content)) ){
                                     try{
                                         elem.insertAdjacentHTML('afterend',decodeURIComponent(content));
                                         elem.parentElement.removeChild(elem);
@@ -198,10 +198,11 @@
                     }
                 };
 
-                /* Patches the widget in place while a select in it is focused: WebKitGTK closes an open list when nodes around it are re-inserted. */
-                Remi.prototype._keepFocusedSelect = function(elem, html){
+                /* Patches the widget in place while a control in it is focused: WebKitGTK closes an open list when nodes
+                   around it are re-inserted, and a replaced field loses what is being typed in it. */
+                Remi.prototype._keepFocusedControl = function(elem, html){
                     var active = document.activeElement;
-                    if (!elem || !active || active.tagName !== 'SELECT' || !active.id || !elem.contains(active)) return false;
+                    if (!elem || !active || !this._isKeptControl(active) || !active.id || !elem.contains(active)) return false;
                     var template = document.createElement('template');
                     template.innerHTML = html;
                     var fresh = template.content.firstElementChild;
@@ -210,7 +211,14 @@
                     return true;
                 };
 
-                /* Makes `node` match `drawn`. */
+                /* A focused control kept in place: a select, or a field being typed in. */
+                Remi.prototype._isKeptControl = function(node){
+                    if (node.tagName === 'SELECT' || node.tagName === 'TEXTAREA') return true;
+                    return node.tagName === 'INPUT' && /^(text|number|search|email|tel|url|password)$/.test(node.type);
+                };
+
+                /* Makes `node` match `drawn`. A focused field keeps the text being typed: its value attribute only
+                   changes the shown value until the field is edited. */
                 Remi.prototype._patchNode = function(node, drawn, active){
                     var i;
                     if (node.nodeType !== drawn.nodeType || node.nodeName !== drawn.nodeName) {
@@ -223,7 +231,7 @@
                     }
                     if (node === active) {
                         this._syncAttributes(node, drawn);
-                        if (node.innerHTML !== drawn.innerHTML) {
+                        if (node.tagName === 'SELECT' && node.innerHTML !== drawn.innerHTML) {
                             var selected = 0;
                             for (i = 0; i < drawn.options.length; i++) {
                                 if (drawn.options[i].hasAttribute('selected')) selected = i;
