@@ -985,6 +985,7 @@ id = "warthunder"
 name = "War Thunder"
 kind = "flying"
 listener = "warthunder"
+process_name = "aces"
 window_name = "War Thunder - In battle"
 window_match = "P"
 
