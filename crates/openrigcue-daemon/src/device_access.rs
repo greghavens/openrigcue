@@ -2,8 +2,6 @@
 //! Only actual permission-denied opens of adapters supported by our udev rules
 //! trigger it; a disconnected port or a busy port is not a driver failure.
 
-use std::path::{Path, PathBuf};
-
 use openrigcue_devices::discovery::PortInfo;
 
 use crate::state::{ServiceEvent, ServiceState};
@@ -45,38 +43,31 @@ pub fn check(state: &ServiceState) {
     }
 }
 
-fn installation_files(appdir: Option<&Path>, executable: Option<&Path>) -> Option<(PathBuf, PathBuf)> {
-    let roots = appdir
-        .map(Path::to_path_buf)
-        .into_iter()
-        .chain(executable.and_then(Path::parent).and_then(Path::parent).map(Path::to_path_buf));
-    roots
-        .filter_map(|root| {
-            let helper = root.join("usr/lib/openrigcue/install-device-access");
-            let rules = root.join("usr/share/openrigcue/70-openrigcue.rules");
-            if helper.is_file() && rules.is_file() {
-                return Some((helper, rules));
-            }
-            let helper = root.join("lib/openrigcue/install-device-access");
-            let rules = root.join("share/openrigcue/70-openrigcue.rules");
-            (helper.is_file() && rules.is_file()).then_some((helper, rules))
-        })
-        .next()
-}
+/// The root step, run by `sh` with the rules on standard input.
+const HELPER: &str = include_str!("../../../packaging/udev/install-device-access");
+/// The controller rules it installs.
+const RULES: &[u8] = include_bytes!("../../../packaging/udev/70-openrigcue.rules");
 
-/// The notification's Install action deploys the packaged permissions and asks
+/// The notification's Install action deploys the bundled permissions and asks
 /// udev to apply them. PolicyKit supplies the desktop authentication dialog.
+/// Both are passed from memory: root cannot read files inside the AppImage's
+/// FUSE mount.
 pub fn install() -> Result<(), String> {
-    let (helper, rules) = installation_files(
-        std::env::var_os("APPDIR").as_deref().map(Path::new),
-        std::env::current_exe().ok().as_deref(),
-    )
-    .ok_or("Device access installer is not available in this build")?;
-    let output = std::process::Command::new("pkexec")
-        .arg(helper)
-        .arg(rules)
-        .output()
+    use std::io::Write;
+    use std::process::Stdio;
+    let mut child = std::process::Command::new("pkexec")
+        .args(["/bin/sh", "-c", HELPER, "install-device-access"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
         .map_err(|error| format!("Could not start device access installation: {error}"))?;
+    // A cancelled authentication closes the pipe; the exit status reports it.
+    if let Some(mut stdin) = child.stdin.take() {
+        let _ = stdin.write_all(RULES);
+    }
+    let output =
+        child.wait_with_output().map_err(|error| format!("Could not finish device access installation: {error}"))?;
     if output.status.success() {
         Ok(())
     } else {
@@ -151,19 +142,5 @@ mod tests {
         );
         assert!(blocked_devices(&ports, &["/dev/disconnected".into()]).is_empty());
         assert!(blocked_devices(&ports, &[]).is_empty());
-    }
-
-    #[test]
-    fn installer_requires_both_the_helper_and_the_packaged_rules() {
-        let temp = tempfile::tempdir().unwrap();
-        let root = temp.path();
-        let helper = root.join("usr/lib/openrigcue/install-device-access");
-        let rules = root.join("usr/share/openrigcue/70-openrigcue.rules");
-        std::fs::create_dir_all(helper.parent().unwrap()).unwrap();
-        std::fs::create_dir_all(rules.parent().unwrap()).unwrap();
-        std::fs::write(&helper, "helper").unwrap();
-        assert!(installation_files(Some(root), None).is_none());
-        std::fs::write(&rules, "rules").unwrap();
-        assert_eq!(installation_files(Some(root), None), Some((helper, rules)));
     }
 }

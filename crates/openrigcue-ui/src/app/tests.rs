@@ -294,6 +294,11 @@ impl Backend for FakeBackend {
         if let Some(error) = docs.get(profile_failure).and_then(Value::as_str) {
             return Err(Failure { status: 500, detail: error.into() });
         }
+        if method == Method::Post && path.starts_with("device-access/") {
+            if let Some(error) = docs["device_access_failure"].as_str() {
+                return Err(Failure { status: 500, detail: error.into() });
+            }
+        }
         if method == Method::Patch && path == "controls" {
             if let Some(error) = docs["control_failure"].as_str() {
                 return Err(Failure { status: 500, detail: error.into() });
@@ -815,6 +820,36 @@ fn attached_application_does_not_queue_a_started_worker_for_a_second_launch() {
     assert!(queued.is_empty(), "the host must not relaunch an independently started worker");
     observed.recv_timeout(Duration::from_secs(1)).unwrap();
     assert!(observed.recv_timeout(Duration::from_secs(1)).is_err());
+}
+
+#[test]
+fn a_failed_device_access_install_is_shown_and_keeps_the_notice() {
+    let backend = FakeBackend::new();
+    let shared = Arc::new(Mutex::new(loaded(backend.clone())));
+    let id = {
+        let mut app = crate::host::lock(&shared);
+        drop(app.take_threads());
+        app.attach_shared(Arc::downgrade(&shared));
+        {
+            let mut docs = backend.docs.lock().unwrap();
+            docs["notifications"] = json!([{"id": 4, "game": "", "kind": "device_permissions",
+                "devices": ["/dev/ttyUSB0"], "title": "Controller access required", "message": "unused",
+                "colour": "red"}]);
+            docs["device_access_failure"] = json!("Error accessing the installer: Permission denied");
+        }
+        crate::ui::notices::synchronize(&mut app);
+        let id = app.ui.notices.service[&4];
+        crate::ui::dispatch(&mut app, "notice", &format!("{id}:0"), "").unwrap();
+        id
+    };
+    let deadline = std::time::Instant::now() + Duration::from_secs(2);
+    while alert_text(&crate::host::lock(&shared)).is_none() {
+        assert!(std::time::Instant::now() < deadline, "the failure was not shown");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let app = crate::host::lock(&shared);
+    assert_eq!(alert_text(&app).as_deref(), Some("Error accessing the installer: Permission denied"));
+    assert!(app.ui.notices.get(id).is_some_and(|notice| !notice.busy), "the notice stays for another try");
 }
 
 #[test]

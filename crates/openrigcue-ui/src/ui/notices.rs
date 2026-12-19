@@ -489,8 +489,13 @@ pub fn run(app: &mut MyApp, id: u64, index: usize) -> Result<(), String> {
                         if let Some(notice) = app.ui.notices.get_mut(id) {
                             notice.busy = false;
                         }
-                        if app.call(result).is_some() {
-                            app.ui.notices.close(id);
+                        match result {
+                            Ok(_) => app.ui.notices.close(id),
+                            Err(failure) => {
+                                tracing::warn!(%failure, "device access installation");
+                                let message = app.backend.translate(&failure.detail);
+                                warning(&mut app, "Alert", &message);
+                            }
                         }
                         super::refresh_notices(&mut app);
                     }
