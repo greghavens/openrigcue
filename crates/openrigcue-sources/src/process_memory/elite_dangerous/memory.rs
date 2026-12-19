@@ -55,16 +55,42 @@ pub(crate) fn base_name(path: &str) -> &str {
     path.rsplit(['\\', '/']).next().unwrap_or(path)
 }
 
-/// Lowest start address among the `/proc/<pid>/maps` lines whose path contains `module_name`.
+/// One `/proc/<pid>/maps` line: start, end, permissions, file offset and path.
+struct MapsLine<'a> {
+    start: u64,
+    end: u64,
+    perms: &'a str,
+    offset: u64,
+    path: &'a str,
+}
+
+fn parse_maps_line(line: &str) -> Option<MapsLine<'_>> {
+    let mut fields = line.splitn(6, ' ');
+    let (start, end) = fields.next()?.split_once('-')?;
+    let perms = fields.next()?;
+    let offset = u64::from_str_radix(fields.next()?, 16).ok()?;
+    let path = fields.nth(2).unwrap_or("").trim_start();
+    Some(MapsLine {
+        start: u64::from_str_radix(start, 16).ok()?,
+        end: u64::from_str_radix(end, 16).ok()?,
+        perms,
+        offset,
+        path,
+    })
+}
+
+/// Base address of the loaded module whose path contains `module_name`: the header mapping (file offset 0) that the
+/// image's executable code directly follows. Wine can also map the whole file as data, which is not the loaded
+/// image; without a header followed by code, the lowest start among the module's lines is taken.
 pub(crate) fn module_base_in_maps(maps: &str, module_name: &str) -> Option<u64> {
-    maps.lines()
-        .filter_map(|line| {
-            let mut fields = line.splitn(6, ' ');
-            let range = fields.next()?;
-            let path = fields.nth(4)?.trim_start();
-            path.contains(module_name).then(|| u64::from_str_radix(range.split('-').next()?, 16).ok()).flatten()
-        })
-        .min()
+    let lines: Vec<MapsLine> = maps.lines().filter_map(parse_maps_line).collect();
+    let is_module = |line: &MapsLine| line.path.contains(module_name);
+    let loaded = lines.windows(2).find_map(|pair| {
+        let (header, next) = (&pair[0], &pair[1]);
+        (is_module(header) && header.offset == 0 && next.start == header.end && next.perms.contains('x'))
+            .then_some(header.start)
+    });
+    loaded.or_else(|| lines.iter().filter(|line| is_module(line)).map(|line| line.start).min())
 }
 
 impl ProcessAccess for ProcFs {
@@ -123,5 +149,26 @@ impl ProcessAccess for ProcFs {
 
     fn take_refused(&mut self) -> bool {
         std::mem::take(&mut self.refused)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::module_base_in_maps;
+
+    /// Elite Dangerous Odyssey under Proton: Wine maps the whole exe as data at a lower address than the loaded image.
+    #[test]
+    fn the_base_is_the_loaded_image_not_a_lower_data_copy_of_the_file() {
+        const EXE: &str = "/games/Elite Dangerous/Products/elite-dangerous-odyssey-64/EliteDangerous64.exe";
+        let maps = format!(
+            "6d2f2000-6d3f0000 rw-p 00000000 00:00 0 \n\
+             6d3f0000-73771000 rw-p 00000000 00:26 532823729                          {EXE}\n\
+             73780000-73782000 ---p 00000000 00:00 0 \n\
+             140000000-140001000 r--p 00000000 00:26 532823729                        {EXE}\n\
+             140001000-144e64000 r-xp 00000000 00:00 0 \n\
+             144e64000-145f2b000 r--p 00000000 00:00 0 \n\
+             14640d000-146421000 r--p 062b3000 00:26 532823729                        {EXE}\n"
+        );
+        assert_eq!(module_base_in_maps(&maps, "EliteDangerous64.exe"), Some(0x1_4000_0000));
     }
 }
